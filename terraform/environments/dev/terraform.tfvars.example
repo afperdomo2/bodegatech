@@ -1,0 +1,9 @@
+# Copiar a terraform.tfvars (ignorado por git) y completar los valores.
+backend_api_url  = "http://localhost:8080"
+internal_api_key = "dev-internal-api-key"
+
+# Opcionales
+# region          = "us-east-1"
+# allowed_origins = ["http://localhost:4200"]
+# webp_quality    = 80
+# sns_topic_arn   = ""

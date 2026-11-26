@@ -16,26 +16,27 @@ variable "project_name" {
   description = "Nombre del proyecto al que pertenecen los recursos"
 }
 
-variable "environment" {
-  type        = string
-  default     = "dev"
-  description = "Entorno donde se desplegarán los recursos (dev, staging, prod)"
-}
-
 variable "backend_api_url" {
   type        = string
-  description = "URL del backend Spring Boot al que la Lambda enviará las imágenes procesadas"
+  description = "URL base del backend Spring Boot de desarrollo"
 }
 
 variable "internal_api_key" {
   type        = string
-  description = "Clave secreta para que la Lambda se autentique con el backend Spring Boot"
+  description = "Clave secreta para que la Lambda se autentique con el backend"
+  sensitive   = true
+}
+
+variable "allowed_origins" {
+  type        = list(string)
+  default     = ["http://localhost:4200"]
+  description = "Orígenes permitidos por CORS en el bucket S3"
 }
 
 variable "webp_quality" {
   type        = number
   default     = 80
-  description = "Calidad de compresión WebP para thumbnails y medium (1-100). Mayor = mejor calidad pero mayor tamaño"
+  description = "Calidad de compresión WebP (1-100)"
 
   validation {
     condition     = var.webp_quality >= 1 && var.webp_quality <= 100
@@ -46,5 +47,11 @@ variable "webp_quality" {
 variable "sns_topic_arn" {
   type        = string
   default     = ""
-  description = "ARN del topic SNS para recibir notificaciones de alarms (opcional)"
+  description = "ARN del topic SNS para notificaciones de alarmas (opcional)"
+}
+
+variable "log_retention_days" {
+  type        = number
+  default     = 14
+  description = "Días de retención de los logs de CloudWatch"
 }

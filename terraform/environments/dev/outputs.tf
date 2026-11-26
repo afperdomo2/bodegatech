@@ -1,0 +1,34 @@
+output "bucket_name" {
+  value       = module.image_processing.bucket_name
+  description = "Nombre del bucket S3 de imágenes"
+}
+
+output "bucket_arn" {
+  value       = module.image_processing.bucket_arn
+  description = "ARN del bucket S3 de imágenes"
+}
+
+output "lambda_function_arn" {
+  value       = module.image_processing.lambda_function_arn
+  description = "ARN de la Lambda de procesamiento de imágenes"
+}
+
+output "lambda_function_name" {
+  value       = module.image_processing.lambda_function_name
+  description = "Nombre de la Lambda de procesamiento de imágenes"
+}
+
+output "sqs_queue_url" {
+  value       = module.image_processing.sqs_queue_url
+  description = "URL de la cola SQS de procesamiento"
+}
+
+output "sqs_dlq_url" {
+  value       = module.image_processing.sqs_dlq_url
+  description = "URL de la cola muerta (DLQ)"
+}
+
+output "cloudwatch_log_group" {
+  value       = module.image_processing.cloudwatch_log_group
+  description = "Nombre del log group de CloudWatch de la Lambda"
+}

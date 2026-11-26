@@ -1,0 +1,4 @@
+# Copiar a terraform.tfvars (ignorado por git) y ajustar el nombre.
+# Debe ser único a nivel global y coincidir con el `bucket` de los backend.tf
+# de environments/dev y environments/prod.
+state_bucket_name = "felipecorp-bodegatech-tfstate"

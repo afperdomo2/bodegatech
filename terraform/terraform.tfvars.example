@@ -1,3 +1,0 @@
-backend_api_url  = "" # Tener en cuenta que el lambda empieza con "/product-images/..." y no trae "/api"
-internal_api_key = ""
-sns_topic_arn    = ""

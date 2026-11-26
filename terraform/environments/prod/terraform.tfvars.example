@@ -1,0 +1,11 @@
+# Copiar a terraform.tfvars (ignorado por git) y completar los valores.
+# NO usar este archivo directamente ni versionar terraform.tfvars.
+backend_api_url  = "https://api.bodegatech.example.com"
+internal_api_key = "REEMPLAZAR_POR_SECRETO_DE_PRODUCCION"
+allowed_origins  = ["https://app.bodegatech.example.com"]
+
+# Opcionales
+# region             = "us-east-1"
+# webp_quality       = 80
+# sns_topic_arn      = "arn:aws:sns:us-east-1:123456789012:bodegatech-prod-alerts"
+# log_retention_days = 30

@@ -58,73 +58,111 @@ S3 (Imagen Original) → S3 Notification → SQS → Lambda → S3 (Thumbnails +
   - `image-processor-errors-high`: Alerta si >10 errores Lambda (5 min)
   - Notificaciones por SNS (opcional)
 
+## 🗂️ Estructura
+
+```
+terraform/
+├── bootstrap/state/                 # Bucket S3 para el state remoto (se aplica una vez)
+├── modules/image-processing/        # Infraestructura reutilizable (S3, SQS, Lambda, IAM, CloudWatch)
+└── environments/
+    ├── dev/                         # Variables y state de desarrollo
+    └── prod/                        # Variables y state de producción
+```
+
+Cada entorno es un root module independiente con su propio state. El módulo `image-processing` es compartido.
+
 ## 🔧 Configuración
 
 ### Prerequisitos
 
 1. **AWS Account** con acceso programático (AWS CLI configurado)
-2. **Terraform** >= 1.0
-3. **Variables requeridas** (ver sección siguiente)
+2. **Terraform** >= 1.11 (requerido por el locking nativo de S3)
+3. **Credenciales AWS** con permisos para crear S3, SQS, Lambda, IAM, CloudWatch y el bucket de state
 
-### Variables de configuración
+### Variables por entorno
 
-#### Requeridas
+Cada entorno tiene su propio `terraform.tfvars` (ignorado por Git). Partir del ejemplo:
 
-**En `terraform.tfvars` o desde CLI:**
-
-```hcl
-backend_api_url     = "https://api.tudominio.com"        # URL del backend Spring Boot
-internal_api_key    = "tu-clave-secreta-interna"         # Header X-Internal-Api-Key
+```bash
+cd terraform/environments/dev
+cp terraform.tfvars.example terraform.tfvars
 ```
 
-#### Opcionales
+| Variable | dev | prod | Descripción |
+|---|---|---|---|
+| `backend_api_url` | Obligatoria | Obligatoria | URL base del backend Spring Boot |
+| `internal_api_key` | Obligatoria (sensitive) | Obligatoria (sensitive) | Header `X-Internal-Api-Key` |
+| `allowed_origins` | `["http://localhost:4200"]` | Obligatoria | Orígenes CORS del bucket |
+| `region` | `us-east-1` | `us-east-1` | Región AWS |
+| `org_name` / `project_name` | `felipecorp` / `bodegatech` | igual | Nombres base de los recursos |
+| `webp_quality` | `80` | `80` | Calidad WebP (1-100) |
+| `sns_topic_arn` | `""` | Recomendado | Alertas por SNS |
+| `log_retention_days` | `14` | `30` | Retención de logs CloudWatch |
 
-```hcl
-region              = "us-east-1"                         # Defecto
-org_name            = "felipecorp"                        # Defecto
-project_name        = "bodegatech"                        # Defecto
-environment         = "dev"                               # dev|staging|prod
-webp_quality        = 80                                  # 1-100, defecto 80
-sns_topic_arn       = "arn:aws:sns:..."                   # Para alertas por email
-```
+`force_destroy` no se expone por entorno: el módulo recibe `true` en dev y `false` en prod.
 
-### Ejemplo de `terraform.tfvars`
+### State remoto
 
-```hcl
-region              = "us-east-1"
-org_name            = "felipecorp"
-project_name        = "bodegatech"
-environment         = "dev"
-backend_api_url     = "http://localhost:8080"
-internal_api_key    = "super-secret-key-123"
-webp_quality        = 80
-sns_topic_arn       = ""  # Agregar para recibir alertas
-```
+Los entornos usan backend S3 con locking nativo (`use_lockfile = true`):
+
+| Entorno | Key |
+|---|---|
+| dev | `dev/terraform.tfstate` |
+| prod | `prod/terraform.tfstate` |
+
+El bucket se crea una sola vez con `bootstrap/state`. Si cambias el nombre del bucket, actualízalo en:
+
+- `bootstrap/state/terraform.tfvars`
+- `environments/dev/backend.tf`
+- `environments/prod/backend.tf`
 
 ## 🚀 Deployment
 
-### 1. Inicializar Terraform
+### 1. Crear el bucket de state (una sola vez)
 
 ```bash
-cd terraform
+cd terraform/bootstrap/state
+cp terraform.tfvars.example terraform.tfvars
+# Ajustar state_bucket_name si hace falta
 terraform init
+terraform plan -out=state.tfplan
+terraform apply state.tfplan
 ```
 
-### 2. Planificar cambios
+> El state de `bootstrap/state` es local. Guárdalo de forma segura; no se versiona.
+
+### 2. Desplegar desarrollo
 
 ```bash
-terraform plan -out=tfplan
+cd terraform/environments/dev
+cp terraform.tfvars.example terraform.tfvars
+# Completar backend_api_url e internal_api_key
+terraform init
+terraform fmt -recursive
+terraform validate
+terraform plan -out=dev.tfplan
+terraform apply dev.tfplan
 ```
 
-### 3. Aplicar cambios
+> Si ya existen recursos creados con la configuración anterior, no ejecutes `apply` directamente: primero impórtalos con `terraform import` (o recrea el entorno dev).
+
+### 3. Desplegar producción
 
 ```bash
-terraform apply tfplan
+cd terraform/environments/prod
+cp terraform.tfvars.example terraform.tfvars
+# Completar valores reales; NO versionar terraform.tfvars
+terraform init
+terraform validate
+terraform plan -out=prod.tfplan
+# Revisar el plan (especialmente destroys/replacements) antes de aplicar
+terraform apply prod.tfplan
 ```
 
 ### 4. Obtener outputs
 
 ```bash
+cd terraform/environments/dev   # o prod
 terraform output
 ```
 

@@ -485,62 +485,66 @@ Por defecto, el frontend consume la API en `http://localhost:8080/api`. Configur
 
 ## ☁️ Terraform — Infraestructura AWS
 
-Configuración de infraestructura como código en `terraform/`.
+Configuración de infraestructura como código en `terraform/`, dividida por entornos:
+
+| Entorno | Directorio | State key |
+|---|---|---|
+| dev | `terraform/environments/dev` | `dev/terraform.tfstate` |
+| prod | `terraform/environments/prod` | `prod/terraform.tfstate` |
+
+La infraestructura vive en `terraform/modules/image-processing` y el state remoto (S3 con locking nativo) se crea una sola vez con `terraform/bootstrap/state`.
 
 ### Recursos creados
 
 - **S3 Bucket** — Almacenamiento de imágenes (`felipecorp-bodegatech-{env}-uploads`)
+- **SQS** — Cola principal + Dead Letter Queue
+- **Lambda** — Procesamiento de imágenes (Node.js 22, ARM64)
+- **IAM** — Rol y política de mínimo privilegio
+- **CloudWatch** — Logs, métricas y alarmas
 
-### Variables
+### Variables por entorno
 
-| Variable | Default | Descripción |
+Cada entorno usa su propio `terraform.tfvars` (ignorado por Git), basado en `terraform.tfvars.example`:
+
+| Variable | dev | prod |
 |---|---|---|
-| `region` | `us-east-1` | Región de AWS |
-| `org_name` | `felipecorp` | Nombre de organización |
-| `project_name` | `bodegatech` | Nombre del proyecto |
-| `environment` | `dev` | Entorno (dev, staging, prod) |
-| `backend_api_url` | — | URL del backend para Lambda callback (Usar `ngrok http 8080` en dev) |
-| `internal_api_key` | — | Clave secreta para autenticación Lambda |
-| `webp_quality` | `80` | Calidad de compresión WebP (1-100) |
-| `sns_topic_arn` | `""` | ARN del topic SNS para alarmas (opcional) |
+| `backend_api_url` | Obligatoria (usar `ngrok http 8080` si la Lambda debe llamar a localhost) | Obligatoria |
+| `internal_api_key` | Obligatoria | Obligatoria |
+| `allowed_origins` | `["http://localhost:4200"]` | Obligatoria |
+| `webp_quality` | `80` | `80` |
+| `sns_topic_arn` | `""` | Recomendado |
+| `log_retention_days` | `14` | `30` |
 
 ### Comandos
 
 ```bash
-cd terraform
-
-# Formatea el código con el estándar de HashiCorp. Estética y alineación de texto
-terraform fmt -recursive
-
-# Inicializar
+# 1. Crear el bucket de state (una sola vez)
+cd terraform/bootstrap/state
+cp terraform.tfvars.example terraform.tfvars
 terraform init
+terraform plan -out=state.tfplan
+terraform apply state.tfplan
+
+# 2. Desarrollo
+cd terraform/environments/dev
+cp terraform.tfvars.example terraform.tfvars
+terraform init
+terraform fmt -recursive
+terraform validate
+terraform plan -out=dev.tfplan
+terraform apply dev.tfplan
+# Si ya existen recursos de la configuración anterior, importarlos antes de apply
+
+# 3. Producción
+cd terraform/environments/prod
+cp terraform.tfvars.example terraform.tfvars
+terraform init
+terraform validate
+terraform plan -out=prod.tfplan
+terraform apply prod.tfplan
 ```
 
-Generar un plan especulativo de ejecución
-
-```bash
-# Plan de cambios con variables
-terraform plan -out plan.out -var="environment=dev"
-
-# Generar el plan y lo guarda con el nombre dado
-terraform plan -out plan.out
-```
-
-Aplicar cambios
-```bash
-terraform apply "plan.out" -var="environment=dev"
-
-terraform apply "plan.out"
-```
-
-Destruir recursos
-```bash
-terraform destroy -var="environment=dev"
-
-terraform destroy
-```
-
-> **Nota:** Credenciales AWS deben estar configuradas en el entorno (`AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY`).
+> **Nota:** Requiere Terraform >= 1.11. Las credenciales AWS deben estar configuradas en el entorno (`AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY` o un perfil AWS). No versionar `terraform.tfvars`, state ni archivos de plan.
 
 ---
 

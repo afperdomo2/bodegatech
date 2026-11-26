@@ -1,6 +1,6 @@
 resource "aws_s3_bucket" "s3_uploads" {
   bucket        = "${var.org_name}-${var.project_name}-${var.environment}-uploads"
-  force_destroy = var.environment != "prod"
+  force_destroy = var.force_destroy
   tags          = local.common_tags
 }
 
@@ -10,7 +10,7 @@ resource "aws_s3_bucket_cors_configuration" "s3_uploads_cors" {
   cors_rule {
     allowed_headers = ["*"]
     allowed_methods = ["PUT", "GET", "DELETE"]
-    allowed_origins = ["http://localhost:4200"]
+    allowed_origins = var.allowed_origins
     expose_headers  = ["ETag"]
     max_age_seconds = 3000
   }
@@ -155,6 +155,7 @@ resource "aws_iam_role_policy" "lambda_permissions" {
 resource "null_resource" "install_lambda_deps" {
   triggers = {
     package_json = filemd5("${path.module}/lambda/package.json")
+    package_lock = filemd5("${path.module}/lambda/package-lock.json")
   }
 
   provisioner "local-exec" {
@@ -163,10 +164,10 @@ resource "null_resource" "install_lambda_deps" {
   }
 }
 
-# Empaquetado automático del código (Terraform creará el .zip por ti)
+# Empaquetado automático del código
 data "archive_file" "lambda_zip" {
   type        = "zip"
-  source_dir  = "${path.module}/lambda" # Aquí viviría tu index.js y package.json
+  source_dir  = "${path.module}/lambda"
   output_path = "${path.module}/lambda_function_payload.zip"
   depends_on  = [null_resource.install_lambda_deps]
 }
@@ -195,8 +196,7 @@ resource "aws_lambda_function" "image_processor" {
   source_code_hash = data.archive_file.lambda_zip.output_base64sha256
 }
 
-# Configuración del Trigger (Disparador)
-# Esto le dice a AWS: "Cuando llegue un mensaje a SQS, ejecute esta Lambda"
+# Configuración del Trigger: cada mensaje de SQS ejecuta la Lambda
 resource "aws_lambda_event_source_mapping" "sqs_trigger" {
   event_source_arn = aws_sqs_queue.image_processing_queue.arn
   function_name    = aws_lambda_function.image_processor.arn
@@ -208,7 +208,7 @@ resource "aws_lambda_event_source_mapping" "sqs_trigger" {
 # Log Group para Lambda
 resource "aws_cloudwatch_log_group" "lambda_logs" {
   name              = "/aws/lambda/${aws_lambda_function.image_processor.function_name}"
-  retention_in_days = 14
+  retention_in_days = var.log_retention_days
   tags              = local.common_tags
 }
 

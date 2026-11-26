@@ -1,0 +1,56 @@
+variable "region" {
+  type        = string
+  default     = "us-east-1"
+  description = "Región de AWS donde se crearán los recursos"
+}
+
+variable "org_name" {
+  type        = string
+  default     = "felipecorp"
+  description = "Nombre de la organización a la que pertenecen los recursos"
+}
+
+variable "project_name" {
+  type        = string
+  default     = "bodegatech"
+  description = "Nombre del proyecto al que pertenecen los recursos"
+}
+
+variable "backend_api_url" {
+  type        = string
+  description = "URL base del backend Spring Boot de producción"
+}
+
+variable "internal_api_key" {
+  type        = string
+  description = "Clave secreta para que la Lambda se autentique con el backend"
+  sensitive   = true
+}
+
+variable "allowed_origins" {
+  type        = list(string)
+  description = "Orígenes permitidos por CORS en el bucket S3 (dominio de producción)"
+}
+
+variable "webp_quality" {
+  type        = number
+  default     = 80
+  description = "Calidad de compresión WebP (1-100)"
+
+  validation {
+    condition     = var.webp_quality >= 1 && var.webp_quality <= 100
+    error_message = "webp_quality debe estar entre 1 y 100"
+  }
+}
+
+variable "sns_topic_arn" {
+  type        = string
+  default     = ""
+  description = "ARN del topic SNS para notificaciones de alarmas (recomendado en prod)"
+}
+
+variable "log_retention_days" {
+  type        = number
+  default     = 30
+  description = "Días de retención de los logs de CloudWatch"
+}
