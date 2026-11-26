@@ -11,23 +11,29 @@
 
 | Tarea | Skills a cargar | Descripción | Keywords |
 |-------|-----------------|-------------|----------|
-| **Crear componente / página** | `angular-component`, `angular-developer`, `frontend-design` | Para nuevos componentes standalone, señales, change detection, y estilos Tailwind | `input()`, `output()`, `OnPush`, componentes nuevos |
-| **State management / signals** | `angular-signals`, `angular-developer` | Crear estado reactivo con signal(), computed(), linkedSignal(), effects | `signal()`, `effect()`, `computed()`, `linkedSignal()`, `untracked()` |
-| **Formularios / modales** | `angular-forms`, `angular-developer` | Signal Forms API (v21+), validación, forms en modales | `ngModel`, `submitTrigger`, validación, campos touched, modales |
-| **HTTP / API calls** | `angular-http`, `angular-developer` | resource(), httpResource(), HttpClient, request/response, interceptors | `resource()`, `httpResource()`, API calls, interceptors |
-| **Routing / navegación** | `angular-routing`, `angular-developer` | Route config, lazy loading, guards funcionales, parámetros de ruta | routing, guards, lazy loading, parámetros de ruta |
-| **Servicios / DI** | `angular-di`, `angular-developer` | inject(), injection tokens, providers, jerarquía de DI | `inject()`, injection tokens, providers, DI |
-| **Directivas custom** | `angular-directives`, `angular-developer` | Attribute directives, structural directives, host directives | directivas custom, attribute directives, structural directives |
-| **Tests unitarios** | `angular-testing` | Vitest/Jasmine, TestBed, signals, mocking, componentes con OnPush | tests, Vitest, Jasmine, TestBed, mocking |
-| **SSR / hydration** | `angular-ssr` | Server-side rendering, hydration, prerendering, browser-only APIs | SSR, hydration, prerendering, browser-only APIs |
-| **Build / CLI / optimización** | `angular-tooling` | Angular CLI, generación de código, builds, testing, optimización | CLI, build, optimización, code generation |
-| **UI / layouts / diseño** | `frontend-design` | Componentes visuales, páginas, estilos Tailwind v4, diseño distintivo | UI, layouts, diseño, Tailwind, estilos visuales |
+| **Componentes / páginas** | `angular-developer`, `frontend-design` | Componentes standalone, signals, change detection, y estilos Tailwind | `input()`, `output()`, `OnPush`, componentes nuevos |
+| **State management / signals** | `angular-developer` | Estado reactivo con signal(), computed(), linkedSignal(), effects | `signal()`, `effect()`, `computed()`, `linkedSignal()`, `untracked()` |
+| **Formularios / modales** | `angular-developer` | Signal Forms API (v21+), validación, forms en modales | `ngModel`, `submitTrigger`, validación, campos touched, modales |
+| **HTTP / API calls** | `angular-developer` | resource(), httpResource(), HttpClient, request/response, interceptors | `resource()`, `httpResource()`, API calls, interceptors |
+| **Routing / navegación** | `angular-developer` | Route config, lazy loading, guards funcionales, parámetros de ruta | routing, guards, lazy loading, parámetros de ruta |
+| **Servicios / DI** | `angular-developer` | inject(), injection tokens, providers, jerarquía de DI | `inject()`, injection tokens, providers, DI |
+| **Directivas custom** | `angular-developer` | Attribute directives, structural directives, host directives | directivas custom, attribute directives, structural directives |
+| **Tests unitarios** | `angular-developer` | Vitest/Jasmine, TestBed, signals, mocking, componentes con OnPush | tests, Vitest, Jasmine, TestBed, mocking |
+| **Build / CLI / optimización** | `angular-developer` | Angular CLI, generación de código, builds, testing, optimización | CLI, build, optimización, code generation |
+| **UI / layouts / diseño** | `frontend-design` | Componentes visuales, páginas, diseño distintivo | UI, layouts, diseño, estilos visuales |
+| **Tailwind CSS v4** | `tailwind-css-patterns` | Utilities, responsive, dark mode, patrones de layout y componentes | Tailwind, utilities, responsive, dark mode |
+| **Accesibilidad** | `accessibility` | WCAG 2.2, teclado, screen readers, contraste | accesibilidad, a11y, WCAG, teclado |
+
+> ℹ️ Las skills `angular-*` de `analogjs` están **deprecadas** y fueron reemplazadas por la skill oficial
+> `angular-developer` de `angular/skills`, que cubre componentes, signals, forms, HTTP, routing, DI,
+> directivas, testing, CLI y SSR en un solo paquete. No instalar las de `analogjs`.
 
 ### Cuando en duda
 
-- **Nueva feature de UI:** carga todas las 3 base: `angular-component`, `angular-developer`, `frontend-design`
+- **Nueva feature de UI:** carga `angular-developer` + `frontend-design`
 - **Bug o refactoring:** carga `angular-developer` + la(s) que corresponda(n) al área específica
 - **Backend + Frontend:** carga `java-springboot`, `postgresql-optimization` para backend, luego llama los skills frontend según la UI
+- **Infra:** `docker-compose-patterns` para Compose y `terraform-engineer` para Terraform/AWS
 
 ## Stack verificado
 

@@ -71,7 +71,7 @@ bodegatech/
 │               ├── ProductServiceTest.java          # Tests unitarios
 │               └── ProductControllerTest.java       # Tests integración
 │
-├── docker-compose.yml                               # Docker Compose
+├── compose.dev.yml                                  # Docker Compose (desarrollo)
 ├── build.gradle                                     # Gradle build
 ├── settings.gradle
 └── README.md
@@ -606,9 +606,9 @@ services:
 **Uso:**
 
 ```bash
-docker-compose up -d        # Inicia
-docker-compose down         # Detiene
-docker-compose logs -f      # Ver logs
+docker compose -f compose.dev.yml up -d        # Inicia
+docker compose -f compose.dev.yml down         # Detiene
+docker compose -f compose.dev.yml logs -f      # Ver logs
 ```
 
 ### Opciones de Despliegue

@@ -111,7 +111,8 @@ bodegatech/
 │   ├── package.json
 │   └── pnpm-lock.yaml
 ├── terraform/
-├── docker-compose.yml
+├── compose.dev.yml
+├── .env.example
 ├── build.gradle
 └── README.md
 ```
@@ -122,32 +123,32 @@ Cada módulo de negocio sigue la misma estructura: `controller / service / repos
 
 ## 🐳 Docker — servicios e infraestructura
 
-El archivo `docker-compose.yml` define el entorno local de desarrollo:
+El archivo `compose.dev.yml` define el entorno local de desarrollo:
 
 | Servicio | Imagen | Puerto | Red |
 |---|---|---|---|
-| `postgres` | `postgres:16-alpine` | `5432:5432` | `bodegatech_network` |
+| `postgres` | `postgres:16-alpine` | `${DB_PORT}:5432` | `bodegatech_network` |
 
-**Credenciales por defecto (solo desarrollo):**
+**Credenciales (definidas en `.env`, ver `.env.example`):**
 
-| Parámetro | Valor |
+| Variable | Valor por defecto |
 |---|---|
-| Base de datos | `bodegatech_db` |
-| Usuario | `bodegatech_user` |
-| Contraseña | `bodegatech_password` |
-| Host | `localhost:5432` |
+| `DB_NAME` | `bodegatech_db` |
+| `DB_USER` | `bodegatech_user` |
+| `DB_PASSWORD` | `bodegatech_password` |
+| `DB_HOST`:`DB_PORT` | `localhost:5432` |
 
-Los datos se persisten en el volumen `postgres_data`. El servicio incluye un healthcheck que verifica disponibilidad cada 30 segundos.
+Los datos se persisten en el volumen `postgres_data`. El servicio incluye un healthcheck que verifica disponibilidad cada 30 segundos. Docker Compose lee `.env` automáticamente para interpolar estos valores.
 
 ```bash
 # Iniciar
-docker-compose up -d
+docker compose -f compose.dev.yml up -d
 
 # Detener
-docker-compose down
+docker compose -f compose.dev.yml down
 
 # Detener y eliminar volúmenes (borra datos)
-docker-compose down -v
+docker compose -f compose.dev.yml down -v
 ```
 
 ---
@@ -158,7 +159,7 @@ BodegaTech utiliza **Amazon S3** para almacenar imágenes de productos. Las imá
 
 ### Configuración — Variables de entorno
 
-La configuración de AWS S3 se centraliza en `application.yml` bajo la sección `app.aws.*`:
+La configuración de AWS S3 se centraliza en `application.yml` bajo la sección `app.aws.*`. En desarrollo, los valores se cargan desde `.env` (ver `spring.config.import`):
 
 | Variable de entorno | Clave YAML | Default | Descripción |
 |---|---|---|---|
@@ -188,9 +189,36 @@ El proyecto usa Spring Profiles para gestionar la configuración por ambiente.
 
 ### Perfil `dev` (activo por defecto)
 
-- `ddl-auto: update` — el esquema se actualiza automáticamente
+- Esquema validado con Liquibase (`ddl-auto: validate`)
 - SQL visible en consola
 - Logs detallados (DEBUG)
+
+**Variables de entorno en desarrollo:**
+
+`application.yml` importa el archivo `.env` de la raíz del proyecto mediante `spring.config.import`, y Docker Compose lo usa para interpolar `compose.dev.yml`. Crear el archivo local a partir de la plantilla:
+
+```bash
+cp .env.example .env
+```
+
+| Variable | Obligatoria | Descripción |
+|---|---|---|
+| `DB_HOST` | Sí | Host de PostgreSQL (local: `localhost`) |
+| `DB_PORT` | Sí | Puerto de PostgreSQL (`5432`) |
+| `DB_NAME` | Sí | Nombre de la base de datos |
+| `DB_USER` | Sí | Usuario de la base de datos |
+| `DB_PASSWORD` | Sí | Contraseña de la base de datos |
+| `API_KEY` | Sí | Clave para el header `X-Internal-Api-Key` |
+| `AWS_ACCESS_KEY_ID` | Sí* | ID de clave de acceso IAM |
+| `AWS_SECRET_ACCESS_KEY` | Sí* | Clave secreta IAM |
+| `AWS_REGION` | No | Región de AWS (default `us-east-1`) |
+| `AWS_S3_BUCKET_NAME` | No | Bucket de imágenes |
+| `AWS_S3_PUBLIC_URL` | No | URL pública del bucket |
+| `AWS_S3_PRESIGNED_EXPIRATION` | No | Expiración de presigned URLs en minutos |
+
+\* Para arrancar la app basta con valores dummy. Para probar subida/descarga real de S3 se necesitan credenciales válidas.
+
+`.env` está en `.gitignore`; `.env.example` sí se versiona. Las variables reales del sistema operativo tienen prioridad sobre las del `.env`.
 
 ### Perfil `prod`
 
@@ -235,18 +263,50 @@ git clone <url-del-repositorio>
 cd bodegatech
 
 # 2. Levantar la base de datos
-docker-compose up -d
+docker compose -f compose.dev.yml up -d
 
-# 3. Compilar (sin tests)
+# 3. Crear las variables de entorno locales
+cp .env.example .env
+# Editar .env con las credenciales AWS y API_KEY
+
+# 4. Compilar (sin tests)
 ./gradlew clean build -x test
 
-# 4. Ejecutar en modo desarrollo
+# 5. Ejecutar en modo desarrollo
 ./gradlew bootRun
+
+# 6. (Opcional) Restaurar las skills del agente
+npx -y skills@latest experimental_install
 ```
+
+Para depurar desde VS Code, usar la configuración **BodegaTech (dev)** de `.vscode/launch.json` (F5).
 
 La API estará disponible en: `http://localhost:8080/api`
 
 **Context path base:** `/api`
+
+### Skills del agente (OpenCode)
+
+El repositorio versiona `skills-lock.json`, que declara las skills recomendadas para este proyecto. Los archivos instalados se guardan en `.agents/` (ignorado por Git), por lo que deben restaurarse después de clonar en otro PC:
+
+```bash
+# Restaurar las skills declaradas en skills-lock.json
+npx -y skills@latest experimental_install
+
+# Verificar las skills instaladas
+npx skills ls
+```
+
+Requiere **Node.js 20+** (el mismo que usa el frontend). Las skills quedan en `.agents/skills/` y OpenCode las detecta automáticamente; no es necesario registrarlas en la configuración.
+
+| Área | Skills |
+|---|---|
+| Angular / UI | `angular-developer`, `frontend-design`, `tailwind-css-patterns`, `accessibility` |
+| Backend | `java-springboot`, `java-junit`, `java-testcontainers`, `java-docs`, `postgresql-optimization` |
+| Infra | `docker-compose-patterns`, `terraform-engineer` |
+| Utilidades | `find-skills` |
+
+> Si se agrega o actualiza una skill, usar `npx skills add …` / `npx skills update` y versionar el `skills-lock.json` resultante.
 
 ---
 

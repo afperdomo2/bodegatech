@@ -9,7 +9,7 @@
 
 ```bash
 # Prerequisito siempre: base de datos corriendo
-docker-compose up -d
+docker compose -f compose.dev.yml up -d
 
 # Build sin tests
 ./gradlew clean build -x test

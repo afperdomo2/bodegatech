@@ -9,14 +9,17 @@
 ## Desarrollo local
 
 ```bash
-# 1. Levantar base de datos
-docker-compose up -d
+# 1. Crear variables de entorno locales
+cp .env.example .env
 
-# 2. Backend
+# 2. Levantar base de datos
+docker compose -f compose.dev.yml up -d
+
+# 3. Backend
 ./gradlew bootRun
 # Activa perfil 'dev' por defecto: Liquibase aplica migraciones, Hibernate valida esquema
 
-# 3. Frontend (en otra terminal)
+# 4. Frontend (en otra terminal)
 cd frontend
 pnpm start
 ```
@@ -25,7 +28,7 @@ pnpm start
 
 ### Backend
 ```bash
-docker-compose up -d       # BD requerida para validación
+docker compose -f compose.dev.yml up -d   # BD requerida para validación
 ./gradlew clean build      # incluye tests
 # JAR → build/libs/bodegatech-*.jar
 ```
@@ -52,7 +55,7 @@ Activar perfil: `java -jar bodegatech.jar --spring.profiles.active=prod`
 
 ## Docker Compose
 
-El `docker-compose.yml` en la raíz levanta PostgreSQL 16. Verificar que el puerto 5432 no esté ocupado antes de correr.
+El `compose.dev.yml` en la raíz levanta PostgreSQL 16 para desarrollo. Las credenciales y el puerto se leen de `.env` (`DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_PORT`). Verificar que el puerto 5432 no esté ocupado antes de correr.
 
 ## Tests con Testcontainers
 

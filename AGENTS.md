@@ -4,7 +4,7 @@
 
 - **NO hacer commits automáticos.** Preparar cambios y dejar que el usuario decida.
 - **Comentarios en código:** Solo en métodos públicos complejos con Javadoc + comentarios inline para lógica no-obvia. En servicios: documentar QUÉ hace, CÓMO lo hace (parámetros), y EFECTOS (BD, errores). En helpers privados: Javadoc corto. NO comentar código obvio.
-- **BD requerida antes de cualquier comando backend:** `docker-compose up -d`
+- **BD requerida antes de cualquier comando backend:** `docker compose -f compose.dev.yml up -d`
 - **Frontend:** todos los comandos npm/pnpm se ejecutan **dentro de `frontend/`**, no desde la raíz.
 - `pnpm build` ejecuta `ng lint && ng build` — el lint falla el build si hay errores.
 
@@ -23,7 +23,7 @@
 
 ```bash
 # Backend
-docker-compose up -d
+docker compose -f compose.dev.yml up -d
 ./gradlew bootRun
 ./gradlew clean build -x test
 ./gradlew test jacocoTestReport
@@ -65,23 +65,28 @@ pnpm ng generate service core/services/{service}
 
 | Contexto / Keywords | Skills a cargar |
 |---|---|
-| `signal()`, `effect()`, `computed()`, `linkedSignal()`, `untracked()`, state reactivo | `angular-signals` |
-| Componentes nuevos, `input()`, `output()`, `OnPush`, `ChangeDetectionStrategy` | `angular-component` |
-| Formularios modales, `ngModel`, `submitTrigger`, validación, campos touched | `angular-forms` |
-| HTTP, `resource()`, `httpResource()`, llamadas API, interceptores | `angular-http` |
-| Routing, guards, lazy loading, parámetros de ruta | `angular-routing` |
-| Servicios, `inject()`, injection tokens, DI, providers | `angular-di` |
-| Directivas custom, attribute directives, structural directives | `angular-directives` |
-| Tests unitarios, Vitest, Jasmine, TestBed, mocking | `angular-testing` |
-| SSR, hydration, prerendering, browser-only APIs | `angular-ssr` |
-| Angular CLI, build, optimización, code generation | `angular-tooling` |
-| UI, layouts, diseño visual, Tailwind CSS v4, componentes visuales | `frontend-design` |
+| Cualquier tarea Angular: componentes, signals, forms, HTTP, routing, DI, directivas, tests, CLI, SSR | `angular-developer` |
+| UI, layouts, diseño visual, componentes visuales | `frontend-design` |
+| Clases y utilities Tailwind v4, responsive, dark mode, layouts | `tailwind-css-patterns` |
+| Accesibilidad, WCAG, teclado, screen readers | `accessibility` |
 
 **Cuando en duda:**
-- Bug de signals/effects → carga `angular-signals`
-- Bug de modal/form/validación → carga `angular-forms`
-- Bug de componente → carga `angular-component`
-- Nueva página visual → carga `frontend-design` + `angular-developer`
+- Bug o feature Angular (signals, forms, HTTP, routing, DI, tests, CLI) → carga `angular-developer`
+- Nueva página o rediseño visual → `angular-developer` + `frontend-design`
+- Duda de utilidades/clases Tailwind v4 → `angular-developer` + `tailwind-css-patterns`
+- Auditoría de accesibilidad → `accessibility`
+
+## Skills obligatorias por área — Backend / Infra
+
+| Contexto / Keywords | Skills a cargar |
+|---|---|
+| Spring Boot, controladores, JPA, validación, ProblemDetail, configuración | `java-springboot` |
+| Tests unitarios JUnit 5/AssertJ/Mockito | `java-junit` |
+| Tests de integración con Testcontainers | `java-testcontainers` |
+| Javadoc y documentación de tipos Java | `java-docs` |
+| PostgreSQL, JSONB, índices, queries, optimización | `postgresql-optimization` |
+| Docker Compose (servicios, healthchecks, volúmenes, redes) | `docker-compose-patterns` |
+| Terraform / AWS (S3, SQS, Lambda, IAM) | `terraform-engineer` |
 
 ## Trampas frecuentes (resumen ejecutivo)
 

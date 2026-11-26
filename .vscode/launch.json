@@ -1,0 +1,14 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java",
+      "name": "BodegaTech (dev)",
+      "request": "launch",
+      "mainClass": "com.afperdomo.bodegatech.BodegatechApplication",
+      "projectName": "bodegatech",
+      "cwd": "${workspaceFolder}",
+      "envFile": "${workspaceFolder}/.env"
+    }
+  ]
+}
