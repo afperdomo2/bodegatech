@@ -89,3 +89,7 @@ terraform.rc
 **/lambda_function_payload.zip
 
 # End of https://www.toptal.com/developers/gitignore/api/terraform
+
+### AWS Emulator (local) ###
+.aws-emulator/*
+!.aws-emulator/.gitkeep

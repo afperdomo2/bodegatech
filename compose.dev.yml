@@ -19,6 +19,24 @@ services:
     networks:
       - bodegatech_network
 
+  aws-emulator:
+    build:
+      context: ./docker/aws-emulator
+      dockerfile: Dockerfile
+    image: bodegatech/aws-emulator:local
+    # -a off: acepta peticiones sin firmar. Solo para desarrollo local:
+    # el puerto se publica únicamente en 127.0.0.1.
+    command: ["-p", "9297", "-a", "off", "-t", "off"]
+    user: "${AWS_EMULATOR_UID:-1000}:${AWS_EMULATOR_GID:-1000}"
+    ports:
+      - "127.0.0.1:9297:9297"
+    volumes:
+      - ./.aws-emulator:/home/emulator/.aws/emulator
+    mem_limit: 2g
+    memswap_limit: 2g
+    networks:
+      - bodegatech_network
+
 volumes:
   postgres_data:
 
