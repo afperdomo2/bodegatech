@@ -116,33 +116,6 @@ El bucket se crea una sola vez con `bootstrap/state`. Si cambias el nombre del b
 - `environments/dev/backend.tf`
 - `environments/prod/backend.tf`
 
-### Entorno local con AWS Emulator
-
-Para probar el despliegue sin cuenta de AWS, el servicio `aws-emulator` de
-`compose.dev.yml` permite crear los mismos recursos en memoria:
-
-```bash
-docker compose -f compose.dev.yml up -d
-terraform/emulator/run.sh apply     # state local en environments/dev/terraform.tfstate
-terraform/emulator/run.sh output
-terraform/emulator/run.sh plan      # debe dar "No changes"
-terraform/emulator/run.sh destroy   # con el emulador vivo
-terraform/emulator/clean.sh
-```
-
-- `terraform/emulator/run.sh` copia un `*_override.tf` temporal (backend local +
-  flags del provider) y lo elimina al terminar; `environments/dev` y `prod`
-  quedan intactos.
-- El emulador arranca con `-a off`: no usa credenciales reales.
-- Limitación conocida: `CreateFunction` responde **413** con paquetes de más de
-  ~16 MiB, por eso el override excluye `node_modules/@img` (binarios de `sharp`,
-  innecesarios para crear los recursos). En AWS el paquete completo sigue
-  usándose.
-- La Lambda **no se ejecuta** en este flujo: el código corre dentro del
-  contenedor del emulador y `sharp` está compilado para `arm64`.
-
-Detalles y limitaciones: `terraform/emulator/README.md`.
-
 ## 🚀 Deployment
 
 ### 1. Crear el bucket de state (una sola vez)

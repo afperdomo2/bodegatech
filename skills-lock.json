@@ -15,13 +15,6 @@
       "skillPath": "angular-developer/SKILL.md",
       "computedHash": "05d5488f770874f6f12e6d365611a6eae449f29481a52cd8a89929e448426c54"
     },
-    "aws-emulator": {
-      "source": "aws/agent-toolkit-for-aws",
-      "commit": "e62ada690e3adf340a4cccb3b20204721e4b54d2",
-      "sourceType": "github",
-      "skillPath": "skills/core-skills/aws-emulator/SKILL.md",
-      "computedHash": "bbdf990abee2043f5da6ceb60d600bce610279c1dc381cc5434abb911e19f919"
-    },
     "docker-compose-patterns": {
       "source": "docker/skills",
       "commit": "fbcef37a595f1e0cc992524e31360b25f936706f",

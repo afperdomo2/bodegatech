@@ -82,9 +82,3 @@ variable "log_retention_days" {
     error_message = "log_retention_days debe estar entre 1 y 3653"
   }
 }
-
-variable "package_excludes" {
-  type        = list(string)
-  default     = []
-  description = "Patrones glob a excluir del ZIP de la Lambda (relativos a lambda/). Por defecto no se excluye nada."
-}
