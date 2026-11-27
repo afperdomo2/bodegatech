@@ -12,6 +12,12 @@ Errores:
 { "success": false, "message": "Descripción del error", "data": null }
 ```
 
+> **Excepción:** los endpoints de infraestructura de Actuator (`/actuator/health`,
+> `/actuator/health/liveness`, `/actuator/health/readiness`) no usan `ApiResponse`.
+> Devuelven el formato estándar de Spring Boot (`{"status":"UP"}`) con `200`/`503`,
+> porque los consumen orquestadores y balanceadores. Ver `docs/deployment.md` →
+> **Health checks**.
+
 ## Códigos HTTP
 
 | Situación | Código |

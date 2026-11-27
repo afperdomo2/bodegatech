@@ -57,6 +57,51 @@ Activar perfil: `java -jar bodegatech.jar --spring.profiles.active=prod`
 
 El `compose.dev.yml` en la raíz levanta PostgreSQL 16 para desarrollo. Las credenciales y el puerto se leen de `.env` (`DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_PORT`). Verificar que el puerto 5432 no esté ocupado antes de correr.
 
+## Health checks — Actuator
+
+El backend expone los probes estándar de Spring Boot Actuator en el mismo puerto de la aplicación (`8080`). No usan el envelope `ApiResponse`: devuelven el formato estándar de Actuator.
+
+| Endpoint | Significado | Códigos |
+|---|---|---|
+| `GET /actuator/health` | Salud agregada (liveness + readiness) | `200` UP, `503` DOWN |
+| `GET /actuator/health/liveness` | El proceso está vivo; no depende de la BD | `200` UP, `503` DOWN |
+| `GET /actuator/health/readiness` | Listo para tráfico; incluye `readinessState` + `db` | `200` UP, `503` DOWN |
+
+```bash
+curl -i http://localhost:8080/actuator/health
+curl -i http://localhost:8080/actuator/health/readiness
+```
+
+Solo `health` está expuesto (`management.endpoints.web.exposure.include: health`). `env`, `configprops`, `beans`, etc. no están disponibles. `show-details` es `never` por defecto y `always` en el perfil `dev`.
+
+Los tres endpoints se documentan en Swagger UI (`/swagger-ui.html`) bajo la etiqueta **Observabilidad**; se declaran explícitamente en `OpenApiConfig` porque SpringDoc no escanea Actuator.
+
+### Docker `HEALTHCHECK`
+
+```dockerfile
+HEALTHCHECK --interval=30s --timeout=3s --start-period=40s --retries=3 \
+  CMD wget -qO- http://localhost:8080/actuator/health/readiness || exit 1
+```
+
+### Kubernetes
+
+```yaml
+livenessProbe:
+  httpGet:
+    path: /actuator/health/liveness
+    port: 8080
+  initialDelaySeconds: 30
+  periodSeconds: 10
+readinessProbe:
+  httpGet:
+    path: /actuator/health/readiness
+    port: 8080
+  initialDelaySeconds: 20
+  periodSeconds: 10
+```
+
+`readiness` devuelve `503` durante el arranque (migraciones de Liquibase) o si PostgreSQL no responde; `liveness` sigue en `200` mientras el proceso esté vivo, para no reiniciar el contenedor por una caída de la BD.
+
 ## Tests con Testcontainers
 
 Los tests de integración del backend usan Testcontainers (PostgreSQL). Requieren Docker corriendo. Si Docker no está disponible, los tests fallan con error de conexión, no de compilación.

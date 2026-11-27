@@ -1,10 +1,20 @@
 package com.afperdomo.bodegatech.config;
 
 import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.Operation;
+import io.swagger.v3.oas.models.PathItem;
 import io.swagger.v3.oas.models.info.Contact;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.info.License;
+import io.swagger.v3.oas.models.media.Content;
+import io.swagger.v3.oas.models.media.MediaType;
+import io.swagger.v3.oas.models.media.ObjectSchema;
+import io.swagger.v3.oas.models.media.StringSchema;
+import io.swagger.v3.oas.models.responses.ApiResponse;
+import io.swagger.v3.oas.models.responses.ApiResponses;
 import io.swagger.v3.oas.models.servers.Server;
+import io.swagger.v3.oas.models.tags.Tag;
+import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -13,9 +23,16 @@ import java.util.List;
 /**
  * Configuración de OpenAPI / Swagger.
  * Define la documentación de la API con información y servidores.
+ *
+ * <p>Los endpoints de salud de Actuator no forman parte del escaneo de controladores
+ * de SpringDoc, por lo que se declaran explícitamente con un {@link OpenApiCustomizer}:
+ * así aparecen en Swagger UI sin exponer el resto de endpoints de Actuator ni activar
+ * {@code springdoc.show-actuator}.
  */
 @Configuration
 public class OpenApiConfig {
+
+    private static final String OBSERVABILITY_TAG = "Observabilidad";
 
     @Bean
     public OpenAPI customOpenAPI() {
@@ -39,6 +56,69 @@ public class OpenApiConfig {
                         .license(new License()
                                 .name("Licencia Propietaria")
                                 .url("https://bodegatech.com/license"))
-                );
+                )
+                .addTagsItem(new Tag()
+                        .name(OBSERVABILITY_TAG)
+                        .description("Endpoints de salud para orquestadores y monitoreo"));
+    }
+
+    /**
+     * Agrega al documento OpenAPI los probes de Actuator.
+     *
+     * @return customizer que registra los paths de observabilidad
+     */
+    @Bean
+    public OpenApiCustomizer observabilityOpenApiCustomizer() {
+        return openApi -> {
+            openApi.path("/actuator/health", healthPathItem(
+                    "getHealth",
+                    "Estado de salud agregado",
+                    "Combina liveness y readiness. Responde 200 si todos los componentes están UP y 503 si alguno está DOWN."));
+            openApi.path("/actuator/health/liveness", healthPathItem(
+                    "getHealthLiveness",
+                    "Liveness probe",
+                    "Indica si el proceso está vivo. No depende de PostgreSQL ni de otros servicios externos."));
+            openApi.path("/actuator/health/readiness", healthPathItem(
+                    "getHealthReadiness",
+                    "Readiness probe",
+                    "Indica si la aplicación puede recibir tráfico. Incluye el estado de PostgreSQL."));
+        };
+    }
+
+    /**
+     * Construye el {@link PathItem} de un probe de salud con sus respuestas 200/503.
+     */
+    private PathItem healthPathItem(String operationId, String summary, String description) {
+        return new PathItem().get(new Operation()
+                .operationId(operationId)
+                .tags(List.of(OBSERVABILITY_TAG))
+                .summary(summary)
+                .description(description)
+                .responses(new ApiResponses()
+                        .addApiResponse("200", healthResponse("Servicio saludable (UP)", "UP"))
+                        .addApiResponse("503", healthResponse("Servicio no disponible (DOWN)", "DOWN"))));
+    }
+
+    /**
+     * Respuesta con el cuerpo estándar de Actuator: {"status":"UP"|"DOWN"}.
+     */
+    private ApiResponse healthResponse(String description, String statusExample) {
+        StringSchema statusSchema = new StringSchema();
+        statusSchema.setEnum(List.of("UP", "DOWN"));
+        statusSchema.setExample(statusExample);
+
+        ObjectSchema bodySchema = new ObjectSchema();
+        bodySchema.addProperty("status", statusSchema);
+        bodySchema.setRequired(List.of("status"));
+
+        MediaType mediaType = new MediaType();
+        mediaType.setSchema(bodySchema);
+
+        Content content = new Content();
+        content.addMediaType("application/json", mediaType);
+
+        return new ApiResponse()
+                .description(description)
+                .content(content);
     }
 }

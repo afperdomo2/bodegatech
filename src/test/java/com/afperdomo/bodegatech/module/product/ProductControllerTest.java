@@ -1,12 +1,16 @@
 package com.afperdomo.bodegatech.module.product;
 
-import com.afperdomo.bodegatech.module.product.controller.ProductController;
-import com.afperdomo.bodegatech.module.product.dto.CreateProductRequest;
-import com.afperdomo.bodegatech.module.product.dto.ProductDto;
-import com.afperdomo.bodegatech.module.product.dto.UpdateProductRequest;
-import com.afperdomo.bodegatech.module.product.service.ProductService;
-import com.afperdomo.bodegatech.module.category.dto.CategorySummaryDto;
+import com.afperdomo.bodegatech.common.exception.ResourceNotFoundException;
 import com.afperdomo.bodegatech.common.response.ApiResponse;
+import com.afperdomo.bodegatech.common.response.PagedResponse;
+import com.afperdomo.bodegatech.module.product.controller.ProductController;
+import com.afperdomo.bodegatech.module.product.dto.request.CreateProductRequest;
+import com.afperdomo.bodegatech.module.product.dto.request.UpdateProductRequest;
+import com.afperdomo.bodegatech.module.product.dto.response.ProductDetail;
+import com.afperdomo.bodegatech.module.product.dto.response.ProductDto;
+import com.afperdomo.bodegatech.module.product.dto.response.ProductSummaryDto;
+import com.afperdomo.bodegatech.module.product.service.ProductService;
+import com.afperdomo.bodegatech.module.supplier.dto.response.SupplierSummaryDto;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -26,13 +30,18 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 /**
  * Tests unitarios del controlador ProductController.
- * El endpoint de actualización usa PATCH con campos opcionales.
+ * Verifica el mapeo HTTP ↔ ApiResponse/PagedResponse y la delegación al servicio.
  */
 @ExtendWith(MockitoExtension.class)
 class ProductControllerTest {
@@ -43,200 +52,227 @@ class ProductControllerTest {
     @InjectMocks
     private ProductController productController;
 
-    private ProductDto productDto;
-    private CreateProductRequest createRequest;
-    private UpdateProductRequest updateRequest;
     private UUID productId;
     private UUID categoryId;
-    private CategorySummaryDto categorySummaryDto;
+    private UUID unitId;
+    private UUID supplierId;
+
+    private ProductSummaryDto summaryDto;
+    private ProductDto productDto;
+    private ProductDetail productDetail;
+    private CreateProductRequest createRequest;
+    private UpdateProductRequest updateRequest;
 
     @BeforeEach
     void setUp() {
         productId = UUID.randomUUID();
         categoryId = UUID.randomUUID();
+        unitId = UUID.randomUUID();
+        supplierId = UUID.randomUUID();
 
-        // Setup CategorySummaryDto
-        categorySummaryDto = new CategorySummaryDto();
-        categorySummaryDto.setId(categoryId);
-        categorySummaryDto.setName("Electrónica");
+        SupplierSummaryDto supplier = SupplierSummaryDto.builder()
+                .id(supplierId)
+                .name("Proveedor ABC")
+                .nit("123456789")
+                .build();
 
-        // Setup CreateProductRequest
-        createRequest = new CreateProductRequest();
-        createRequest.setName("Laptop Dell");
-        createRequest.setDescription("Laptop de 15 pulgadas");
-        createRequest.setPrice(new BigDecimal("1500.00"));
-        createRequest.setStock(10);
-        createRequest.setCategoryId(categoryId);
+        summaryDto = ProductSummaryDto.builder()
+                .id(productId)
+                .name("Laptop Dell")
+                .description("Laptop de 15 pulgadas")
+                .salePrice(new BigDecimal("1500.00"))
+                .sku("LAP-ELE-4F2A")
+                .categoryId(categoryId)
+                .categoryName("Electrónica")
+                .unitId(unitId)
+                .unitName("Unidad")
+                .unitAbbreviation("und")
+                .isActive(true)
+                .createdAt(LocalDateTime.now())
+                .build();
 
-        // Setup UpdateProductRequest
-        updateRequest = new UpdateProductRequest();
-        updateRequest.setName("Laptop Dell Pro");
-        updateRequest.setPrice(new BigDecimal("1800.00"));
+        productDto = ProductDto.builder()
+                .id(productId)
+                .name("Laptop Dell")
+                .description("Laptop de 15 pulgadas")
+                .salePrice(new BigDecimal("1500.00"))
+                .minStock(new BigDecimal("10.00"))
+                .maxStock(new BigDecimal("500.00"))
+                .sku("LAP-ELE-4F2A")
+                .categoryId(categoryId)
+                .categoryName("Electrónica")
+                .unitId(unitId)
+                .unitName("Unidad")
+                .unitAbbreviation("und")
+                .supplier(supplier)
+                .barcode("7501234567890")
+                .isActive(true)
+                .createdAt(LocalDateTime.now())
+                .build();
 
-        // Setup ProductDto
-        productDto = new ProductDto();
-        productDto.setId(productId);
-        productDto.setName("Laptop Dell");
-        productDto.setDescription("Laptop de 15 pulgadas");
-        productDto.setPrice(new BigDecimal("1500.00"));
-        productDto.setStock(10);
-        productDto.setSku("LAP-ELE-4F2A");
-        productDto.setCategory(categorySummaryDto);
-        productDto.setIsActive(true);
-        productDto.setCreatedAt(LocalDateTime.now());
-        productDto.setUpdatedAt(LocalDateTime.now());
-        productDto.setVersion(0L);
+        productDetail = ProductDetail.builder()
+                .id(productId)
+                .name("Laptop Dell")
+                .description("Laptop de 15 pulgadas")
+                .salePrice(new BigDecimal("1500.00"))
+                .costPrice(new BigDecimal("800.00"))
+                .minStock(new BigDecimal("10.00"))
+                .maxStock(new BigDecimal("500.00"))
+                .sku("LAP-ELE-4F2A")
+                .categoryId(categoryId)
+                .categoryName("Electrónica")
+                .unitId(unitId)
+                .unitName("Unidad")
+                .unitAbbreviation("und")
+                .supplier(supplier)
+                .barcode("7501234567890")
+                .isActive(true)
+                .createdAt(LocalDateTime.now())
+                .updatedAt(LocalDateTime.now())
+                .version(0L)
+                .images(List.of())
+                .build();
+
+        createRequest = CreateProductRequest.builder()
+                .name("Laptop Dell")
+                .description("Laptop de 15 pulgadas")
+                .salePrice(new BigDecimal("1500.00"))
+                .costPrice(new BigDecimal("800.00"))
+                .minStock(new BigDecimal("10.00"))
+                .maxStock(new BigDecimal("500.00"))
+                .categoryId(categoryId)
+                .unitId(unitId)
+                .supplierId(supplierId)
+                .barcode("7501234567890")
+                .build();
+
+        updateRequest = UpdateProductRequest.builder()
+                .name("Laptop Dell Pro")
+                .salePrice(new BigDecimal("1800.00"))
+                .build();
     }
 
-     @Test
-     void testGetAllProductsSuccess() {
-         // Arrange
-         Pageable pageable = PageRequest.of(0, 10, Sort.by(Sort.Direction.DESC, "createdAt"));
-         Page<ProductDto> page = new PageImpl<>(List.of(productDto), pageable, 1);
-
-         when(productService.findAllProducts(any(Pageable.class))).thenReturn(page);
-
-         // Act
-         ResponseEntity<ApiResponse<Page<ProductDto>>> response =
-                 productController.getAllProducts(0, 10, "createdAt", Sort.Direction.DESC);
-
-         // Assert
-         assertNotNull(response);
-         assertEquals(HttpStatus.OK, response.getStatusCode());
-         assertTrue(response.getBody().isSuccess());
-         assertEquals(1, response.getBody().getData().getContent().size());
-         verify(productService, times(1)).findAllProducts(any(Pageable.class));
-     }
-
     @Test
-    void testGetProductByIdSuccess() {
-        // Arrange
-        when(productService.findProductById(productId)).thenReturn(productDto);
+    void getAllProductsReturnsPagedResponse() {
+        Pageable pageable = PageRequest.of(0, 10, Sort.by(Sort.Direction.DESC, "createdAt"));
+        Page<ProductSummaryDto> page = new PageImpl<>(List.of(summaryDto), pageable, 1);
+        when(productService.findAllProducts(any(Pageable.class), any())).thenReturn(page);
 
-        // Act
-        ResponseEntity<ApiResponse<ProductDto>> response = productController.getProductById(productId);
+        ResponseEntity<ApiResponse<PagedResponse<ProductSummaryDto>>> response =
+                productController.getAllProducts(0, 10, "createdAt", Sort.Direction.DESC, true);
 
-        // Assert
         assertNotNull(response);
         assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertNotNull(response.getBody());
         assertTrue(response.getBody().isSuccess());
-        assertEquals("Laptop Dell", response.getBody().getData().getName());
-        assertEquals(categoryId, response.getBody().getData().getCategory().getId());
-        verify(productService, times(1)).findProductById(productId);
+        assertEquals(1, response.getBody().getData().getItems().size());
+        assertEquals(1, response.getBody().getData().getTotalElements());
+        verify(productService).findAllProducts(any(Pageable.class), any());
     }
 
     @Test
-    void testGetProductByIdNotFound() {
-        // Arrange
+    void getAllProductsPassesNullWhenNoStatusFilter() {
+        Pageable pageable = PageRequest.of(0, 10, Sort.by(Sort.Direction.DESC, "createdAt"));
+        Page<ProductSummaryDto> page = new PageImpl<>(List.of(summaryDto), pageable, 1);
+        when(productService.findAllProducts(any(Pageable.class), isNull())).thenReturn(page);
+
+        ResponseEntity<ApiResponse<PagedResponse<ProductSummaryDto>>> response =
+                productController.getAllProducts(0, 10, "createdAt", Sort.Direction.DESC, null);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        verify(productService).findAllProducts(any(Pageable.class), isNull());
+    }
+
+    @Test
+    void getProductByIdReturnsDetail() {
+        when(productService.findProductById(productId)).thenReturn(productDetail);
+
+        ResponseEntity<ApiResponse<ProductDetail>> response = productController.getProductById(productId);
+
+        assertNotNull(response);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertTrue(response.getBody().isSuccess());
+        assertEquals("Laptop Dell", response.getBody().getData().getName());
+        assertEquals(unitId, response.getBody().getData().getUnitId());
+        verify(productService).findProductById(productId);
+    }
+
+    @Test
+    void getProductByIdNotFoundPropagatesException() {
         UUID nonExistentId = UUID.randomUUID();
         when(productService.findProductById(nonExistentId))
-                .thenThrow(new com.afperdomo.bodegatech.common.exception.ResourceNotFoundException(
-                        "Producto no encontrado"
-                ));
+                .thenThrow(new ResourceNotFoundException("Producto", nonExistentId));
 
-        // Act & Assert
-        assertThrows(com.afperdomo.bodegatech.common.exception.ResourceNotFoundException.class, () ->
-                productController.getProductById(nonExistentId)
-        );
-        verify(productService, times(1)).findProductById(nonExistentId);
+        assertThrows(ResourceNotFoundException.class, () -> productController.getProductById(nonExistentId));
+        verify(productService).findProductById(nonExistentId);
     }
 
-     @Test
-     void testCreateProductSuccess() {
-         // Arrange
-         when(productService.createProduct(any(CreateProductRequest.class))).thenReturn(productDto);
+    @Test
+    void createProductReturnsCreated() {
+        when(productService.createProduct(any(CreateProductRequest.class))).thenReturn(productDto);
 
-         // Act
-         ResponseEntity<ApiResponse<ProductDto>> response = productController.createProduct(createRequest);
+        ResponseEntity<ApiResponse<ProductDto>> response = productController.createProduct(createRequest);
 
-         // Assert
-         assertNotNull(response);
-         assertEquals(HttpStatus.CREATED, response.getStatusCode());
-         assertTrue(response.getBody().isSuccess());
-         assertEquals(productId, response.getBody().getData().getId());
-         assertEquals("LAP-ELE-4F2A", response.getBody().getData().getSku());
-         assertEquals("Laptop Dell", response.getBody().getData().getName());
-         verify(productService, times(1)).createProduct(any(CreateProductRequest.class));
-     }
+        assertNotNull(response);
+        assertEquals(HttpStatus.CREATED, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertTrue(response.getBody().isSuccess());
+        assertEquals(productId, response.getBody().getData().getId());
+        assertEquals("LAP-ELE-4F2A", response.getBody().getData().getSku());
+        verify(productService).createProduct(createRequest);
+    }
 
     @Test
-    void testCreateProductMissingCategoryId() {
-        // Arrange
-        CreateProductRequest invalidRequest = new CreateProductRequest();
-        invalidRequest.setName("Laptop");
-        invalidRequest.setPrice(new BigDecimal("1500.00"));
-        invalidRequest.setStock(10);
-        // categoryId no se envía
-
+    void createProductWithoutCategoryPropagatesException() {
         when(productService.createProduct(any(CreateProductRequest.class)))
-                .thenThrow(new com.afperdomo.bodegatech.common.exception.ResourceNotFoundException(
-                        "Categoría no encontrada"
-                ));
+                .thenThrow(new ResourceNotFoundException("Categoría", categoryId));
 
-        // Act & Assert
-        assertThrows(com.afperdomo.bodegatech.common.exception.ResourceNotFoundException.class, () ->
-                productController.createProduct(invalidRequest)
-        );
+        assertThrows(ResourceNotFoundException.class, () -> productController.createProduct(createRequest));
+        verify(productService).createProduct(createRequest);
     }
 
     @Test
-    void testUpdateProductSuccess() {
-        // Arrange
+    void updateProductReturnsUpdatedProduct() {
         when(productService.updateProduct(productId, updateRequest)).thenReturn(productDto);
 
-        // Act
         ResponseEntity<ApiResponse<ProductDto>> response = productController.updateProduct(productId, updateRequest);
 
-        // Assert
         assertNotNull(response);
         assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertNotNull(response.getBody());
         assertTrue(response.getBody().isSuccess());
         assertEquals("Laptop Dell", response.getBody().getData().getName());
-        verify(productService, times(1)).updateProduct(productId, updateRequest);
+        verify(productService).updateProduct(productId, updateRequest);
     }
 
     @Test
-    void testUpdateProductNotFound() {
-        // Arrange
+    void updateProductNotFoundPropagatesException() {
         UUID nonExistentId = UUID.randomUUID();
         when(productService.updateProduct(nonExistentId, updateRequest))
-                .thenThrow(new com.afperdomo.bodegatech.common.exception.ResourceNotFoundException(
-                        "Producto no encontrado"
-                ));
+                .thenThrow(new ResourceNotFoundException("Producto", nonExistentId));
 
-        // Act & Assert
-        assertThrows(com.afperdomo.bodegatech.common.exception.ResourceNotFoundException.class, () ->
-                productController.updateProduct(nonExistentId, updateRequest)
-        );
-        verify(productService, times(1)).updateProduct(nonExistentId, updateRequest);
+        assertThrows(ResourceNotFoundException.class,
+                () -> productController.updateProduct(nonExistentId, updateRequest));
+        verify(productService).updateProduct(nonExistentId, updateRequest);
     }
 
     @Test
-    void testDeleteProductSuccess() {
-        // Arrange
-        doNothing().when(productService).deleteProduct(productId);
-
-        // Act
+    void deleteProductReturnsNoContent() {
         ResponseEntity<Void> response = productController.deleteProduct(productId);
 
-        // Assert
         assertNotNull(response);
         assertEquals(HttpStatus.NO_CONTENT, response.getStatusCode());
-        verify(productService, times(1)).deleteProduct(productId);
+        verify(productService).deleteProduct(productId);
     }
 
     @Test
-    void testDeleteProductNotFound() {
-        // Arrange
+    void deleteProductNotFoundPropagatesException() {
         UUID nonExistentId = UUID.randomUUID();
-        doThrow(new com.afperdomo.bodegatech.common.exception.ResourceNotFoundException(
-                "Producto no encontrado"
-        )).when(productService).deleteProduct(nonExistentId);
+        org.mockito.Mockito.doThrow(new ResourceNotFoundException("Producto", nonExistentId))
+                .when(productService).deleteProduct(nonExistentId);
 
-        // Act & Assert
-        assertThrows(com.afperdomo.bodegatech.common.exception.ResourceNotFoundException.class, () ->
-                productController.deleteProduct(nonExistentId)
-        );
-        verify(productService, times(1)).deleteProduct(nonExistentId);
+        assertThrows(ResourceNotFoundException.class, () -> productController.deleteProduct(nonExistentId));
+        verify(productService).deleteProduct(nonExistentId);
     }
 }

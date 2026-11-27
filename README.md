@@ -14,11 +14,12 @@ BodegaTech es una API REST desarrollada con **Spring Boot 4** y **Java 25**, dis
 6. [Entornos de ejecución](#entornos-de-ejecución)
 7. [Instalación y ejecución](#instalación-y-ejecución)
 8. [Documentación de la API (Swagger)](#documentación-de-la-api-swagger)
-9. [Estándar de errores — RFC 9457](#estándar-de-errores--rfc-9457)
-10. [Frontend — BodegaTech UI](#frontend--bodegatech-ui)
-11. [Terraform — Infraestructura AWS](#terraform--infraestructura-aws)
-12. [Testing](#testing)
-13. [Autor](#autor)
+9. [Observabilidad — Health checks](#observabilidad--health-checks)
+10. [Estándar de errores — RFC 9457](#estándar-de-errores--rfc-9457)
+11. [Frontend — BodegaTech UI](#frontend--bodegatech-ui)
+12. [Terraform — Infraestructura AWS](#terraform--infraestructura-aws)
+13. [Testing](#testing)
+14. [Autor](#autor)
 
 ---
 
@@ -353,6 +354,28 @@ Todas las respuestas exitosas incluyen el wrapper `ApiResponse<T>`:
 ### Campo `version` — optimistic locking
 
 Todas las respuestas de producto incluyen el campo `version`. Este número se incrementa automáticamente en cada modificación (gestionado por Hibernate). Su propósito es detectar conflictos de concurrencia: si dos procesos intentan modificar el mismo producto simultáneamente, el segundo recibirá un **409 Conflict**.
+
+---
+
+## 🩺 Observabilidad — Health checks
+
+El backend expone los endpoints de salud de **Spring Boot Actuator** (fuera del prefijo `/api` y sin el envelope `ApiResponse`, porque ese es el contrato estándar que consumen orquestadores y balanceadores):
+
+| Endpoint | Propósito | Respuesta |
+|---|---|---|
+| `GET /actuator/health` | Salud agregada (liveness + readiness) | `200 {"status":"UP"}` / `503 {"status":"DOWN"}` |
+| `GET /actuator/health/liveness` | El proceso está vivo | `200 {"status":"UP"}` |
+| `GET /actuator/health/readiness` | Puede recibir tráfico (proceso + PostgreSQL) | `200 UP` / `503 DOWN` |
+
+```bash
+curl -i http://localhost:8080/actuator/health
+curl -i http://localhost:8080/actuator/health/liveness
+curl -i http://localhost:8080/actuator/health/readiness
+```
+
+Solo se expone `health`: `env`, `configprops`, `beans` y demás endpoints de Actuator quedan deshabilitados. En el perfil `dev` se muestra el detalle de los componentes (`show-details: always`); en el resto, solo el estado.
+
+Los tres endpoints también aparecen en Swagger UI bajo la etiqueta **Observabilidad** (`http://localhost:8080/docs`), declarados explícitamente en el OpenAPI porque SpringDoc no escanea los endpoints de Actuator.
 
 ---
 
