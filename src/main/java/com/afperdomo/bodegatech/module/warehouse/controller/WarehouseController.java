@@ -38,15 +38,15 @@ public class WarehouseController {
     })
     public ResponseEntity<ApiResponse<PagedResponse<WarehouseDto>>> listWarehouses(
             @Parameter(description = "Número de página (comenzando en 0)")
-            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(name = "page", defaultValue = "0") int page,
             @Parameter(description = "Cantidad de elementos por página")
-            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(name = "size", defaultValue = "10") int size,
             @Parameter(description = "Campo para ordenar (createdAt por defecto)")
-            @RequestParam(defaultValue = "createdAt") String sortBy,
+            @RequestParam(name = "sortBy", defaultValue = "createdAt") String sortBy,
             @Parameter(description = "Dirección del ordenamiento (ASC o DESC)")
-            @RequestParam(defaultValue = "DESC") Sort.Direction direction,
+            @RequestParam(name = "direction", defaultValue = "DESC") Sort.Direction direction,
             @Parameter(description = "Filtro por estado (true=activos, false=inactivos, null=todos)")
-            @RequestParam(required = false) Boolean isActive) {
+            @RequestParam(name = "isActive", required = false) Boolean isActive) {
 
         Pageable pageable = PageRequest.of(page, size, Sort.by(direction, sortBy));
         Page<WarehouseDto> result = warehouseService.findAllWarehouses(pageable, isActive);
@@ -63,7 +63,7 @@ public class WarehouseController {
     })
     public ResponseEntity<ApiResponse<WarehouseDto>> getWarehouse(
             @Parameter(description = "ID único de la bodega")
-            @PathVariable UUID id) {
+            @PathVariable("id") UUID id) {
         WarehouseDto result = warehouseService.findWarehouseById(id);
         return ResponseEntity.ok(ApiResponse.success("Bodega obtenida exitosamente", result));
     }
@@ -95,7 +95,7 @@ public class WarehouseController {
     })
     public ResponseEntity<ApiResponse<WarehouseDto>> updateWarehouse(
             @Parameter(description = "ID único de la bodega")
-            @PathVariable UUID id,
+            @PathVariable("id") UUID id,
             @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Datos a actualizar", required = true)
             @Valid @RequestBody UpdateWarehouseRequest request) {
         WarehouseDto result = warehouseService.updateWarehouse(id, request);
@@ -111,7 +111,7 @@ public class WarehouseController {
     })
     public ResponseEntity<Void> deleteWarehouse(
             @Parameter(description = "ID único de la bodega")
-            @PathVariable UUID id) {
+            @PathVariable("id") UUID id) {
         warehouseService.deleteWarehouse(id);
         return ResponseEntity.noContent().build();
     }

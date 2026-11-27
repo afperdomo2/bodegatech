@@ -39,19 +39,19 @@ public class InventoryController {
     })
     public ResponseEntity<ApiResponse<PagedResponse<InventorySummaryDto>>> listInventories(
             @Parameter(description = "Número de página (comenzando en 0)")
-            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(name = "page", defaultValue = "0") int page,
             @Parameter(description = "Cantidad de elementos por página")
-            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(name = "size", defaultValue = "10") int size,
             @Parameter(description = "Campo para ordenar (createdAt por defecto)")
-            @RequestParam(defaultValue = "createdAt") String sortBy,
+            @RequestParam(name = "sortBy", defaultValue = "createdAt") String sortBy,
             @Parameter(description = "Dirección del ordenamiento (ASC o DESC)")
-            @RequestParam(defaultValue = "DESC") Sort.Direction direction,
+            @RequestParam(name = "direction", defaultValue = "DESC") Sort.Direction direction,
             @Parameter(description = "Filtrar por ID de bodega")
-            @RequestParam(required = false) UUID warehouseId,
+            @RequestParam(name = "warehouseId", required = false) UUID warehouseId,
             @Parameter(description = "Filtrar por ID de producto")
-            @RequestParam(required = false) UUID productId,
+            @RequestParam(name = "productId", required = false) UUID productId,
             @Parameter(description = "Filtrar registros con stock bajo (quantity <= product.minStock)")
-            @RequestParam(required = false) Boolean lowStock) {
+            @RequestParam(name = "lowStock", required = false) Boolean lowStock) {
 
         Pageable pageable = PageRequest.of(page, size, Sort.by(direction, sortBy));
         Page<InventorySummaryDto> result = inventoryService.findAll(pageable, warehouseId, productId, lowStock);
@@ -68,7 +68,7 @@ public class InventoryController {
     })
     public ResponseEntity<ApiResponse<InventoryDto>> getInventory(
             @Parameter(description = "ID único del registro de inventario")
-            @PathVariable UUID id) {
+            @PathVariable("id") UUID id) {
         InventoryDto result = inventoryService.findById(id);
         return ResponseEntity.ok(ApiResponse.success("Inventario obtenido exitosamente", result));
     }

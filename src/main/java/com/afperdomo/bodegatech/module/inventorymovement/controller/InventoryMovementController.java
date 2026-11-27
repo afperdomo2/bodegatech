@@ -39,13 +39,13 @@ public class InventoryMovementController {
     })
     public ResponseEntity<ApiResponse<PagedResponse<InventoryMovementSummaryDto>>> listMovements(
             @Parameter(description = "Número de página (comenzando en 0)")
-            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(name = "page", defaultValue = "0") int page,
             @Parameter(description = "Cantidad de elementos por página")
-            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(name = "size", defaultValue = "10") int size,
             @Parameter(description = "Campo para ordenar (createdAt por defecto)")
-            @RequestParam(defaultValue = "createdAt") String sortBy,
+            @RequestParam(name = "sortBy", defaultValue = "createdAt") String sortBy,
             @Parameter(description = "Dirección del ordenamiento (ASC o DESC)")
-            @RequestParam(defaultValue = "DESC") Sort.Direction direction) {
+            @RequestParam(name = "direction", defaultValue = "DESC") Sort.Direction direction) {
 
         Pageable pageable = PageRequest.of(page, size, Sort.by(direction, sortBy));
         Page<InventoryMovementSummaryDto> result = movementService.findAll(pageable);
@@ -62,7 +62,7 @@ public class InventoryMovementController {
     })
     public ResponseEntity<ApiResponse<InventoryMovementDto>> getMovement(
             @Parameter(description = "ID único del movimiento")
-            @PathVariable UUID id) {
+            @PathVariable("id") UUID id) {
         InventoryMovementDto result = movementService.findById(id);
         return ResponseEntity.ok(ApiResponse.success("Movimiento obtenido exitosamente", result));
     }
@@ -95,7 +95,7 @@ public class InventoryMovementController {
     })
     public ResponseEntity<ApiResponse<InventoryMovementDto>> addDetails(
             @Parameter(description = "ID único del movimiento")
-            @PathVariable UUID id,
+            @PathVariable("id") UUID id,
             @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Detalles a agregar", required = true)
             @Valid @RequestBody AddMovementDetailsRequest request) {
         InventoryMovementDto result = movementService.addDetails(id, request);

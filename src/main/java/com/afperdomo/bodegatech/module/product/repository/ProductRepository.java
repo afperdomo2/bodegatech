@@ -5,6 +5,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
@@ -38,7 +39,7 @@ public interface ProductRepository extends JpaRepository<Product, UUID>, SkuVali
      * Busca un producto activo por su ID.
      */
     @Query("SELECT p FROM Product p WHERE p.id = :id AND p.isActive = true")
-    Optional<Product> findByIdActive(UUID id);
+    Optional<Product> findByIdActive(@Param("id") UUID id);
 
     /**
      * Busca productos por categoría (UUID).
@@ -74,5 +75,5 @@ public interface ProductRepository extends JpaRepository<Product, UUID>, SkuVali
      * Utilizado para validar unicidad al actualizar un producto.
      */
     @Query("SELECT p FROM Product p WHERE p.barcode = :barcode AND p.isActive = true AND p.id <> :excludeId")
-    Optional<Product> findByBarcodeExcluding(String barcode, UUID excludeId);
+    Optional<Product> findByBarcodeExcluding(@Param("barcode") String barcode, @Param("excludeId") UUID excludeId);
 }

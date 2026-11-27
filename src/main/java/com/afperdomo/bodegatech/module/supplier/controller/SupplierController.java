@@ -38,15 +38,15 @@ public class SupplierController {
     })
     public ResponseEntity<ApiResponse<PagedResponse<SupplierDto>>> listSuppliers(
             @Parameter(description = "Número de página (comenzando en 0)")
-            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(name = "page", defaultValue = "0") int page,
             @Parameter(description = "Cantidad de elementos por página")
-            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(name = "size", defaultValue = "10") int size,
             @Parameter(description = "Campo para ordenar (createdAt por defecto)")
-            @RequestParam(defaultValue = "createdAt") String sortBy,
+            @RequestParam(name = "sortBy", defaultValue = "createdAt") String sortBy,
             @Parameter(description = "Dirección del ordenamiento (ASC o DESC)")
-            @RequestParam(defaultValue = "DESC") Sort.Direction direction,
+            @RequestParam(name = "direction", defaultValue = "DESC") Sort.Direction direction,
             @Parameter(description = "Filtro por estado (true=activos, false=inactivos, null=todos)")
-            @RequestParam(required = false) Boolean isActive) {
+            @RequestParam(name = "isActive", required = false) Boolean isActive) {
 
         Pageable pageable = PageRequest.of(page, size, Sort.by(direction, sortBy));
         Page<SupplierDto> result = supplierService.findAllSuppliers(pageable, isActive);
@@ -63,7 +63,7 @@ public class SupplierController {
     })
     public ResponseEntity<ApiResponse<SupplierDto>> getSupplier(
             @Parameter(description = "ID único del proveedor")
-            @PathVariable UUID id) {
+            @PathVariable("id") UUID id) {
         SupplierDto result = supplierService.findSupplierById(id);
         return ResponseEntity.ok(ApiResponse.success("Proveedor obtenido exitosamente", result));
     }
@@ -95,7 +95,7 @@ public class SupplierController {
     })
     public ResponseEntity<ApiResponse<SupplierDto>> updateSupplier(
             @Parameter(description = "ID único del proveedor")
-            @PathVariable UUID id,
+            @PathVariable("id") UUID id,
             @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Datos a actualizar", required = true)
             @Valid @RequestBody UpdateSupplierRequest request) {
         SupplierDto result = supplierService.updateSupplier(id, request);
@@ -111,7 +111,7 @@ public class SupplierController {
     })
     public ResponseEntity<Void> deleteSupplier(
             @Parameter(description = "ID único del proveedor")
-            @PathVariable UUID id) {
+            @PathVariable("id") UUID id) {
         supplierService.deleteSupplier(id);
         return ResponseEntity.noContent().build();
     }

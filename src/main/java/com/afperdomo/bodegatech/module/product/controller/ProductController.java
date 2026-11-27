@@ -48,15 +48,15 @@ public class ProductController {
     })
     public ResponseEntity<ApiResponse<PagedResponse<ProductSummaryDto>>> getAllProducts(
             @Parameter(description = "Número de página (comenzando en 0)")
-            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(name = "page", defaultValue = "0") int page,
             @Parameter(description = "Cantidad de elementos por página")
-            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(name = "size", defaultValue = "10") int size,
             @Parameter(description = "Campo para ordenar (createdAt por defecto)")
-            @RequestParam(defaultValue = "createdAt") String sortBy,
+            @RequestParam(name = "sortBy", defaultValue = "createdAt") String sortBy,
             @Parameter(description = "Dirección del ordenamiento (ASC o DESC)")
-            @RequestParam(defaultValue = "DESC") Sort.Direction direction,
+            @RequestParam(name = "direction", defaultValue = "DESC") Sort.Direction direction,
             @Parameter(description = "Filtro por estado (true=activos, false=inactivos, null=todos)")
-            @RequestParam(required = false) Boolean isActive) {
+            @RequestParam(name = "isActive", required = false) Boolean isActive) {
 
         Pageable pageable = PageRequest.of(page, size, Sort.by(direction, sortBy));
         Page<ProductSummaryDto> products = productService.findAllProducts(pageable, isActive);
@@ -74,7 +74,7 @@ public class ProductController {
     })
     public ResponseEntity<ApiResponse<ProductDetail>> getProductById(
             @Parameter(description = "ID único del producto")
-            @PathVariable UUID id) {
+            @PathVariable("id") UUID id) {
 
         ProductDetail product = productService.findProductById(id);
         return ResponseEntity.ok(ApiResponse.success("Producto obtenido exitosamente", product));
@@ -108,7 +108,7 @@ public class ProductController {
     })
     public ResponseEntity<ApiResponse<ProductDto>> updateProduct(
             @Parameter(description = "ID único del producto a actualizar")
-            @PathVariable UUID id,
+            @PathVariable("id") UUID id,
             @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Campos a actualizar (solo los campos enviados serán modificados)", required = true)
             @Valid @RequestBody UpdateProductRequest request) {
 
@@ -125,7 +125,7 @@ public class ProductController {
     })
     public ResponseEntity<Void> deleteProduct(
             @Parameter(description = "ID único del producto a eliminar")
-            @PathVariable UUID id) {
+            @PathVariable("id") UUID id) {
 
         productService.deleteProduct(id);
         return ResponseEntity.noContent().build();

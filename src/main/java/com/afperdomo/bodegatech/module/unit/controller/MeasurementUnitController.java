@@ -51,19 +51,19 @@ public class MeasurementUnitController {
     })
     public ResponseEntity<ApiResponse<PagedResponse<MeasurementUnitSummaryDto>>> getAllUnits(
             @Parameter(description = "Número de página (comenzando en 0)")
-            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(name = "page", defaultValue = "0") int page,
             @Parameter(description = "Cantidad de elementos por página")
-            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(name = "size", defaultValue = "10") int size,
             @Parameter(description = "Campo para ordenar (createdAt por defecto)")
-            @RequestParam(defaultValue = "createdAt") String sortBy,
+            @RequestParam(name = "sortBy", defaultValue = "createdAt") String sortBy,
             @Parameter(description = "Dirección del ordenamiento (ASC o DESC)")
-            @RequestParam(defaultValue = "DESC") Sort.Direction direction,
+            @RequestParam(name = "direction", defaultValue = "DESC") Sort.Direction direction,
             @Parameter(description = "Filtro por estado (true=activos, false=inactivos, null=todos)")
-            @RequestParam(required = false) Boolean isActive,
+            @RequestParam(name = "isActive", required = false) Boolean isActive,
             @Parameter(description = "Filtro opcional: si es true, solo retorna unidades base")
-            @RequestParam(required = false) Boolean isBase,
+            @RequestParam(name = "isBase", required = false) Boolean isBase,
             @Parameter(description = "Filtro opcional por tipo de unidad (MASS, VOLUME, LENGTH, etc.)")
-            @RequestParam(required = false) UnitType type) {
+            @RequestParam(name = "type", required = false) UnitType type) {
 
         Pageable pageable = PageRequest.of(page, size, Sort.by(direction, sortBy));
         Page<MeasurementUnitSummaryDto> units = unitService.findAllUnits(pageable, isActive, isBase, type);
@@ -81,7 +81,7 @@ public class MeasurementUnitController {
     })
     public ResponseEntity<ApiResponse<MeasurementUnitDetail>> getUnitById(
             @Parameter(description = "ID único de la unidad")
-            @PathVariable UUID id) {
+            @PathVariable("id") UUID id) {
 
         MeasurementUnitDetail unit = unitService.findUnitById(id);
         return ResponseEntity.ok(ApiResponse.success("Unidad de medida obtenida exitosamente", unit));
@@ -97,7 +97,7 @@ public class MeasurementUnitController {
     })
     public ResponseEntity<ApiResponse<List<MeasurementUnitRelatedDto>>> getRelatedUnits(
             @Parameter(description = "ID único de la unidad base")
-            @PathVariable UUID id) {
+            @PathVariable("id") UUID id) {
 
         List<MeasurementUnitRelatedDto> relatedUnits = unitService.findRelatedUnits(id);
         return ResponseEntity.ok(ApiResponse.success("Unidades derivadas obtenidas exitosamente", relatedUnits));
@@ -131,7 +131,7 @@ public class MeasurementUnitController {
     })
     public ResponseEntity<ApiResponse<MeasurementUnitDto>> updateUnit(
             @Parameter(description = "ID único de la unidad a actualizar")
-            @PathVariable UUID id,
+            @PathVariable("id") UUID id,
             @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Campos a actualizar (solo los campos enviados serán modificados)", required = true)
             @Valid @RequestBody UpdateMeasurementUnitRequest request) {
 
@@ -149,7 +149,7 @@ public class MeasurementUnitController {
     })
     public ResponseEntity<Void> deleteUnit(
             @Parameter(description = "ID único de la unidad a desactivar")
-            @PathVariable UUID id) {
+            @PathVariable("id") UUID id) {
 
         unitService.deleteUnit(id);
         return ResponseEntity.noContent().build();

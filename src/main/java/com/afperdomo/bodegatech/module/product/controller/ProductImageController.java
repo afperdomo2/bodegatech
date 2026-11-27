@@ -44,7 +44,7 @@ public class ProductImageController {
     })
     public ResponseEntity<ApiResponse<List<PresignedUrlDto>>> generatePresignedUrls(
             @Parameter(description = "ID único del producto")
-            @PathVariable UUID productId,
+            @PathVariable("productId") UUID productId,
             @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Lista de nombres de archivo a cargar", required = true)
             @Valid @RequestBody PresignedUrlRequest request) {
 
@@ -63,7 +63,7 @@ public class ProductImageController {
     })
     public ResponseEntity<ApiResponse<List<ProductImageDto>>> confirmImages(
             @Parameter(description = "ID único del producto")
-            @PathVariable UUID productId,
+            @PathVariable("productId") UUID productId,
             @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Lista de fileKeys confirmados", required = true)
             @Valid @RequestBody ConfirmImagesRequest request) {
 
@@ -80,9 +80,9 @@ public class ProductImageController {
     })
     public ResponseEntity<Void> deleteImage(
             @Parameter(description = "ID único del producto propietario de la imagen")
-            @PathVariable UUID productId,
+            @PathVariable("productId") UUID productId,
             @Parameter(description = "ID único de la imagen a eliminar")
-            @PathVariable UUID imageId) {
+            @PathVariable("imageId") UUID imageId) {
 
         productImageService.deleteImage(productId, imageId);
         return ResponseEntity.noContent().build();
@@ -97,9 +97,9 @@ public class ProductImageController {
     })
     public ResponseEntity<Void> setMainImage(
             @Parameter(description = "ID único del producto propietario de la imagen")
-            @PathVariable UUID productId,
+            @PathVariable("productId") UUID productId,
             @Parameter(description = "ID único de la imagen a establecer como principal")
-            @PathVariable UUID imageId) {
+            @PathVariable("imageId") UUID imageId) {
 
         productImageService.setMainImage(productId, imageId);
         return ResponseEntity.noContent().build();
@@ -114,7 +114,7 @@ public class ProductImageController {
     })
     public ResponseEntity<ApiResponse<List<ProductImageDto>>> getProductImages(
             @Parameter(description = "ID único del producto")
-            @PathVariable UUID productId) {
+            @PathVariable("productId") UUID productId) {
 
         List<ProductImageDto> images = productImageService.getProductImages(productId);
         return ResponseEntity.ok(ApiResponse.success("Imágenes obtenidas exitosamente", images));

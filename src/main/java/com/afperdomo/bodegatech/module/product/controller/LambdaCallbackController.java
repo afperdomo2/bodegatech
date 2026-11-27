@@ -38,7 +38,7 @@ public class LambdaCallbackController {
     })
     public ResponseEntity<Void> imageProcessed(
             @Parameter(description = "ID de la imagen procesada por Lambda")
-            @PathVariable UUID imageId,
+            @PathVariable("imageId") UUID imageId,
             @Valid @RequestBody ProcessedImageRequest request) {
 
         productImageService.markAsProcessed(imageId, request);

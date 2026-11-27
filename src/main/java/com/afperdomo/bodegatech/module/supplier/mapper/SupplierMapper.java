@@ -17,6 +17,7 @@ public interface SupplierMapper {
 
     SupplierSummaryDto toSummaryDto(Supplier entity);
 
+    @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
