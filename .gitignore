@@ -48,6 +48,9 @@ out/
 .kiro/
 .qwen/
 
+# Node (lambda del módulo de Terraform)
+node_modules/
+
 ### Terraform ###
 # Local .terraform directories
 **/.terraform/*

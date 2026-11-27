@@ -100,3 +100,29 @@ pnpm ng generate service core/services/{service}
 8. **Tests de integración** usan Testcontainers — Docker debe estar corriendo o fallan.
 9. **Frontend lockfile:** si cambias `frontend/package.json`, debes actualizar `frontend/pnpm-lock.yaml` o el CI falla — usar `pnpm install` para actualizar ambos.
 10. **Flyway NO tiene auto-config en Spring Boot 4.** Flyway fue removido de la auto-configuración de SB 4. No usar `flyway-core` + esperar auto-config. Usar Liquibase (`spring-boot-starter-liquibase`) que sí tiene auto-config completa con `@Import(DatabaseInitializationDependencyConfigurer.class)`. Consultar `docs/architecture.md` → sección Migraciones.
+11. **`-parameters` obligatorio en el bytecode.** Sin ese flag, Spring Framework 7 devuelve 500 en todo endpoint con `@RequestParam`/`@PathVariable`. Gradle lo añade solo (`bootRun`/`build`); el compilador propio del IDE (VSCode → `bin/main`) no. Por eso todo `@RequestParam`/`@PathVariable` lleva nombre explícito y en desarrollo se usa `./gradlew bootRun`. Ver `docs/backend.md` → Trampa `-parameters`.
+
+## Planes y resúmenes de cambios
+
+### Cuánto detalle
+- **Cambio pequeño** (1-2 archivos, sin UI, datos ni flujo nuevo): resumen de 3 líneas, sin diagramas.
+- **Cambio mediano o grande** (UI nueva, flujo nuevo, cambios en datos o API, 3+ archivos): presenta un plan antes de escribir código y espera mi aprobación.
+
+### Formato del plan
+Incluye solo las secciones que apliquen al cambio:
+1. **Objetivo**: qué se logra, en 2 líneas.
+2. **Interfaz** (si hay UI web, móvil o de escritorio): wireframe ASCII del antes y del después, y los estados relevantes (cargando, vacío, error).
+3. **Flujo**: diagrama ASCII del recorrido de punta a punta, según la arquitectura del proyecto (por ejemplo: pantalla → estado → servicio → API → lógica → base de datos; o evento → proceso → resultado).
+4. **Datos y contratos**: esquema de datos antes/después; endpoints o interfaces nuevas con entrada y salida.
+5. **Archivos**: tabla `archivo | qué cambia | por qué`. Explica el efecto del cambio, no solo el nombre del archivo.
+6. **Decisiones y riesgos**: si hay dos o más formas razonables, preséntalas con pros y contras y espera mi decisión. Señala qué podría romperse.
+7. **Verificación**: cómo comprobar que funciona (pruebas, pasos manuales).
+
+### Reglas para los diagramas
+- Usa ASCII (máximo 80 columnas). No uses Mermaid en la terminal.
+- Marca `[NUEVO]` lo que se agrega y `[CAMBIA]` lo que se modifica; lo demás es existente.
+- Un diagrama por idea; no dibujes lo que no cambia ni lo que es obvio.
+- Si el plan es grande, guárdalo también en `docs/plans/<nombre>.md` con diagramas Mermaid y dime la ruta.
+
+### Al terminar
+Resume lo hecho con un diagrama del flujo resultante, qué cambió en la UI o en los datos, las diferencias respecto al plan y lo que falta por verificar.

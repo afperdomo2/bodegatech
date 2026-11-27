@@ -169,6 +169,7 @@ data "archive_file" "lambda_zip" {
   type        = "zip"
   source_dir  = "${path.module}/lambda"
   output_path = "${path.module}/lambda_function_payload.zip"
+  excludes    = var.package_excludes
   depends_on  = [null_resource.install_lambda_deps]
 }
 

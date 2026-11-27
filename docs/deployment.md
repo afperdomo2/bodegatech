@@ -24,6 +24,21 @@ cd frontend
 pnpm start
 ```
 
+## Terraform con AWS Emulator (local)
+
+La infraestructura de `terraform/` se puede crear en el emulador de AWS local
+(sin cuenta de AWS ni credenciales reales) usando el flujo de `terraform/emulator/`:
+
+```bash
+docker compose -f compose.dev.yml up -d      # incluye el servicio aws-emulator
+terraform/emulator/run.sh apply
+terraform/emulator/run.sh output
+terraform/emulator/run.sh plan               # "No changes" = idempotente
+```
+
+El state es local y el bucket S3 real no se toca. Límites y detalles:
+`terraform/emulator/README.md`.
+
 ## Build de producción
 
 ### Backend

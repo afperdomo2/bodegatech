@@ -44,6 +44,28 @@ El método `handleGlobalException` **debe**:
 
 Referencia: `common/exception/GlobalExceptionHandler.java`
 
+## Trampa: flag `-parameters` (500 en endpoints con `@RequestParam` / `@PathVariable`)
+
+Si las clases se compilan sin `-parameters`, Spring Framework 7 no puede resolver el nombre de los parámetros y responde **500** en cualquier endpoint que use `@RequestParam` o `@PathVariable`:
+
+```
+java.lang.IllegalArgumentException: Name for argument of type [int] not specified,
+and parameter name information not available via reflection.
+Ensure that the compiler uses the '-parameters' flag.
+```
+
+Síntomas que confirman el problema:
+- Fallan **todos** los endpoints con `@RequestParam`/`@PathVariable`; un `POST` con solo `@RequestBody` sí funciona.
+- Swagger UI muestra `arg0`, `arg1`, … en lugar de los nombres reales (`page`, `size`, …).
+
+Origen:
+- `./gradlew bootRun` / `./gradlew build` → el plugin de Spring Boot de Gradle añade `-parameters` automáticamente (correcto).
+- Ejecutar o depurar desde el IDE con su propio compilador (VSCode + extensión Java, salida en `bin/main`) **no** lo añade.
+
+Reglas del proyecto:
+- Todo `@RequestParam` y `@PathVariable` lleva nombre explícito: `@RequestParam(name = "page", ...)`, `@PathVariable("id")`.
+- Para desarrollo usar `./gradlew bootRun`; para depurar, `./gradlew bootRun --debug-jvm` + configuración de *attach* al puerto 5005.
+
 ## Convenciones de nombres
 
 | Tipo | Patrón |
