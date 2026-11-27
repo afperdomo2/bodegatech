@@ -37,6 +37,23 @@ src/main/java/com/afperdomo/bodegatech/
 
 Nuevos módulos siguen exactamente esta estructura. No colocar clases fuera de ella.
 
+## Capas de la aplicación
+
+```
+Controller  →  Service  →  Repository  →  PostgreSQL 16
+     ↕             ↕
+   DTOs ←── MapStruct Mapper
+```
+
+| Capa | Responsabilidad |
+|------|-----------------|
+| `controller/` | HTTP, validación de entrada (`@Valid`), códigos de estado |
+| `service/` | Reglas de negocio y transacciones (`@Transactional`) |
+| `repository/` | Acceso a datos con Spring Data JPA |
+| `mapper/` | Conversión entidad ↔ DTO (MapStruct) |
+
+Los errores se devuelven como `ProblemDetail` (RFC 9457) desde `GlobalExceptionHandler`.
+
 ## Estructura de carpetas — Frontend
 
 ```
@@ -75,6 +92,15 @@ Page (smart)
 | `dev` | `validate` | `enabled` | Por defecto |
 | `prod` | `validate` | `enabled` | Requiere env vars: `DB_URL`, `DB_USER`, `DB_PASSWORD`, `SERVER_PORT` |
 
+## Arranque
+
+1. `BodegatechApplication` levanta el contexto Spring Boot.
+2. Se activa el perfil `dev` por defecto (`application.yml`).
+3. Liquibase aplica las migraciones pendientes de `db/changelog/`.
+4. Hibernate **valida** el esquema (`ddl-auto: validate`) y falla si entidad y BD divergen.
+5. El component scan registra controllers, services, repositories y mappers.
+6. Tomcat escucha en `:8080`; Swagger UI en `/swagger-ui.html` y el JSON OpenAPI en `/docs`.
+
 ## Migraciones de base de datos (Liquibase)
 
 Scripts SQL versionados en `src/main/resources/db/changelog/`.
@@ -93,3 +119,16 @@ Scripts SQL versionados en `src/main/resources/db/changelog/`.
 2. Agregar el `include` correspondiente en `db.changelog-master.yaml` **en orden**
 3. Ejecutar `./gradlew bootRun` — Liquibase detecta y aplica automáticamente
 4. En producción, Liquibase detecta la nueva migración al hacer deploy y la aplica
+
+## Integraciones externas y seguridad
+
+- **AWS S3** (`AwsS3Config`, `AwsProperties`): subida de imágenes mediante presigned URLs.
+  Configuración en `app.aws.s3` (bucket, public-url, expiración). Las credenciales se leen
+  de `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY`, nunca del repositorio.
+- **SQS + Lambda** (`terraform/`): procesamiento asíncrono de imágenes. Lambda genera el
+  thumbnail y la versión medium, y notifica al backend con
+  `PATCH /api/product-images/{id}/processed`.
+- **API key interna** (`ApiKeyInterceptor`): protege únicamente los callbacks de Lambda con
+  el header `X-Internal-Api-Key`, validado contra `app.api-key`. Se registra en `WebConfig`
+  solo para `/api/product-images/*/processed`.
+- **CORS**: configurable por variables de entorno (`app.cors.*`, aplicado en `WebConfig`).

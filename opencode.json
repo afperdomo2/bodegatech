@@ -1,0 +1,35 @@
+{
+    "$schema": "https://opencode.ai/config.json",
+    "mcp": {
+        "servers": {
+            "angular-cli": {
+                "type": "local",
+                "command": [
+                    "npx",
+                    "-y",
+                    "@angular/cli",
+                    "mcp"
+                ],
+                "enabled": true
+            },
+            "terraform": {
+                "type": "local",
+                "command": [
+                    "docker",
+                    "run",
+                    "-i",
+                    "--rm",
+                    "-e",
+                    "TFE_ADDRESS",
+                    "-e",
+                    "TFE_TOKEN",
+                    "hashicorp/terraform-mcp-server:1.4.1"
+                ],
+                "environment": {
+                    "TFE_ADDRESS": "{env:TFE_ADDRESS}",
+                    "TFE_TOKEN": "{env:TFE_TOKEN}"
+                }
+            }
+        }
+    }
+}
