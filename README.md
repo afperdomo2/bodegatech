@@ -1,6 +1,12 @@
 # 🏪 BodegaTech
 
-BodegaTech es una API REST desarrollada con **Spring Boot 4** y **Java 25**, diseñada para gestionar operaciones de bodega y almacén. Sigue una arquitectura modular por dominio, con respuestas estandarizadas y manejo de errores basado en **RFC 9457 (Problem Details)**.
+BodegaTech es una plataforma para gestionar bodega y almacén: **API REST** con Spring Boot 4 y Java 25, más una **SPA** con Angular 21.2 y Tailwind CSS v4.
+
+- 📦 CRUD de productos, categorías, proveedores, bodegas y unidades de medida.
+- 📊 Control de inventario y registro de movimientos (entradas y salidas).
+- 🖼️ Imágenes de producto en S3 con presigned URLs y procesamiento asíncrono en Lambda.
+- 🧩 Respuestas estandarizadas, errores RFC 9457 y health checks con Actuator.
+- ☁️ Infraestructura AWS como código con Terraform.
 
 ---
 
@@ -8,18 +14,17 @@ BodegaTech es una API REST desarrollada con **Spring Boot 4** y **Java 25**, dis
 
 1. [Stack y versiones](#stack-y-versiones)
 2. [Requisitos previos](#requisitos-previos)
-3. [Estructura del proyecto](#estructura-del-proyecto)
-4. [Docker — servicios e infraestructura](#docker--servicios-e-infraestructura)
-5. [Almacenamiento de imágenes — AWS S3](#almacenamiento-de-imágenes--aws-s3)
-6. [Entornos de ejecución](#entornos-de-ejecución)
-7. [Instalación y ejecución](#instalación-y-ejecución)
-8. [Documentación de la API (Swagger)](#documentación-de-la-api-swagger)
-9. [Observabilidad — Health checks](#observabilidad--health-checks)
-10. [Estándar de errores — RFC 9457](#estándar-de-errores--rfc-9457)
-11. [Frontend — BodegaTech UI](#frontend--bodegatech-ui)
-12. [Terraform — Infraestructura AWS](#terraform--infraestructura-aws)
-13. [Testing](#testing)
-14. [Autor](#autor)
+3. [Arquitectura y estructura](#arquitectura-y-estructura)
+4. [Cómo iniciar](#cómo-iniciar)
+5. [Entornos de ejecución](#entornos-de-ejecución)
+6. [Documentación de la API](#documentación-de-la-api)
+7. [Observabilidad — Health checks](#observabilidad--health-checks)
+8. [Frontend — BodegaTech UI](#frontend--bodegatech-ui)
+9. [Almacenamiento de imágenes — AWS S3](#almacenamiento-de-imágenes--aws-s3)
+10. [Terraform — Infraestructura AWS](#terraform--infraestructura-aws)
+11. [Testing](#testing)
+12. [Documentación interna](#documentación-interna)
+13. [Autor](#autor)
 
 ---
 
@@ -32,273 +37,344 @@ BodegaTech es una API REST desarrollada con **Spring Boot 4** y **Java 25**, dis
 | Spring Data JPA | (BOM Boot) | Persistencia / ORM — optimistic locking (`@Version`) |
 | Spring Validation | (BOM Boot) | Validación de entrada |
 | PostgreSQL | 16 | Base de datos relacional |
+| Liquibase | (BOM Boot) | Migraciones del esquema |
 | SpringDoc OpenAPI | 3.0.3 | Documentación Swagger |
 | Lombok | (BOM Boot) | Reducción de boilerplate |
-| MapStruct | 1.6.0 | Mapeo entidad DTO |
+| MapStruct | 1.6.0 | Mapeo entidad ↔ DTO |
 | JUnit 5 + Mockito | (BOM Boot) | Tests unitarios |
-| Testcontainers | 1.20.0 | Tests de integración con BD real |
-| Gradle | 9.x | Sistema de build |
-| Angular | 21.2 | Frontend SPA |
+| Testcontainers | (BOM Boot) | Tests de integración con PostgreSQL real |
+| Gradle | 9.x | Build del backend (wrapper incluido) |
+| Angular | 21.2 | SPA con standalone components y signals |
 | Tailwind CSS | v4 | Estilos del frontend |
-| pnpm | 10.30.3 | Gestor de paquetes frontend |
+| pnpm | 10.30.3 | Gestor de paquetes del frontend |
 
-> **Nota:** SpringDoc 3.x es requerido para Spring Boot 4.x. La versión 2.x causa `NoSuchMethodError` y no es compatible.
+> **Nota:** SpringDoc 3.x es obligatorio con Spring Boot 4.x. La versión 2.x provoca `NoSuchMethodError`.
 
 ---
 
 ## ✅ Requisitos previos
 
-- **Java 25** o superior instalado y configurado en `JAVA_HOME`
-- **Docker** y **Docker Compose** (para levantar PostgreSQL)
-- **Git**
+| Herramienta | Versión | Para |
+|---|---|---|
+| Java | 25 | Backend (toolchain de Gradle) |
+| Docker + Docker Compose | Reciente | PostgreSQL local y Testcontainers |
+| Node.js | 22 (ver `.nvmrc`) | Frontend y skills del agente |
+| pnpm | 10.30.3 | Frontend |
+| Terraform | ≥ 1.11 | Infraestructura AWS (opcional) |
+| Git | — | Control de versiones |
 
-El wrapper de Gradle (`./gradlew`) está incluido en el repositorio; no es necesario instalar Gradle por separado.
+El wrapper `./gradlew` está incluido: no hace falta instalar Gradle por separado.
 
 ---
 
-## 🗂 Estructura del proyecto
+## 🏗️ Arquitectura y estructura
 
+**Diagrama Mermaid**
+
+```mermaid
+flowchart LR
+    UI["Angular 21 SPA<br/>localhost:4200"]
+
+    subgraph BACKEND["Backend · Spring Boot 4 · localhost:8080"]
+        API["API REST<br/>/api/**"]
+        ACT["Actuator<br/>/actuator/health"]
+        DOM["Servicios de dominio<br/>product · category · supplier<br/>warehouse · unit · inventory<br/>inventorymovement"]
+        JPA["JPA / Hibernate<br/>+ Liquibase"]
+    end
+
+    DB[("PostgreSQL 16<br/>localhost:5432")]
+
+    subgraph AWS["AWS · aprovisionado con Terraform"]
+        S3[("S3<br/>imágenes")]
+        SQS["SQS + DLQ"]
+        LAMBDA["Lambda<br/>procesamiento WebP"]
+        CW["CloudWatch"]
+    end
+
+    UI -->|"HTTP + JSON"| API
+    API --> DOM
+    DOM --> JPA
+    JPA --> DB
+    ACT -.-> DB
+    DOM -->|"presigned URL"| S3
+    UI -->|"PUT directo"| S3
+    S3 -->|"evento"| SQS
+    SQS --> LAMBDA
+    LAMBDA -->|"callback interno"| API
+    LAMBDA --> CW
 ```
+
+El backend se organiza en tres zonas:
+
+- **`module/`** — un paquete por dominio de negocio. Cada uno repite `controller / service / repository / entity / dto / mapper`.
+- **`common/`** — piezas transversales: entidad base auditada, envelopes de respuesta, excepciones, generador de SKU.
+- **`config/`** — configuración de JPA, OpenAPI, CORS y AWS.
+
+El frontend sigue la misma filosofía: `features/` agrupa módulos lazy por funcionalidad, `core/` concentra servicios, modelos e interceptores, `shared/` los componentes reutilizables `bt-*` y `layout/` el armazón visual.
+
+```text
 bodegatech/
 ├── src/main/java/com/afperdomo/bodegatech/
-│   ├── BodegatechApplication.java
-│   ├── config/
-│   │   ├── JpaConfig.java
-│   │   └── OpenApiConfig.java
-│   ├── common/
-│   │   ├── audit/BaseEntity.java          # UUID + createdAt + updatedAt + version
-│   │   ├── exception/
-│   │   │   ├── GlobalExceptionHandler.java    # RFC 9457
-│   │   │   ├── BusinessException.java         # 409 Conflict
-│   │   │   ├── ResourceNotFoundException.java # 404 Not Found
-│   │   │   ├── SkuGenerationException.java    # 500 SKU
-│   │   │   └── CategoryInUseException.java    # 409 Categoría en uso
-│   │   ├── response/
-│   │   │   ├── ApiResponse.java          # Wrapper respuestas exitosas
-│   │   │   └── PagedResponse.java        # Wrapper respuestas paginadas
-│   │   └── util/SkuGenerator.java
-│   └── module/
-│       ├── product/
-│       │   ├── controller/
-│       │   │   ├── ProductController.java
-│       │   │   ├── ProductImageController.java
-│       │   │   └── LambdaCallbackController.java
-│       │   ├── service/
-│       │   ├── repository/
-│       │   ├── entity/{Product, ProductImage}.java
-│       │   ├── dto/{request, response}/...
-│       │   └── mapper/
-│       ├── category/
-│       ├── unit/
-│       ├── supplier/
-│       └── warehouse/
+│   ├── common/       # Entidad base, respuestas, excepciones, utilidades
+│   ├── config/       # JPA, OpenAPI, CORS, AWS
+│   └── module/       # Dominios: product, category, supplier, warehouse,
+│                     # unit, inventory, inventorymovement
 ├── src/main/resources/
-│   ├── application.yml
-│   ├── application-dev.yml
-│   └── application-prod.yml
-├── src/test/java/com/afperdomo/bodegatech/
-├── frontend/
-│   ├── src/app/
-│   │   ├── core/                   # Servicios, modelos, interceptores
-│   │   ├── shared/                 # Componentes reutilizables (bt-*)
-│   │   ├── layout/                 # main-layout, sidebar, topbar
-│   │   └── features/               # Módulos lazy
-│   │       ├── auth/
-│   │       ├── dashboard/
-│   │       ├── inventory/
-│   │       ├── parametrization/
-│   │       ├── reports/
-│   │       └── admin/
-│   ├── package.json
-│   └── pnpm-lock.yaml
-├── terraform/
+│   ├── application*.yml
+│   └── db/changelog/ # Migraciones Liquibase
+├── frontend/src/app/ # core · shared · layout · features
+├── terraform/        # Infra AWS: bootstrap, módulo y entornos
+├── docs/             # Documentación técnica detallada
 ├── compose.dev.yml
-├── .env.example
-├── build.gradle
-└── README.md
+└── .env.example
 ```
-
-Cada módulo de negocio sigue la misma estructura: `controller / service / repository / entity / dto / mapper`.
 
 ---
 
-## 🐳 Docker — servicios e infraestructura
+## 🚀 Cómo iniciar
 
-El archivo `compose.dev.yml` define el entorno local de desarrollo:
+Entorno local completo en cuatro pasos, más un quinto opcional para AWS. Todos los comandos de backend se ejecutan **desde la raíz**; los de frontend, **dentro de `frontend/`**.
 
-| Servicio | Imagen | Puerto | Red |
-|---|---|---|---|
-| `postgres` | `postgres:16-alpine` | `${DB_PORT}:5432` | `bodegatech_network` |
-
-**Credenciales (definidas en `.env`, ver `.env.example`):**
-
-| Variable | Valor por defecto |
-|---|---|
-| `DB_NAME` | `bodegatech_db` |
-| `DB_USER` | `bodegatech_user` |
-| `DB_PASSWORD` | `bodegatech_password` |
-| `DB_HOST`:`DB_PORT` | `localhost:5432` |
-
-Los datos se persisten en el volumen `postgres_data`. El servicio incluye un healthcheck que verifica disponibilidad cada 30 segundos. Docker Compose lee `.env` automáticamente para interpolar estos valores.
+### 1. Clonar y crear el `.env`
 
 ```bash
-# Iniciar
-docker compose -f compose.dev.yml up -d
-
-# Detener
-docker compose -f compose.dev.yml down
-
-# Detener y eliminar volúmenes (borra datos)
-docker compose -f compose.dev.yml down -v
+git clone https://github.com/afperdomo2/bodegatech.git
+cd bodegatech
+cp .env.example .env
 ```
 
----
+Editar `.env` al menos con `API_KEY` (obligatoria). Las credenciales AWS solo son necesarias para probar S3 de verdad; para arrancar la aplicación pueden quedar vacías.
 
-## ☁️ Almacenamiento de imágenes — AWS S3
+### 2. Levantar PostgreSQL
 
-BodegaTech utiliza **Amazon S3** para almacenar imágenes de productos. Las imágenes se suben mediante **presigned URLs** generadas por el backend, proporcionando un mecanismo seguro sin exponer credenciales AWS al cliente.
+```bash
+docker compose -f compose.dev.yml up -d
+```
 
-### Configuración — Variables de entorno
+`compose.dev.yml` exige `DB_NAME`, `DB_USER`, `DB_PASSWORD` y `DB_PORT` del `.env`. La base queda en `localhost:${DB_PORT}` (5432 por defecto) con persistencia en el volumen `postgres_data`.
 
-La configuración de AWS S3 se centraliza en `application.yml` bajo la sección `app.aws.*`. En desarrollo, los valores se cargan desde `.env` (ver `spring.config.import`):
+### 3. Arrancar el backend
 
-| Variable de entorno | Clave YAML | Default | Descripción |
-|---|---|---|---|
-| `AWS_REGION` | `app.aws.region` | `us-east-1` | Región de AWS |
-| `AWS_ACCESS_KEY_ID` | `app.aws.access-key-id` | (vacío) | ID de clave de acceso IAM |
-| `AWS_SECRET_ACCESS_KEY` | `app.aws.secret-access-key` | (vacío) | Clave secreta IAM |
-| `AWS_S3_BUCKET_NAME` | `app.aws.s3.bucket-name` | `bodegatech-uploads` | Nombre del bucket S3 |
-| `AWS_S3_PUBLIC_URL` | `app.aws.s3.public-url` | (vacío) | URL pública del bucket |
-| `AWS_S3_PRESIGNED_EXPIRATION` | `app.aws.s3.presigned-url-expiration-minutes` | `15` | Duración en minutos de las presigned URLs |
+```bash
+./gradlew bootRun
+```
 
-**Seguridad:** Acceso restringido por IAM (solo `s3:PutObject`, `s3:GetObject`, `s3:DeleteObject` en prefijo `/products/*`). Las credenciales **nunca deben ser hardcodeadas**.
+No necesitas instalar dependencias antes: el wrapper descarga Gradle si hace falta y `bootRun` resuelve las dependencias de ejecución automáticamente (quedan en la caché de Gradle, no en el proyecto). Opcionalmente, `./gradlew build -x test` compila y verifica sin ejecutar tests; las dependencias de test se descargan al correr `./gradlew test`.
 
-### Presigned URLs
+Usa el perfil `dev` por defecto: Liquibase aplica las migraciones y Hibernate valida el esquema. Para depurar con VS Code, usar la configuración **BodegaTech (dev)** de `.vscode/launch.json` (F5).
 
-Permiten que el cliente suba archivos directamente a S3 sin credenciales AWS:
+### 4. Arrancar el frontend
 
-1. Cliente solicita URL al backend
-2. Backend genera presigned URL con expiración configurable
-3. Cliente sube archivo directamente a S3
-4. Cliente confirma la subida en el backend
+```bash
+cd frontend
+pnpm install
+pnpm start
+```
+
+La SPA queda en <http://localhost:4200> y consume la API en `http://localhost:8080/api`.
+
+### 5. Infraestructura AWS de desarrollo (opcional)
+
+Solo si se va a probar el flujo de imágenes con S3, SQS y Lambda. Requiere credenciales AWS configuradas.
+
+```bash
+# Desde la raíz. Una sola vez: bucket del state remoto
+cd terraform/bootstrap/state
+cp terraform.tfvars.example terraform.tfvars
+terraform init
+terraform plan -out=state.tfplan
+terraform apply state.tfplan
+cd ../../..
+
+# Entorno dev
+cd terraform/environments/dev
+cp terraform.tfvars.example terraform.tfvars
+terraform init
+terraform plan -out=dev.tfplan
+terraform apply dev.tfplan
+```
+
+Completar `terraform.tfvars` (por ejemplo `internal_api_key`, `backend_api_url`) antes del `plan`. Si la Lambda debe llamar al backend local, exponerlo con `ngrok http 8080`. Detalle completo en [`terraform/README.md`](terraform/README.md).
+
+### Servicios locales
+
+| Servicio | URL |
+|---|---|
+| Frontend | <http://localhost:4200> |
+| API REST | <http://localhost:8080/api> |
+| Swagger UI | <http://localhost:8080/swagger-ui.html> |
+| OpenAPI JSON | <http://localhost:8080/docs> |
+| Health check | <http://localhost:8080/actuator/health> |
+| PostgreSQL | `localhost:5432` |
+
+### Problemas comunes
+
+| Síntoma | Causa probable / solución |
+|---|---|
+| `docker compose` pide `DB_NAME` | Falta el `.env`: ejecutar `cp .env.example .env` |
+| `bootRun` no conecta a PostgreSQL | Docker detenido o puerto `5432` ocupado |
+| Los tests fallan con error de conexión | Testcontainers necesita Docker corriendo |
+| `500` en endpoints con `@RequestParam`/`@PathVariable` | Compilación sin `-parameters`: usar `./gradlew bootRun`, no el compilador del IDE |
+| El frontend no carga datos | Backend en `8080` y `apiUrl` correcto en `environment.ts` |
 
 ---
 
 ## ⚙️ Entornos de ejecución
 
-El proyecto usa Spring Profiles para gestionar la configuración por ambiente.
+La configuración se resuelve con **Spring Profiles**. `dev` es el perfil activo por defecto.
 
-### Perfil `dev` (activo por defecto)
-
-- Esquema validado con Liquibase (`ddl-auto: validate`)
-- SQL visible en consola
-- Logs detallados (DEBUG)
-
-**Variables de entorno en desarrollo:**
-
-`application.yml` importa el archivo `.env` de la raíz del proyecto mediante `spring.config.import`, y Docker Compose lo usa para interpolar `compose.dev.yml`. Crear el archivo local a partir de la plantilla:
-
-```bash
-cp .env.example .env
-```
-
-| Variable | Obligatoria | Descripción |
+| Aspecto | `dev` | `prod` |
 |---|---|---|
-| `DB_HOST` | Sí | Host de PostgreSQL (local: `localhost`) |
-| `DB_PORT` | Sí | Puerto de PostgreSQL (`5432`) |
-| `DB_NAME` | Sí | Nombre de la base de datos |
-| `DB_USER` | Sí | Usuario de la base de datos |
-| `DB_PASSWORD` | Sí | Contraseña de la base de datos |
-| `API_KEY` | Sí | Clave para el header `X-Internal-Api-Key` |
-| `AWS_ACCESS_KEY_ID` | Sí* | ID de clave de acceso IAM |
-| `AWS_SECRET_ACCESS_KEY` | Sí* | Clave secreta IAM |
-| `AWS_REGION` | No | Región de AWS (default `us-east-1`) |
-| `AWS_S3_BUCKET_NAME` | No | Bucket de imágenes |
-| `AWS_S3_PUBLIC_URL` | No | URL pública del bucket |
-| `AWS_S3_PRESIGNED_EXPIRATION` | No | Expiración de presigned URLs en minutos |
+| Activación | Automática | `SPRING_PROFILES_ACTIVE=prod` |
+| Datasource | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | `DB_URL`, `DB_USER`, `DB_PASSWORD` |
+| Esquema | Liquibase + `ddl-auto: validate` | Liquibase + `ddl-auto: validate` |
+| SQL en consola | Sí | No |
+| Logs | `DEBUG` | `WARN` / `INFO` |
+| Health detallado | `show-details: always` | `show-details: never` |
+| Puerto | `8080` | `SERVER_PORT` (default `8080`) |
 
-\* Para arrancar la app basta con valores dummy. Para probar subida/descarga real de S3 se necesitan credenciales válidas.
+En desarrollo, `application.yml` importa el `.env` de la raíz (`spring.config.import`) y Docker Compose lo usa para interpolar `compose.dev.yml`. El archivo está en `.gitignore`; la plantilla versionada es [`.env.example`](.env.example). Las variables reales del sistema operativo tienen prioridad sobre el `.env`.
 
-`.env` está en `.gitignore`; `.env.example` sí se versiona. Las variables reales del sistema operativo tienen prioridad sobre las del `.env`.
-
-### Perfil `prod`
-
-- `ddl-auto: validate` — solo valida el esquema
-- Sin SQL en consola
-- Logs reducidos
-
-**Variables de entorno obligatorias en producción:**
-
-| Variable de entorno | Descripción |
-|---|---|
-| `DB_URL` | URL JDBC de la base de datos |
-| `DB_USER` | Usuario de la base de datos |
-| `DB_PASSWORD` | Contraseña de la base de datos |
-| `SERVER_PORT` | Puerto del servidor HTTP |
-| `AWS_REGION` | Región de AWS |
-| `AWS_ACCESS_KEY_ID` | ID de clave de acceso IAM |
-| `AWS_SECRET_ACCESS_KEY` | Clave secreta IAM |
-| `AWS_S3_BUCKET_NAME` | Nombre del bucket S3 |
-| `AWS_S3_PUBLIC_URL` | URL pública del bucket |
-| `CORS_ALLOWED_ORIGINS` | Orígenes permitidos para CORS |
-| `API_KEY` | Clave de autenticación para APIs internas |
-
-**Activar un perfil:**
+En producción son obligatorias `DB_URL`, `DB_USER`, `DB_PASSWORD` y `API_KEY`. `SERVER_PORT` (8080), `CORS_ALLOWED_ORIGINS` (`http://localhost:4200`) y las variables `AWS_*` tienen valores por defecto; las credenciales AWS solo son necesarias para operar con S3. La lista completa está en `src/main/resources/application.yml` y `application-prod.yml`, y el flujo de despliegue en [`docs/deployment.md`](docs/deployment.md).
 
 ```bash
-# Via argumento
+# Cambiar de perfil
 ./gradlew bootRun --args='--spring.profiles.active=prod'
 
-# Via variable de entorno
-export SPRING_PROFILES_ACTIVE=prod
-./gradlew bootRun
+# O mediante variable de entorno
+SPRING_PROFILES_ACTIVE=prod ./gradlew bootRun
 ```
 
 ---
 
-## 🚀 Instalación y ejecución
+## 📖 Documentación de la API
+
+Con el backend levantado, el contrato completo está en Swagger:
+
+| Recurso | Enlace |
+|---|---|
+| Swagger UI | [http://localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html) |
+| OpenAPI JSON | [http://localhost:8080/docs](http://localhost:8080/docs) |
+
+Swagger es la fuente de verdad: allí están los esquemas, parámetros, códigos de estado y ejemplos de cada endpoint. En este README solo se resumen las convenciones transversales.
+
+- Los endpoints de negocio viven bajo `/api/...`. **No hay `context-path` global**: cada controlador declara el prefijo en su `@RequestMapping`. Actuator queda en la raíz (`/actuator/...`).
+- Las respuestas exitosas usan el envelope `ApiResponse<T>` con la forma `{ "success": true, "message": "...", "data": ... }`.
+- Los listados paginados devuelven en `data`: `items`, `currentPage`, `pageSize`, `totalElements`, `totalPages` e `isLast`.
+- `ProductDetail` (`GET /api/products/{id}`) incluye `version`; `ProductDto` y `ProductSummaryDto` no. Las peticiones de actualización no envían `version`: el `@Version` de JPA protege contra modificaciones concurrentes dentro de la transacción. Hoy un conflicto de locking no se traduce a 409 y termina en un **500** (`internal-error`).
+- Los callbacks internos (Lambda → backend) requieren el header `X-Internal-Api-Key` con el valor de `API_KEY`.
+
+---
+
+## 🩺 Observabilidad — Health checks
+
+Spring Boot Actuator expone los probes estándar en el mismo puerto de la aplicación, fuera de `/api` y sin el envelope `ApiResponse`.
+
+| Endpoint | Propósito | Respuesta |
+|---|---|---|
+| `GET /actuator/health` | Salud agregada | `200 {"status":"UP"}` / `503 {"status":"DOWN"}` |
+| `GET /actuator/health/liveness` | El proceso está vivo | `200 UP` / `503 DOWN` |
+| `GET /actuator/health/readiness` | Puede recibir tráfico (proceso + PostgreSQL) | `200 UP` / `503 DOWN` |
 
 ```bash
-# 1. Clonar el repositorio
-git clone <url-del-repositorio>
-cd bodegatech
-
-# 2. Levantar la base de datos
-docker compose -f compose.dev.yml up -d
-
-# 3. Crear las variables de entorno locales
-cp .env.example .env
-# Editar .env con las credenciales AWS y API_KEY
-
-# 4. Compilar (sin tests)
-./gradlew clean build -x test
-
-# 5. Ejecutar en modo desarrollo
-./gradlew bootRun
-
-# 6. (Opcional) Restaurar las skills del agente
-npx -y skills@latest experimental_install
+curl -i http://localhost:8080/actuator/health
+curl -i http://localhost:8080/actuator/health/readiness
 ```
 
-Para depurar desde VS Code, usar la configuración **BodegaTech (dev)** de `.vscode/launch.json` (F5).
+Solo se expone `health`; `env`, `configprops`, `beans` y el resto quedan deshabilitados. `readiness` devuelve `503` mientras corren las migraciones de Liquibase o si PostgreSQL no responde. Los tres endpoints también aparecen en Swagger UI bajo la etiqueta **Observabilidad**.
 
-La API estará disponible en: `http://localhost:8080/api`
+---
 
-**Context path base:** `/api`
+## 🎨 Frontend — BodegaTech UI
+
+SPA en Angular 21.2 con standalone components, signals, lazy loading y Tailwind CSS v4. Los requisitos (Node 22 y pnpm 10.30.3) y el arranque están en [Cómo iniciar](#cómo-iniciar).
+
+| Ruta | Vista |
+|---|---|
+| `/login` | Autenticación |
+| `/dashboard` | Panel principal |
+| `/inventory` · `/inventory/movements` | Inventario y movimientos |
+| `/parametrization/{products,categories,units,suppliers,warehouses}` | Parametrización |
+| `/reports` · `/admin` | Reportes y administración |
+
+La URL del backend se configura en `frontend/src/environments/environment.ts` (`apiUrl`, por defecto `http://localhost:8080/api`). El backend permite CORS desde `http://localhost:4200` por defecto; se cambia con `CORS_ALLOWED_ORIGINS`.
+
+`pnpm build` ejecuta `ng lint && ng build`: un error de lint rompe el build. Si cambia `frontend/package.json`, actualizar `frontend/pnpm-lock.yaml` con `pnpm install`.
+
+---
+
+## ☁️ Almacenamiento de imágenes — AWS S3
+
+Las imágenes de producto se guardan en **Amazon S3**. El backend genera **presigned URLs**, de modo que el navegador sube el archivo directamente a S3 sin recibir credenciales AWS.
+
+1. El cliente pide una URL firmada al backend.
+2. El backend la genera con expiración configurable.
+3. El cliente hace `PUT` del archivo directo a S3.
+4. Al completarse el `PUT`, S3 notifica a SQS y Lambda genera las versiones WebP. El cliente confirma la subida en el backend para registrar la imagen.
+
+La configuración vive en `application.yml` bajo `app.aws.*` y se alimenta de `.env` en desarrollo. Las variables son `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_S3_BUCKET_NAME`, `AWS_S3_PUBLIC_URL` y `AWS_S3_PRESIGNED_EXPIRATION` (15 minutos por defecto); los valores de ejemplo están en [`.env.example`](.env.example). El acceso IAM se limita a `s3:PutObject`, `s3:GetObject` y `s3:DeleteObject` sobre `/products/*`. Las credenciales **nunca** se versionan ni se hardcodean.
+
+---
+
+## ☁️ Terraform — Infraestructura AWS
+
+Infraestructura como código en `terraform/`, separada por entornos y con un módulo compartido:
+
+| Entorno | Directorio | State key |
+|---|---|---|
+| dev | `terraform/environments/dev` | `dev/terraform.tfstate` |
+| prod | `terraform/environments/prod` | `prod/terraform.tfstate` |
+
+La lógica vive en `terraform/modules/image-processing`; el bucket de state remoto (S3 con locking nativo) se crea una sola vez con `terraform/bootstrap/state`.
+
+**Recursos principales:** bucket S3 de imágenes, cola SQS + Dead Letter Queue, Lambda Node.js 22 (ARM64), rol y política IAM de mínimo privilegio, y logs/métricas/alarmas en CloudWatch.
+
+Cada entorno usa su propio `terraform.tfvars` (ignorado por Git), basado en `terraform.tfvars.example`. Las variables relevantes son `backend_api_url`, `internal_api_key`, `allowed_origins`, `webp_quality`, `sns_topic_arn` y `log_retention_days`.
+
+Los comandos de arranque están en [Cómo iniciar](#cómo-iniciar); el flujo completo, variables y consideraciones de importación están en [`terraform/README.md`](terraform/README.md).
+
+> Requiere Terraform ≥ 1.11 y credenciales AWS (`AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY` o un perfil). No versionar `terraform.tfvars`, state ni `*.tfplan`. No ejecutar `apply` sin revisar el `plan`.
+
+---
+
+## 🧪 Testing
+
+```bash
+# Todos los tests del backend
+./gradlew test
+
+# Un módulo concreto
+./gradlew test --tests "com.afperdomo.bodegatech.module.product.*"
+```
+
+Los tests de integración usan **Testcontainers**, que levanta un PostgreSQL real en Docker. Docker debe estar corriendo o los tests fallan con error de conexión.
+
+> El proyecto **no** tiene el plugin JaCoCo configurado, por lo que `./gradlew jacocoTestReport` no existe todavía.
+
+Suites actuales: `ProductServiceTest` y `ProductControllerTest` (unitarios con JUnit 5 + Mockito) y `ActuatorHealthIntegrationTest` (integración con Testcontainers). `BodegatechApplicationTests` está deshabilitado. Docker solo lo necesita la suite de integración, pero `./gradlew test` la incluye, así que el comando completo requiere Docker.
+
+---
+
+## 📚 Documentación interna
+
+| Documento | Contenido |
+|---|---|
+| [`docs/architecture.md`](docs/architecture.md) | Arquitectura, carpetas, perfiles y migraciones |
+| [`docs/backend.md`](docs/backend.md) | Spring Boot, JPA, servicios, controladores, índices |
+| [`docs/frontend.md`](docs/frontend.md) | Angular, signals, Tailwind, testing y skills |
+| [`docs/api-conventions.md`](docs/api-conventions.md) | Convenciones REST (en errores y paginación manda el código actual) |
+| [`docs/deployment.md`](docs/deployment.md) | Build, Docker, variables de producción y CI |
+| [`terraform/README.md`](terraform/README.md) | Infraestructura AWS en detalle |
+| [`AGENTS.md`](AGENTS.md) | Reglas de trabajo para colaboradores y agentes |
 
 ### Skills del agente (OpenCode)
 
-El repositorio versiona `skills-lock.json`, que declara las skills recomendadas para este proyecto. Los archivos instalados se guardan en `.agents/` (ignorado por Git), por lo que deben restaurarse después de clonar en otro PC:
+El repositorio versiona `skills-lock.json`; las skills instaladas viven en `.agents/` (ignorado por Git). Tras clonar:
 
 ```bash
-# Restaurar las skills declaradas en skills-lock.json
 npx -y skills@latest experimental_install
-
-# Verificar las skills instaladas
-npx skills ls
+npx skills ls   # verificar
 ```
-
-Requiere **Node.js 20+** (el mismo que usa el frontend). Las skills quedan en `.agents/skills/` y OpenCode las detecta automáticamente; no es necesario registrarlas en la configuración.
 
 | Área | Skills |
 |---|---|
@@ -307,294 +383,10 @@ Requiere **Node.js 20+** (el mismo que usa el frontend). Las skills quedan en `.
 | Infra | `docker-compose-patterns`, `terraform-engineer` |
 | Utilidades | `find-skills` |
 
-> Si se agrega o actualiza una skill, usar `npx skills add …` / `npx skills update` y versionar el `skills-lock.json` resultante.
-
----
-
-## 📖 Documentación de la API (Swagger)
-
-La documentación completa de todos los endpoints está disponible en Swagger UI:
-
-| Recurso | URL |
-|---|---|
-| Swagger UI | `http://localhost:8080/swagger-ui.html` |
-| OpenAPI JSON | `http://localhost:8080/docs` |
-
-La documentación está en español e incluye ejemplos de request/response.
-
-### Formato de respuesta exitosa
-
-Todas las respuestas exitosas incluyen el wrapper `ApiResponse<T>`:
-
-```json
-{
-  "success": true,
-  "message": "Producto creado exitosamente",
-  "data": { ... }
-}
-```
-
-### Formato de respuesta paginada
-
-```json
-{
-  "success": true,
-  "message": "...",
-  "data": {
-    "content": [ ... ],
-    "page": 0,
-    "size": 10,
-    "totalElements": 42,
-    "totalPages": 5,
-    "last": false
-  }
-}
-```
-
-### Campo `version` — optimistic locking
-
-Todas las respuestas de producto incluyen el campo `version`. Este número se incrementa automáticamente en cada modificación (gestionado por Hibernate). Su propósito es detectar conflictos de concurrencia: si dos procesos intentan modificar el mismo producto simultáneamente, el segundo recibirá un **409 Conflict**.
-
----
-
-## 🩺 Observabilidad — Health checks
-
-El backend expone los endpoints de salud de **Spring Boot Actuator** (fuera del prefijo `/api` y sin el envelope `ApiResponse`, porque ese es el contrato estándar que consumen orquestadores y balanceadores):
-
-| Endpoint | Propósito | Respuesta |
-|---|---|---|
-| `GET /actuator/health` | Salud agregada (liveness + readiness) | `200 {"status":"UP"}` / `503 {"status":"DOWN"}` |
-| `GET /actuator/health/liveness` | El proceso está vivo | `200 {"status":"UP"}` |
-| `GET /actuator/health/readiness` | Puede recibir tráfico (proceso + PostgreSQL) | `200 UP` / `503 DOWN` |
-
-```bash
-curl -i http://localhost:8080/actuator/health
-curl -i http://localhost:8080/actuator/health/liveness
-curl -i http://localhost:8080/actuator/health/readiness
-```
-
-Solo se expone `health`: `env`, `configprops`, `beans` y demás endpoints de Actuator quedan deshabilitados. En el perfil `dev` se muestra el detalle de los componentes (`show-details: always`); en el resto, solo el estado.
-
-Los tres endpoints también aparecen en Swagger UI bajo la etiqueta **Observabilidad** (`http://localhost:8080/docs`), declarados explícitamente en el OpenAPI porque SpringDoc no escanea los endpoints de Actuator.
-
----
-
-## 🚨 Estándar de errores — RFC 9457
-
-Todos los errores de la API siguen el estándar **RFC 9457 — Problem Details for HTTP APIs**. Las respuestas de error usan `Content-Type: application/problem+json`.
-
-### Estructura de un error
-
-```json
-{
-  "type": "https://bodegatech.com/errors/not-found",
-  "title": "Recurso no encontrado",
-  "status": 404,
-  "detail": "Producto con ID 'abc-123' no fue encontrado",
-  "instance": "/api/products/abc-123",
-  "timestamp": "2026-05-08T10:30:00"
-}
-```
-
-Para errores de validación (400), el campo `errors` detalla cada campo inválido:
-
-```json
-{
-  "type": "https://bodegatech.com/errors/validation-error",
-  "title": "Errores de validación",
-  "status": 400,
-  "detail": "Se encontraron 2 errores de validación en la solicitud",
-  "instance": "/api/products",
-  "timestamp": "2026-05-08T10:30:00",
-  "errors": {
-    "nombre": "no debe estar vacío",
-    "precio": "debe ser mayor que 0"
-  }
-}
-```
-
-### Códigos HTTP utilizados
-
-| Código | Situación |
-|---|---|
-| `200 OK` | Consulta exitosa |
-| `201 Created` | Recurso creado |
-| `204 No Content` | Eliminación exitosa |
-| `400 Bad Request` | Validación fallida o JSON mal formado |
-| `404 Not Found` | Recurso no encontrado |
-| `409 Conflict` | Error de negocio o conflicto de concurrencia |
-| `500 Internal Server Error` | Error inesperado del servidor |
-
-### Excepciones del sistema
-
-| Excepción | HTTP | Descripción |
-|---|---|---|
-| `ResourceNotFoundException` | 404 | Recurso no encontrado |
-| `BusinessException` | 409 | Conflicto de negocio |
-| `CategoryInUseException` | 409 | Categoría con productos asignados |
-| `SkuGenerationException` | 500 | Error en generación de SKU |
-
----
-
-## 🎨 Frontend — BodegaTech UI
-
-La aplicación frontend está construida con **Angular 21.2** y **Tailwind CSS v4** en la carpeta `frontend/`.
-
-### Stack Frontend
-
-| Tecnología | Descripción |
-|---|---|
-| Angular 21.2 | SPA con standalone components y signals |
-| TypeScript + Signals | Estado reactivo |
-| Tailwind CSS v4 | Estilos |
-| SCSS | Estilos modulares |
-| Lazy loading | Carga diferida de módulos |
-
-### Requisitos Frontend
-
-- **Node.js** 20+
-- **pnpm** 10.30.3+
-
-### Instalación
-
-```bash
-cd frontend
-pnpm install
-```
-
-### Comandos
-
-```bash
-cd frontend
-
-# Desarrollo (http://localhost:4200)
-pnpm start
-
-# Build producción (lint + build)
-pnpm build
-
-# Tests
-pnpm test
-
-# Lint
-pnpm lint
-
-# Lint con auto-fix
-pnpm lint:fix
-
-# Generar componente
-pnpm ng generate component features/mi-feature/pages/mi-pagina --standalone --skip-tests
-```
-
-### Rutas principales
-
-| Ruta | Descripción |
-|---|---|
-| `/login` | Autenticación |
-| `/dashboard` | Panel principal |
-| `/inventory` | Control de inventario |
-| `/parametrization/products` | Gestión de productos |
-| `/parametrization/categories` | Gestión de categorías |
-| `/parametrization/units` | Gestión de unidades de medida |
-| `/parametrization/suppliers` | Gestión de proveedores |
-| `/reports` | Reportes |
-| `/admin` | Administración |
-
-### API Backend
-
-Por defecto, el frontend consume la API en `http://localhost:8080/api`. Configurable en `src/environments/environment.ts`.
-
----
-
-## ☁️ Terraform — Infraestructura AWS
-
-Configuración de infraestructura como código en `terraform/`, dividida por entornos:
-
-| Entorno | Directorio | State key |
-|---|---|---|
-| dev | `terraform/environments/dev` | `dev/terraform.tfstate` |
-| prod | `terraform/environments/prod` | `prod/terraform.tfstate` |
-
-La infraestructura vive en `terraform/modules/image-processing` y el state remoto (S3 con locking nativo) se crea una sola vez con `terraform/bootstrap/state`.
-
-### Recursos creados
-
-- **S3 Bucket** — Almacenamiento de imágenes (`felipecorp-bodegatech-{env}-uploads`)
-- **SQS** — Cola principal + Dead Letter Queue
-- **Lambda** — Procesamiento de imágenes (Node.js 22, ARM64)
-- **IAM** — Rol y política de mínimo privilegio
-- **CloudWatch** — Logs, métricas y alarmas
-
-### Variables por entorno
-
-Cada entorno usa su propio `terraform.tfvars` (ignorado por Git), basado en `terraform.tfvars.example`:
-
-| Variable | dev | prod |
-|---|---|---|
-| `backend_api_url` | Obligatoria (usar `ngrok http 8080` si la Lambda debe llamar a localhost) | Obligatoria |
-| `internal_api_key` | Obligatoria | Obligatoria |
-| `allowed_origins` | `["http://localhost:4200"]` | Obligatoria |
-| `webp_quality` | `80` | `80` |
-| `sns_topic_arn` | `""` | Recomendado |
-| `log_retention_days` | `14` | `30` |
-
-### Comandos
-
-```bash
-# 1. Crear el bucket de state (una sola vez)
-cd terraform/bootstrap/state
-cp terraform.tfvars.example terraform.tfvars
-terraform init
-terraform plan -out=state.tfplan
-terraform apply state.tfplan
-
-# 2. Desarrollo
-cd terraform/environments/dev
-cp terraform.tfvars.example terraform.tfvars
-terraform init
-terraform fmt -recursive
-terraform validate
-terraform plan -out=dev.tfplan
-terraform apply dev.tfplan
-# Si ya existen recursos de la configuración anterior, importarlos antes de apply
-
-# 3. Producción
-cd terraform/environments/prod
-cp terraform.tfvars.example terraform.tfvars
-terraform init
-terraform validate
-terraform plan -out=prod.tfplan
-terraform apply prod.tfplan
-```
-
-> **Nota:** Requiere Terraform >= 1.11. Las credenciales AWS deben estar configuradas en el entorno (`AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY` o un perfil AWS). No versionar `terraform.tfvars`, state ni archivos de plan.
-
----
-
-## 🧪 Testing
-
-```bash
-# Ejecutar todos los tests
-./gradlew test
-
-# Tests con reporte de cobertura (JaCoCo)
-./gradlew test jacocoTestReport
-```
-
-El reporte de cobertura se genera en: `build/reports/jacoco/test/html/index.html`.
-
-### Suites de prueba
-
-| Archivo | Tipo | Descripción |
-|---|---|---|
-| `ProductServiceTest` | Unitario | Lógica de negocio con Mockito |
-| `ProductControllerTest` | Integración | Endpoints REST con Testcontainers + PostgreSQL real |
-
-Los tests de integración usan **Testcontainers** para levantar una instancia real de PostgreSQL en Docker, sin depender de la base de datos local.
+> Al agregar o actualizar una skill, usar `npx skills add …` / `npx skills update` y versionar el `skills-lock.json` resultante.
 
 ---
 
 ## 👤 Autor
 
-**Andrés Felipe Perdomo**
-- GitHub: [@afperdomo2](https://github.com/afperdomo2)
+**Andrés Felipe Perdomo** — [@afperdomo2](https://github.com/afperdomo2)

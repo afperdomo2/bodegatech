@@ -4,9 +4,11 @@
 
 - **NO hacer commits automáticos.** Preparar cambios y dejar que el usuario decida.
 - **Comentarios en código:** Solo en métodos públicos complejos con Javadoc + comentarios inline para lógica no-obvia. En servicios: documentar QUÉ hace, CÓMO lo hace (parámetros), y EFECTOS (BD, errores). En helpers privados: Javadoc corto. NO comentar código obvio.
-- **BD requerida antes de cualquier comando backend:** `docker compose -f compose.dev.yml up -d`
+- **Preparar `.env` una sola vez antes del backend:** `cp .env.example .env`. `compose.dev.yml` exige `DB_*` (falla sin `.env`) y `application.yml` resuelve `${API_KEY}` sin valor por defecto.
+- **BD requerida antes de `bootRun`, `build` con tests o `test`:** `docker compose -f compose.dev.yml up -d`. El compose solo levanta PostgreSQL; backend y frontend corren en local.
 - **Frontend:** todos los comandos npm/pnpm se ejecutan **dentro de `frontend/`**, no desde la raíz.
-- `pnpm build` ejecuta `ng lint && ng build` — el lint falla el build si hay errores.
+- **`pnpm build` ejecuta `ng lint && ng build`** — el lint falla el build si hay errores.
+- **No hay CI de backend.** El único workflow es `frontend-ci.yml`; los tests Java solo corren localmente.
 
 ## Stack
 
@@ -17,25 +19,31 @@
 | Migraciones | Liquibase (`spring-boot-starter-liquibase`) |
 | Mapeo | MapStruct 1.6.0 + Lombok |
 | API Docs | SpringDoc OpenAPI **3.0.3** (3.x obligatorio — ver docs/backend.md) |
-| Frontend | Angular **21.2** standalone + Tailwind CSS v4 + pnpm 10.30.3 |
+| Frontend | Angular **21.2** standalone + Tailwind CSS v4 + pnpm 10.30.3 + Node 22 (`.nvmrc`) |
 
 ## Comandos rápidos
 
 ```bash
-# Backend
-docker compose -f compose.dev.yml up -d
+# Backend (desde la raíz)
+cp .env.example .env                        # una vez
+docker compose -f compose.dev.yml up -d     # solo PostgreSQL
 ./gradlew bootRun
-./gradlew clean build -x test
-./gradlew test jacocoTestReport
+./gradlew clean build -x test               # compila sin tests ni BD
+./gradlew test                              # Testcontainers → Docker requerido
+./gradlew test --tests "com.afperdomo.bodegatech.module.product.*"
 
 # Frontend (siempre desde frontend/)
 cd frontend
 pnpm start
 pnpm build       # lint + build
+pnpm test        # Vitest (@angular/build:unit-test)
+pnpm test --include=src/app/app.spec.ts   # un solo spec; OJO: sin `--`
 pnpm lint:fix
 pnpm ng generate component features/{feature}/pages/{page} --standalone --skip-tests
 pnpm ng generate service core/services/{service}
 ```
+
+> `./gradlew jacocoTestReport` **no existe**: `build.gradle` no aplica el plugin JaCoCo. Los comandos del README y de `docs/*.md` que lo usan fallan. Para cobertura, agregar el plugin primero.
 
 ## Documentación obligatoria — leer ANTES de planificar
 
@@ -49,13 +57,13 @@ pnpm ng generate service core/services/{service}
   leer `docs/backend.md` + cargar skills `java-springboot` y `postgresql-optimization`.
 
 - **Frontend (componentes, signals, routing, DI, forms, HTTP, UI, Tailwind, directivas, testing, etc.):**
-  leer `docs/frontend.md` **COMPLETAMENTE** (sección de skills disponibles) y cargar **OBLIGATORIAMENTE** la(s) skill(s) apropiada(s) según la tarea específica. Ver tabla de referencia en `docs/frontend.md`.
+  leer `docs/frontend.md` **COMPLETAMENTE** (sección de skills disponibles) y cargar **OBLIGATORIAMENTE** la(s) skill(s) apropiada(s) según la tarea específica.
 
 - **Convenciones REST, DTOs, envelopes, códigos de error:**
-  leer `docs/api-conventions.md` antes de crear o modificar cualquier endpoint o DTO.
+  leer `docs/api-conventions.md` antes de crear o modificar cualquier endpoint o DTO. **Pero el código manda:** ese documento está desactualizado en formato de errores y paginación (ver Trampas 13–14).
 
-- **Build de producción, variables de entorno, Testcontainers:**
-   leer `docs/deployment.md` antes de tocar configuración de build, Docker o CI.
+- **Build de producción, variables de entorno, Testcontainers, CI:**
+  leer `docs/deployment.md` antes de tocar configuración de build, Docker o CI.
 
 ## Skills obligatorias por área — Frontend
 
@@ -88,6 +96,18 @@ pnpm ng generate service core/services/{service}
 | Docker Compose (servicios, healthchecks, volúmenes, redes) | `docker-compose-patterns` |
 | Terraform / AWS (S3, SQS, Lambda, IAM) | `terraform-engineer` |
 
+> `.agents/skills/` está gitignored; las skills se declaran en `skills-lock.json`. Si faltan, restaurar con `npx -y skills@latest experimental_install`.
+
+## CI
+
+`.github/workflows/frontend-ci.yml` corre en push/PR a `main` y `develop` solo si cambia `frontend/**`: setup pnpm + Node 22 → `pnpm install --frozen-lockfile` → `pnpm lint` → `pnpm build` → `pnpm test`. Si cambias `frontend/package.json`, actualiza `frontend/pnpm-lock.yaml` o el CI falla. `frontend/angular.json` declara `cli.packageManager: "npm"` aunque el proyecto use pnpm: tras `ng add`/`ng update`, revisa que el lockfile de pnpm siga sincronizado.
+
+## Terraform (infra AWS)
+
+- Guía completa: `terraform/README.md`. Módulo compartido `terraform/modules/image-processing`; roots independientes en `terraform/environments/{dev,prod}`; el bucket de state se crea una vez con `terraform/bootstrap/state`.
+- Requiere Terraform >= 1.11 (locking nativo de S3). `*.tfvars`, state y `*.tfplan` están gitignored.
+- Cargar `terraform-engineer` antes de tocar `.tf`. No ejecutar `apply` sin confirmación explícita del usuario.
+
 ## Trampas frecuentes (resumen ejecutivo)
 
 1. **SpringDoc 2.x** rompe Spring Boot 4.x — usar siempre 3.0.3.
@@ -95,12 +115,16 @@ pnpm ng generate service core/services/{service}
 3. **`<bt-modal>` y `<bt-toast>`** van en `main-layout.html` fuera del `<router-outlet>`.
 4. **Modal de edición:** siempre cargar `GET /{id}` al abrir (datos frescos), nunca reutilizar datos del listado.
 5. **Campos read-only** en modales: usar `<input readonly>` con `bg-surface-container cursor-not-allowed opacity-75`, no `<p>` plano.
-6. **`GlobalExceptionHandler`** requiere checks de SpringDoc en `handleGlobalException` — ver `docs/backend.md`.
+6. **`GlobalExceptionHandler`** requiere checks de SpringDoc en `handleUnexpected` — ver `common/exception/GlobalExceptionHandler.java` (`docs/backend.md` aún lo llama `handleGlobalException`).
 7. **MapStruct** requiere `annotationProcessor` además de `implementation` en `build.gradle`.
-8. **Tests de integración** usan Testcontainers — Docker debe estar corriendo o fallan.
+8. **Tests de integración** usan Testcontainers — Docker debe estar corriendo o fallan (el error es de conexión, no de compilación).
 9. **Frontend lockfile:** si cambias `frontend/package.json`, debes actualizar `frontend/pnpm-lock.yaml` o el CI falla — usar `pnpm install` para actualizar ambos.
-10. **Flyway NO tiene auto-config en Spring Boot 4.** Flyway fue removido de la auto-configuración de SB 4. No usar `flyway-core` + esperar auto-config. Usar Liquibase (`spring-boot-starter-liquibase`) que sí tiene auto-config completa con `@Import(DatabaseInitializationDependencyConfigurer.class)`. Consultar `docs/architecture.md` → sección Migraciones.
-11. **`-parameters` obligatorio en el bytecode.** Sin ese flag, Spring Framework 7 devuelve 500 en todo endpoint con `@RequestParam`/`@PathVariable`. Gradle lo añade solo (`bootRun`/`build`); el compilador propio del IDE (VSCode → `bin/main`) no. Por eso todo `@RequestParam`/`@PathVariable` lleva nombre explícito y en desarrollo se usa `./gradlew bootRun`. Ver `docs/backend.md` → Trampa `-parameters`.
+10. **Flyway NO tiene auto-config en Spring Boot 4.** Usar Liquibase (`spring-boot-starter-liquibase`), que sí está auto-configurado y corre antes de Hibernate. Consultar `docs/architecture.md` → sección Migraciones.
+11. **`-parameters` obligatorio en el bytecode.** Sin ese flag, Spring Framework 7 devuelve 500 en todo endpoint con `@RequestParam`/`@PathVariable`. Gradle lo añade solo; el compilador del IDE (VSCode → `bin/main`) no. Todo `@RequestParam`/`@PathVariable` lleva nombre explícito y en desarrollo se usa `./gradlew bootRun`.
+12. **No hay `server.servlet.context-path`.** Cada controlador declara `/api/...` en su `@RequestMapping`; los controladores nuevos deben incluir el prefijo `/api/`. Actuator queda en la raíz (`/actuator/...`).
+13. **Errores = RFC 9457 `ProblemDetail`** (`application/problem+json`): validación 400 expone `errors`, negocio 409. En la práctica `ApiResponse` se usa solo para éxitos. `docs/api-conventions.md` aún muestra `success:false` y 422: está obsoleto.
+14. **`PagedResponse` real:** `items`, `currentPage`, `pageSize`, `totalElements`, `totalPages`, `isLast`. El README muestra `content/page/size/last` (obsoleto).
+15. **ESLint del frontend:** `@typescript-eslint/no-explicit-any` y `consistent-type-imports` son `error`; `pnpm build` corre lint antes del build.
 
 ## Planes y resúmenes de cambios
 

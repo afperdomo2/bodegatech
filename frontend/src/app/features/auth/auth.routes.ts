@@ -3,7 +3,7 @@ import { LoginComponent } from './pages/login/login';
 
 export const authRoutes: Routes = [
   {
-    path: 'login',
+    path: '',
     component: LoginComponent,
   },
 ];
