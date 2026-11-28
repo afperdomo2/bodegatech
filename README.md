@@ -244,7 +244,7 @@ Swagger es la fuente de verdad: allí están los esquemas, parámetros, códigos
 
 - Los endpoints de negocio viven bajo `/api/...`. **No hay `context-path` global**: cada controlador declara el prefijo en su `@RequestMapping`. Actuator queda en la raíz (`/actuator/...`).
 - Las respuestas exitosas usan el envelope `ApiResponse<T>` con la forma `{ "success": true, "message": "...", "data": ... }`.
-- Los listados paginados devuelven en `data`: `items`, `currentPage`, `pageSize`, `totalElements`, `totalPages` e `isLast`.
+- Los listados paginados devuelven en `data`: `items`, `currentPage`, `pageSize`, `totalElements`, `totalPages` e `isLast`. La paginación es 1-based: `page=1` es la primera página.
 - `ProductDetail` (`GET /api/products/{id}`) incluye `version`; `ProductDto` y `ProductSummaryDto` no. Las peticiones de actualización no envían `version`: el `@Version` de JPA protege contra modificaciones concurrentes dentro de la transacción. Hoy un conflicto de locking no se traduce a 409 y termina en un **500** (`internal-error`).
 - Los callbacks internos (Lambda → backend) requieren el header `X-Internal-Api-Key` con el valor de `API_KEY`.
 

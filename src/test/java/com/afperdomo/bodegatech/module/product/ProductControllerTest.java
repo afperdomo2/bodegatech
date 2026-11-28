@@ -159,7 +159,7 @@ class ProductControllerTest {
         when(productService.findAllProducts(any(Pageable.class), any())).thenReturn(page);
 
         ResponseEntity<ApiResponse<PagedResponse<ProductSummaryDto>>> response =
-                productController.getAllProducts(0, 10, "createdAt", Sort.Direction.DESC, true);
+                productController.getAllProducts(1, 10, "createdAt", Sort.Direction.DESC, true);
 
         assertNotNull(response);
         assertEquals(HttpStatus.OK, response.getStatusCode());
@@ -167,6 +167,7 @@ class ProductControllerTest {
         assertTrue(response.getBody().isSuccess());
         assertEquals(1, response.getBody().getData().getItems().size());
         assertEquals(1, response.getBody().getData().getTotalElements());
+        assertEquals(1, response.getBody().getData().getCurrentPage());
         verify(productService).findAllProducts(any(Pageable.class), any());
     }
 
@@ -177,7 +178,7 @@ class ProductControllerTest {
         when(productService.findAllProducts(any(Pageable.class), isNull())).thenReturn(page);
 
         ResponseEntity<ApiResponse<PagedResponse<ProductSummaryDto>>> response =
-                productController.getAllProducts(0, 10, "createdAt", Sort.Direction.DESC, null);
+                productController.getAllProducts(1, 10, "createdAt", Sort.Direction.DESC, null);
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         verify(productService).findAllProducts(any(Pageable.class), isNull());

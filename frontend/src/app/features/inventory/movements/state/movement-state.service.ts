@@ -9,7 +9,7 @@ export class MovementStateService {
 
   private _items = signal<InventoryMovementSummaryDto[]>([]);
   private _isLoading = signal(false);
-  private _currentPage = signal(0);
+  private _currentPage = signal(1);
   private _pageSize = signal(10);
   private _totalElements = signal(0);
   private _totalPages = signal(0);
@@ -30,7 +30,7 @@ export class MovementStateService {
   readonly isEmpty = computed(() => this._items().length === 0 && !this._isLoading());
   readonly hasError = computed(() => this._generalError() !== null);
 
-  loadMovements(page = 0, pageSize = 10): void {
+  loadMovements(page = 1, pageSize = 10): void {
     this._isLoading.set(true);
     this._generalError.set(null);
 

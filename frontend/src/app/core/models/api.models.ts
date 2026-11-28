@@ -21,6 +21,7 @@ export interface PagedResponse<T> {
   items: T[];
   totalElements: number;
   totalPages: number;
+  /** Página actual, base 1 (`page=1` es la primera página). */
   currentPage: number;
   pageSize: number;
   isLast: boolean;

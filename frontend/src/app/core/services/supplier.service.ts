@@ -10,7 +10,7 @@ import type { ApiResponse, PagedResponse } from '../models/api.models';
 export class SupplierService {
   private api = inject(ApiService);
 
-  getAll(page = 0, size = 10, isActive?: boolean | null) {
+  getAll(page = 1, size = 10, isActive?: boolean | null) {
     let url = `/suppliers?page=${page}&size=${size}&sortBy=createdAt&direction=DESC`;
     if (isActive !== null && isActive !== undefined) url += `&isActive=${isActive}`;
     return this.api.get<ApiResponse<PagedResponse<SupplierDto>>>(url);

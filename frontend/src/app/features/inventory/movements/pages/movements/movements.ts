@@ -71,11 +71,11 @@ export class MovementsComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.state.loadMovements(0, this.state.pageSize());
+    this.state.loadMovements(1, this.state.pageSize());
   }
 
   onPageChange(newPage: number): void {
-    this.state.loadMovements(newPage - 1, this.state.pageSize());
+    this.state.loadMovements(newPage, this.state.pageSize());
   }
 
   onRefresh(): void {
@@ -97,7 +97,7 @@ export class MovementsComponent implements OnInit {
   }
 
   getCurrentPageForDataTable(): number {
-    return this.state.currentPage() + 1;
+    return this.state.currentPage();
   }
 
   formatFullDate(dateStr: string): string {

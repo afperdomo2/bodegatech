@@ -108,7 +108,7 @@ export class SuppliersComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.state.loadSuppliers(0, this.state.pageSize(), null);
+    this.state.loadSuppliers(1, this.state.pageSize(), null);
   }
 
   // ========== CREATE ==========
@@ -182,7 +182,7 @@ export class SuppliersComponent implements OnInit {
     if (value === 'active') isActive = true;
     else if (value === 'inactive') isActive = false;
     this.isActiveFilter.set(value as 'all' | 'active' | 'inactive');
-    this.state.loadSuppliers(0, this.state.pageSize(), isActive);
+    this.state.loadSuppliers(1, this.state.pageSize(), isActive);
   }
 
   onPageChange(newPage: number): void {
@@ -190,7 +190,7 @@ export class SuppliersComponent implements OnInit {
     let isActive: boolean | null = null;
     if (filterValue === 'active') isActive = true;
     else if (filterValue === 'inactive') isActive = false;
-    this.state.loadSuppliers(newPage - 1, this.state.pageSize(), isActive);
+    this.state.loadSuppliers(newPage, this.state.pageSize(), isActive);
   }
 
   refreshSuppliers(): void {
@@ -202,7 +202,7 @@ export class SuppliersComponent implements OnInit {
   }
 
   getCurrentPageForDataTable(): number {
-    return this.state.currentPage() + 1;
+    return this.state.currentPage();
   }
 
   onEditClick(supplier: unknown): void {

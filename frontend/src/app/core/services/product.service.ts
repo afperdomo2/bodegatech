@@ -29,11 +29,11 @@ export class ProductService {
    * GET /api/products?page={page}&size={size}&sortBy=createdAt&direction=DESC[&isActive=true/false]
    * Retorna: PagedResponse<ProductSummaryDto>
    * 
-   * @param page página (default 0)
+   * @param page página (default 1)
    * @param size tamaño de página (default 10)
    * @param isActive filtro opcional: true=activos, false=inactivos, null/undefined=todos
    */
-  getAll(page = 0, size = 10, isActive?: boolean | null) {
+  getAll(page = 1, size = 10, isActive?: boolean | null) {
     let url = `/products?page=${page}&size=${size}&sortBy=createdAt&direction=DESC`;
     if (isActive !== null && isActive !== undefined) {
       url += `&isActive=${isActive}`;

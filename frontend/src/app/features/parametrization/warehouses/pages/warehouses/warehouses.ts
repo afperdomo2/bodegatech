@@ -108,7 +108,7 @@ export class WarehousesComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.state.loadWarehouses(0, this.state.pageSize(), null);
+    this.state.loadWarehouses(1, this.state.pageSize(), null);
   }
 
   // ========== CREATE ==========
@@ -182,7 +182,7 @@ export class WarehousesComponent implements OnInit {
     if (value === 'active') isActive = true;
     else if (value === 'inactive') isActive = false;
     this.isActiveFilter.set(value as 'all' | 'active' | 'inactive');
-    this.state.loadWarehouses(0, this.state.pageSize(), isActive);
+    this.state.loadWarehouses(1, this.state.pageSize(), isActive);
   }
 
   onPageChange(newPage: number): void {
@@ -190,7 +190,7 @@ export class WarehousesComponent implements OnInit {
     let isActive: boolean | null = null;
     if (filterValue === 'active') isActive = true;
     else if (filterValue === 'inactive') isActive = false;
-    this.state.loadWarehouses(newPage - 1, this.state.pageSize(), isActive);
+    this.state.loadWarehouses(newPage, this.state.pageSize(), isActive);
   }
 
   refreshWarehouses(): void {
@@ -202,7 +202,7 @@ export class WarehousesComponent implements OnInit {
   }
 
   getCurrentPageForDataTable(): number {
-    return this.state.currentPage() + 1;
+    return this.state.currentPage();
   }
 
   onEditClick(warehouse: unknown): void {

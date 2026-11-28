@@ -32,7 +32,7 @@ export class CategoryStateService {
   private _isLoading = signal(false);
   private _isDeleting = signal(false);
   private _isSaving = signal(false);
-  private _currentPage = signal(0);
+  private _currentPage = signal(1);
   private _pageSize = signal(10);
   private _totalElements = signal(0);
   private _totalPages = signal(0);
@@ -89,7 +89,7 @@ export class CategoryStateService {
    * Cargar categorías con paginación y filtro opcional de estado.
    * Se puede llamar al cambiar de página o al cambiar el filtro de isActive.
    * 
-   * @param page número de página (default 0)
+   * @param page número de página (default 1)
    * @param pageSize tamaño de página (default 10)
    * @param isActive filtro opcional: true=activos, false=inactivos, null=todos (default null)
    */

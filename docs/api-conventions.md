@@ -38,7 +38,7 @@ Las listas paginadas retornan `ApiResponse<PagedResponse<T>>`:
   "success": true,
   "data": {
     "items": [...],
-    "currentPage": 0,
+    "currentPage": 1,
     "pageSize": 10,
     "totalElements": 42,
     "totalPages": 5
@@ -46,7 +46,7 @@ Las listas paginadas retornan `ApiResponse<PagedResponse<T>>`:
 }
 ```
 
-Query params estándar: `?page=0&size=10`
+Query params estándar: `?page=1&size=10` (la primera página es `page=1`)
 
 ## Mapeo de endpoints REST por recurso
 

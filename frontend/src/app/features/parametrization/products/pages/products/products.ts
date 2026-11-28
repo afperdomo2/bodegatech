@@ -135,7 +135,7 @@ export class ProductsComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     const filterValue = this.state.isActiveFilter();
-    this.state.loadProducts(0, this.state.pageSize(), filterValue);
+    this.state.loadProducts(1, this.state.pageSize(), filterValue);
   }
 
   ngOnDestroy(): void {
@@ -224,7 +224,7 @@ export class ProductsComponent implements OnInit, OnDestroy {
       isActive = false;
     }
     this.isActiveFilter.set(value as 'all' | 'active' | 'inactive');
-    this.state.loadProducts(0, this.state.pageSize(), isActive);
+    this.state.loadProducts(1, this.state.pageSize(), isActive);
   }
 
   onPageChange(newPage: number): void {
@@ -235,7 +235,7 @@ export class ProductsComponent implements OnInit, OnDestroy {
     } else if (filterValue === 'inactive') {
       isActive = false;
     }
-    this.state.loadProducts(newPage - 1, this.state.pageSize(), isActive);
+    this.state.loadProducts(newPage, this.state.pageSize(), isActive);
   }
 
   // ========== TABLE ACTIONS ==========
@@ -286,6 +286,6 @@ export class ProductsComponent implements OnInit, OnDestroy {
   }
 
   getCurrentPageForDataTable(): number {
-    return this.state.currentPage() + 1;
+    return this.state.currentPage();
   }
 }

@@ -128,7 +128,7 @@ export class UnitsComponent implements OnInit {
 
   ngOnInit(): void {
     const filterValue = this.state.isActiveFilter();
-    this.state.loadUnits(0, this.state.pageSize(), filterValue);
+    this.state.loadUnits(1, this.state.pageSize(), filterValue);
   }
 
   onTypeChange(type: UnitType | null): void {
@@ -223,12 +223,12 @@ export class UnitsComponent implements OnInit {
     } else if (value === 'inactive') {
       isActive = false;
     }
-    this.state.loadUnits(0, this.state.pageSize(), isActive);
+    this.state.loadUnits(1, this.state.pageSize(), isActive);
   }
 
   onPageChange(newPage: number): void {
     const filterValue = this.state.isActiveFilter();
-    this.state.loadUnits(newPage - 1, this.state.pageSize(), filterValue);
+    this.state.loadUnits(newPage, this.state.pageSize(), filterValue);
   }
 
   onEditClick(unit: unknown): void {
@@ -245,6 +245,6 @@ export class UnitsComponent implements OnInit {
   }
 
   getCurrentPageForDataTable(): number {
-    return this.state.currentPage() + 1;
+    return this.state.currentPage();
   }
 }

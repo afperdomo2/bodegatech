@@ -41,7 +41,7 @@ export class ProductStateService {
   private _isLoading = signal(false);
   private _isDeleting = signal(false);
   private _isSaving = signal(false);
-  private _currentPage = signal(0);
+  private _currentPage = signal(1);
   private _pageSize = signal(10);
   private _totalElements = signal(0);
   private _totalPages = signal(0);
@@ -97,7 +97,7 @@ export class ProductStateService {
    * Cargar productos con paginación y filtro opcional de estado.
    * Se puede llamar al cambiar de página o al cambiar el filtro de isActive.
    *
-   * @param page número de página (default 0)
+   * @param page número de página (default 1)
    * @param pageSize tamaño de página (default 10)
    * @param isActive filtro opcional: true=activos, false=inactivos, null=todos (default null)
    */
@@ -133,9 +133,9 @@ export class ProductStateService {
     this._generalError.set(null);
 
     forkJoin({
-      categories: this.categoryService.getAll(0, 1000, true),
-      units: this.unitService.getAll(0, 1000, true),
-      suppliers: this.supplierService.getAll(0, 1000, true),
+      categories: this.categoryService.getAll(1, 1000, true),
+      units: this.unitService.getAll(1, 1000, true),
+      suppliers: this.supplierService.getAll(1, 1000, true),
     }).subscribe({
       next: (response) => {
         this._categories.set(response.categories.data.items);

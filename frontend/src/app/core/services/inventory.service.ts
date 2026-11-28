@@ -8,7 +8,7 @@ export class InventoryService {
   private api = inject(ApiService);
 
   getAll(
-    page = 0,
+    page = 1,
     size = 10,
     warehouseId?: string,
     productId?: string,

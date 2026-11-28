@@ -74,10 +74,10 @@ export class InventoryComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.warehouseService.getAll(0, 200).subscribe({
+    this.warehouseService.getAll(1, 200).subscribe({
       next: (response) => this.warehouses.set(response.data.items),
     });
-    this.state.loadInventories(0, this.state.pageSize());
+    this.state.loadInventories(1, this.state.pageSize());
   }
 
   onWarehouseFilterChange(warehouseId: string): void {
@@ -103,7 +103,7 @@ export class InventoryComponent implements OnInit {
 
   onPageChange(newPage: number): void {
     this.state.loadInventories(
-      newPage - 1,
+      newPage,
       this.state.pageSize(),
       this.selectedWarehouseId() || undefined,
       this.lowStockFilter() || undefined
@@ -134,7 +134,7 @@ export class InventoryComponent implements OnInit {
   }
 
   getCurrentPageForDataTable(): number {
-    return this.state.currentPage() + 1;
+    return this.state.currentPage();
   }
 
   formatAvailableQuantity(item: InventorySummaryDto): string {

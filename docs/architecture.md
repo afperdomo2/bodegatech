@@ -458,14 +458,14 @@ de la aplicación, se crea una vez y se consulta solo durante `terraform init/pl
 `message` es opcional (se omite si es `null`). `errors` pertenece a métodos factory de error
 que **no se usan** desde los controladores: los errores van por `ProblemDetail`.
 
-**Listados paginados** — query params `page` (0), `size` (10), `sortBy` (`createdAt`),
+**Listados paginados** — query params `page` (1 = primera página), `size` (10), `sortBy` (`createdAt`),
 `direction` (`DESC`) más filtros propios del recurso (por ejemplo `isActive` en productos).
 En `data` viaja un `PagedResponse`:
 
 ```json
 {
   "items": [],
-  "currentPage": 0,
+  "currentPage": 1,
   "pageSize": 10,
   "totalElements": 0,
   "totalPages": 0,

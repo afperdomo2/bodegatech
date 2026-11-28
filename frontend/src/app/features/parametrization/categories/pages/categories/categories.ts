@@ -127,7 +127,7 @@ export class CategoriesComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.state.loadCategories(0, this.state.pageSize());
+    this.state.loadCategories(1, this.state.pageSize());
   }
 
   private markAllTouched(): void {
@@ -220,12 +220,12 @@ export class CategoriesComponent implements OnInit {
        isActive = false;
      }
      // Volver a la primera página con el nuevo filtro
-     this.state.loadCategories(0, this.state.pageSize(), isActive);
+     this.state.loadCategories(1, this.state.pageSize(), isActive);
    }
 
    onPageChange(newPage: number): void {
      const filterValue = this.state.isActiveFilter();
-     this.state.loadCategories(newPage - 1, this.state.pageSize(), filterValue);
+     this.state.loadCategories(newPage, this.state.pageSize(), filterValue);
    }
 
   onEditClick(category: unknown): void {
@@ -241,6 +241,6 @@ export class CategoriesComponent implements OnInit {
   }
 
   getCurrentPageForDataTable(): number {
-    return this.state.currentPage() + 1;
+    return this.state.currentPage();
   }
 }

@@ -15,7 +15,7 @@ export class SupplierStateService {
   private _isLoading = signal(false);
   private _isDeleting = signal(false);
   private _isSaving = signal(false);
-  private _currentPage = signal(0);
+  private _currentPage = signal(1);
   private _pageSize = signal(10);
   private _totalElements = signal(0);
   private _totalPages = signal(0);
@@ -53,7 +53,7 @@ export class SupplierStateService {
   readonly isEmpty = computed(() => this._suppliers().length === 0 && !this._isLoading());
   readonly isLast = computed(() => this._currentPage() >= this._totalPages() - 1);
 
-  loadSuppliers(page = 0, pageSize = 10, isActive: boolean | null = null): void {
+  loadSuppliers(page = 1, pageSize = 10, isActive: boolean | null = null): void {
     this._isLoading.set(true);
     this._generalError.set(null);
     this._isActiveFilter.set(isActive);

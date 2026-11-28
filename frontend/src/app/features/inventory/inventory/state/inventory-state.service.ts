@@ -9,7 +9,7 @@ export class InventoryStateService {
 
   private _items = signal<InventorySummaryDto[]>([]);
   private _isLoading = signal(false);
-  private _currentPage = signal(0);
+  private _currentPage = signal(1);
   private _pageSize = signal(10);
   private _totalElements = signal(0);
   private _totalPages = signal(0);
@@ -35,7 +35,7 @@ export class InventoryStateService {
   readonly hasError = computed(() => this._generalError() !== null);
   readonly isLast = computed(() => this._currentPage() >= this._totalPages() - 1);
 
-  loadInventories(page = 0, pageSize = 10, warehouseId?: string, lowStock?: boolean): void {
+  loadInventories(page = 1, pageSize = 10, warehouseId?: string, lowStock?: boolean): void {
     this._isLoading.set(true);
     this._generalError.set(null);
     this._warehouseFilter.set(warehouseId ?? '');

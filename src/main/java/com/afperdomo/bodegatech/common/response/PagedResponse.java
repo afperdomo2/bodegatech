@@ -28,14 +28,15 @@ public class PagedResponse<T> {
 
     /**
      * Constructor a partir de un Page de Spring.
-     * 
+     * Expone {@code currentPage} en base 1 (igual que el parámetro {@code page} de la API).
+     *
      * @param page Page de Spring con datos paginados
      */
     public PagedResponse(Page<T> page) {
         this.items = page.getContent();
         this.totalElements = page.getTotalElements();
         this.totalPages = page.getTotalPages();
-        this.currentPage = page.getNumber();
+        this.currentPage = page.getNumber() + 1;
         this.pageSize = page.getSize();
         this.isLast = page.isLast();
     }

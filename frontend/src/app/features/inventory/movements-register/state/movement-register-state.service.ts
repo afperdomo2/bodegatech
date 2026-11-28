@@ -54,7 +54,7 @@ export class MovementRegisterStateService {
     this._isLoadingOptions.set(true);
     this._generalError.set(null);
 
-    this.warehouseService.getAll(0, 200, true).subscribe({
+    this.warehouseService.getAll(1, 200, true).subscribe({
       next: (response) => {
         const warehouses: RichSelectOption[] = response.data.items.map((w: WarehouseDto) => ({
           value: w.id,
@@ -68,7 +68,7 @@ export class MovementRegisterStateService {
       },
     });
 
-    this.productService.getAll(0, 200, true).subscribe({
+    this.productService.getAll(1, 200, true).subscribe({
       next: (response) => {
         const products: RichSelectOption[] = response.data.items.map((p: ProductSummaryDto) => ({
           value: p.id,
@@ -84,7 +84,7 @@ export class MovementRegisterStateService {
       },
     });
 
-    this.supplierService.getAll(0, 200, true).subscribe({
+    this.supplierService.getAll(1, 200, true).subscribe({
       next: (response) => {
         const suppliers: RichSelectOption[] = response.data.items.map((s: SupplierSummaryDto) => ({
           value: s.id,

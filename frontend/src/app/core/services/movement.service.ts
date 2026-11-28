@@ -14,7 +14,7 @@ export class MovementService {
     return this.api.post<ApiResponse<InventoryMovementDto>>('/movements', request);
   }
 
-  getAll(page = 0, size = 10) {
+  getAll(page = 1, size = 10) {
     return this.api.get<ApiResponse<PagedResponse<InventoryMovementSummaryDto>>>(
       `/movements?page=${page}&size=${size}&sortBy=createdAt&direction=DESC`
     );

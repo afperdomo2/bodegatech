@@ -5,13 +5,13 @@ import com.afperdomo.bodegatech.module.inventory.dto.response.InventorySummaryDt
 import com.afperdomo.bodegatech.module.inventory.service.InventoryService;
 import com.afperdomo.bodegatech.common.response.ApiResponse;
 import com.afperdomo.bodegatech.common.response.PagedResponse;
+import com.afperdomo.bodegatech.common.util.Pagination;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
@@ -38,8 +38,8 @@ public class InventoryController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "500", description = "Error interno del servidor")
     })
     public ResponseEntity<ApiResponse<PagedResponse<InventorySummaryDto>>> listInventories(
-            @Parameter(description = "Número de página (comenzando en 0)")
-            @RequestParam(name = "page", defaultValue = "0") int page,
+            @Parameter(description = "Número de página (comenzando en 1)")
+            @RequestParam(name = "page", defaultValue = "1") int page,
             @Parameter(description = "Cantidad de elementos por página")
             @RequestParam(name = "size", defaultValue = "10") int size,
             @Parameter(description = "Campo para ordenar (createdAt por defecto)")
@@ -53,7 +53,7 @@ public class InventoryController {
             @Parameter(description = "Filtrar registros con stock bajo (quantity <= product.minStock)")
             @RequestParam(name = "lowStock", required = false) Boolean lowStock) {
 
-        Pageable pageable = PageRequest.of(page, size, Sort.by(direction, sortBy));
+        Pageable pageable = Pagination.toPageable(page, size, Sort.by(direction, sortBy));
         Page<InventorySummaryDto> result = inventoryService.findAll(pageable, warehouseId, productId, lowStock);
         PagedResponse<InventorySummaryDto> pagedResponse = new PagedResponse<>(result);
         return ResponseEntity.ok(ApiResponse.success("Inventario obtenido exitosamente", pagedResponse));
