@@ -10,6 +10,7 @@ import com.afperdomo.bodegatech.module.product.dto.request.UpdateProductRequest;
 import com.afperdomo.bodegatech.module.product.dto.response.ProductDetail;
 import com.afperdomo.bodegatech.module.product.dto.response.ProductDto;
 import com.afperdomo.bodegatech.module.product.dto.response.ProductSummaryDto;
+import com.afperdomo.bodegatech.module.product.dto.response.ProductStatsDto;
 import com.afperdomo.bodegatech.module.product.entity.Product;
 import com.afperdomo.bodegatech.module.product.mapper.ProductMapper;
 import com.afperdomo.bodegatech.module.product.repository.ProductRepository;
@@ -242,6 +243,19 @@ class ProductServiceTest {
 
         assertEquals(1, result.getContent().size());
         verify(productRepository).findAllInactive(pageable);
+    }
+
+    @Test
+    void getStatsReturnsCountsByStatus() {
+        when(productRepository.count()).thenReturn(24L);
+        when(productRepository.countByIsActive(true)).thenReturn(20L);
+        when(productRepository.countByIsActive(false)).thenReturn(4L);
+
+        ProductStatsDto stats = productService.getStats();
+
+        assertEquals(24L, stats.getTotal());
+        assertEquals(20L, stats.getActive());
+        assertEquals(4L, stats.getInactive());
     }
 
     // -------------------------------------------------------------------------

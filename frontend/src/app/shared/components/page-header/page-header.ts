@@ -10,4 +10,6 @@ import { Component, input } from '@angular/core';
 export class PageHeader {
   title = input<string>('');
   subtitle = input<string>('');
+  /** Reduce el margen inferior cuando el contenido siguiente tiene su propio espaciado. */
+  compact = input<boolean>(false);
 }

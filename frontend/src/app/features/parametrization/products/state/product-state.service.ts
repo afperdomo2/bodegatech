@@ -6,6 +6,7 @@ import { SupplierService } from '../../../../core/services/supplier.service';
 import type {
   ProductSummaryDto,
   ProductDetail,
+  ProductStatsDto,
 } from '../../../../core/models/responses/product.responses';
 import type { CategorySummaryDto } from '../../../../core/models/responses/category.responses';
 import type { MeasurementUnitSummaryDto } from '../../../../core/models/responses/unit.responses';
@@ -15,6 +16,7 @@ import type {
   UpdateProductRequest,
 } from '../../../../core/models/requests/product.requests';
 import type { AppError } from '../../../../core/models/api.models';
+import type { ProductSortField, SortDirection } from '../../../../core/utils/query-params.utils';
 import { finalize, forkJoin } from 'rxjs';
 
 /**
@@ -45,6 +47,7 @@ export class ProductStateService {
   private _pageSize = signal(10);
   private _totalElements = signal(0);
   private _totalPages = signal(0);
+  private _stats = signal<ProductStatsDto | null>(null);
 
   private _fieldErrors = signal<Record<string, string>>({});
   private _generalError = signal<string | null>(null);
@@ -70,6 +73,7 @@ export class ProductStateService {
   readonly pageSize = this._pageSize.asReadonly();
   readonly totalElements = this._totalElements.asReadonly();
   readonly totalPages = this._totalPages.asReadonly();
+  readonly stats = this._stats.asReadonly();
 
   readonly fieldErrors = this._fieldErrors.asReadonly();
   readonly generalError = this._generalError.asReadonly();
@@ -94,19 +98,26 @@ export class ProductStateService {
   // ========== MÉTODOS PÚBLICOS ==========
 
   /**
-   * Cargar productos con paginación y filtro opcional de estado.
-   * Se puede llamar al cambiar de página o al cambiar el filtro de isActive.
+   * Cargar productos con paginación, filtro de estado y ordenamiento.
    *
    * @param page número de página (default 1)
    * @param pageSize tamaño de página (default 10)
    * @param isActive filtro opcional: true=activos, false=inactivos, null=todos (default null)
+   * @param sortBy campo de ordenamiento (default createdAt)
+   * @param direction dirección del ordenamiento (default desc)
    */
-  loadProducts(page: number = 1, pageSize: number = 10, isActive: boolean | null = null): void {
+  loadProducts(
+    page: number = 1,
+    pageSize: number = 10,
+    isActive: boolean | null = null,
+    sortBy: ProductSortField = 'createdAt',
+    direction: SortDirection = 'desc',
+  ): void {
     this._isLoading.set(true);
     this._generalError.set(null);
     this._isActiveFilter.set(isActive);
 
-    this.productService.getAll(page, pageSize, isActive).subscribe({
+    this.productService.getAll(page, pageSize, isActive, sortBy, direction).subscribe({
       next: (response) => {
         this._products.set(response.data.items);
         this._currentPage.set(response.data.currentPage);
@@ -120,6 +131,17 @@ export class ProductStateService {
         this._generalError.set(error.message);
         this._isLoading.set(false);
       },
+    });
+  }
+
+  /**
+   * Carga los conteos por estado para los filtros del listado.
+   * Es información auxiliar: un error no debe romper la pantalla.
+   */
+  loadStats(): void {
+    this.productService.getStats().subscribe({
+      next: (response) => this._stats.set(response.data),
+      error: () => this._stats.set(null),
     });
   }
 

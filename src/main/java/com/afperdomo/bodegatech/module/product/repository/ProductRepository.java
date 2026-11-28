@@ -26,14 +26,20 @@ public interface ProductRepository extends JpaRepository<Product, UUID>, SkuVali
     /**
      * Lista todos los productos activos con paginación.
      */
-    @Query("SELECT p FROM Product p WHERE p.isActive = true ORDER BY p.createdAt DESC")
+    @Query("SELECT p FROM Product p WHERE p.isActive = true")
     Page<Product> findAllActive(Pageable pageable);
 
     /**
      * Lista todos los productos inactivos con paginación.
      */
-    @Query("SELECT p FROM Product p WHERE p.isActive = false ORDER BY p.createdAt DESC")
+    @Query("SELECT p FROM Product p WHERE p.isActive = false")
     Page<Product> findAllInactive(Pageable pageable);
+
+    /**
+     * Cuenta productos por estado.
+     */
+    @Query("SELECT COUNT(p) FROM Product p WHERE p.isActive = :isActive")
+    long countByIsActive(@Param("isActive") Boolean isActive);
 
     /**
      * Busca un producto activo por su ID.

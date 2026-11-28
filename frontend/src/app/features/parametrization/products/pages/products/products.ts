@@ -16,14 +16,28 @@ import { Subject } from 'rxjs';
 import type { ProductSummaryDto } from '../../../../../core/models/responses/product.responses';
 import {
   parsePage,
+  parseSortDirection,
+  parseSortField,
   parseStatus,
   statusToIsActive,
   updateTableQueryParams,
+} from '../../../../../core/utils/query-params.utils';
+import type {
+  ProductSortField,
+  SortDirection,
 } from '../../../../../core/utils/query-params.utils';
 import { DataTable, type DataTableColumn } from '../../../../../shared/components/data-table/data-table';
 import { BtCellDirective } from '../../../../../shared/components/data-table/data-table-cell.directive';
 import { PageHeader } from '../../../../../shared/components/page-header/page-header';
 import { Button } from '../../../../../shared/components/button/button';
+import {
+  SegmentedControl,
+  type SegmentedOption,
+} from '../../../../../shared/components/segmented-control/segmented-control';
+import {
+  DropdownMenu,
+  type DropdownMenuItem,
+} from '../../../../../shared/components/dropdown-menu/dropdown-menu';
 import { ModalService } from '../../../../../shared/services/modal.service';
 import { ToastService } from '../../../../../shared/services/toast.service';
 import { ProductStateService } from '../../state/product-state.service';
@@ -41,6 +55,8 @@ import { ProductImagesModalComponent } from '../../components/product-images-mod
     Button,
     DataTable,
     BtCellDirective,
+    SegmentedControl,
+    DropdownMenu,
     ProductCreateModalComponent,
     ProductEditModalComponent,
     ProductDeleteModalComponent,
@@ -72,6 +88,42 @@ export class ProductsComponent implements OnDestroy {
   private queryParams = toSignal(this.route.queryParamMap, { requireSync: true });
   readonly isActiveFilter = computed(() => parseStatus(this.queryParams().get('status')));
   readonly page = computed(() => parsePage(this.queryParams().get('page')));
+  readonly sortField = computed(() => parseSortField(this.queryParams().get('sort')));
+  readonly sortDirection = computed(() => parseSortDirection(this.queryParams().get('dir')));
+  readonly sortValue = computed(() => `${this.sortField()}:${this.sortDirection()}`);
+
+  readonly sortItems: DropdownMenuItem[] = [
+    { value: 'createdAt:desc', label: 'Más recientes', icon: 'schedule' },
+    { value: 'createdAt:asc', label: 'Más antiguos', icon: 'history' },
+    { value: 'name:asc', label: 'Nombre (A-Z)', icon: 'sort_by_alpha' },
+    { value: 'name:desc', label: 'Nombre (Z-A)', icon: 'sort_by_alpha' },
+    { value: 'salePrice:asc', label: 'Precio (menor → mayor)', icon: 'arrow_upward' },
+    { value: 'salePrice:desc', label: 'Precio (mayor → menor)', icon: 'arrow_downward' },
+  ];
+
+  readonly statusOptions = computed<SegmentedOption[]>(() => {
+    const stats = this.state.stats();
+    return [
+      { value: 'all', label: 'Todos', icon: 'apps', count: stats?.total },
+      { value: 'active', label: 'Activos', icon: 'check_circle', count: stats?.active },
+      { value: 'inactive', label: 'Inactivos', icon: 'pause_circle', count: stats?.inactive },
+    ];
+  });
+
+  readonly statusChipLabel = computed(() =>
+    this.isActiveFilter() === 'active' ? 'Activos' : 'Inactivos',
+  );
+
+  readonly emptyMessage = computed(() => {
+    switch (this.isActiveFilter()) {
+      case 'active':
+        return 'No hay productos activos';
+      case 'inactive':
+        return 'No hay productos inactivos';
+      default:
+        return 'No hay productos registrados';
+    }
+  });
 
   // Control para el effect de edit modal
   private _editPending = signal(false);
@@ -96,11 +148,21 @@ export class ProductsComponent implements OnDestroy {
   ];
 
   constructor() {
-    // Effect: carga el listado desde la URL (página + estado)
+    // Effect: carga el listado desde la URL (página + estado + orden)
     effect(() => {
       const page = this.page();
       const status = this.isActiveFilter();
-      untracked(() => this.state.loadProducts(page, this.state.pageSize(), statusToIsActive(status)));
+      const sortBy = this.sortField();
+      const direction = this.sortDirection();
+      untracked(() =>
+        this.state.loadProducts(page, this.state.pageSize(), statusToIsActive(status), sortBy, direction),
+      );
+    });
+
+    // Effect: conteos de los tabs (al entrar y tras crear/editar/eliminar)
+    effect(() => {
+      this.state.operationSuccess();
+      untracked(() => this.state.loadStats());
     });
 
     // Effect: operación exitosa (create, edit, delete)
@@ -255,6 +317,22 @@ export class ProductsComponent implements OnDestroy {
     });
   }
 
+  onSortChange(value: string): void {
+    const [sortBy, direction] = value.split(':') as [ProductSortField, SortDirection];
+    updateTableQueryParams(this.router, this.route, {
+      sort: sortBy === 'createdAt' ? null : sortBy,
+      dir: direction === 'desc' ? null : direction,
+      page: null,
+    });
+  }
+
+  clearFilters(): void {
+    updateTableQueryParams(this.router, this.route, {
+      status: null,
+      page: null,
+    });
+  }
+
   // ========== TABLE ACTIONS ==========
 
   onEditClick(product: unknown): void {
@@ -296,6 +374,8 @@ export class ProductsComponent implements OnDestroy {
       this.page(),
       this.state.pageSize(),
       statusToIsActive(this.isActiveFilter()),
+      this.sortField(),
+      this.sortDirection(),
     );
   }
 

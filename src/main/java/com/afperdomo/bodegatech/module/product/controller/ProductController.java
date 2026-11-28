@@ -5,6 +5,7 @@ import com.afperdomo.bodegatech.module.product.dto.request.UpdateProductRequest;
 import com.afperdomo.bodegatech.module.product.dto.response.ProductDto;
 import com.afperdomo.bodegatech.module.product.dto.response.ProductSummaryDto;
 import com.afperdomo.bodegatech.module.product.dto.response.ProductDetail;
+import com.afperdomo.bodegatech.module.product.dto.response.ProductStatsDto;
 import com.afperdomo.bodegatech.module.product.service.ProductService;
 import com.afperdomo.bodegatech.common.response.ApiResponse;
 import com.afperdomo.bodegatech.common.response.PagedResponse;
@@ -30,6 +31,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.Set;
 import java.util.UUID;
 
 @RestController
@@ -37,6 +39,8 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @Tag(name = "Productos", description = "API para la gestión de productos de la bodega")
 public class ProductController {
+
+    private static final Set<String> ALLOWED_SORT_FIELDS = Set.of("name", "salePrice", "createdAt");
 
     private final ProductService productService;
 
@@ -51,18 +55,28 @@ public class ProductController {
             @RequestParam(name = "page", defaultValue = "1") int page,
             @Parameter(description = "Cantidad de elementos por página")
             @RequestParam(name = "size", defaultValue = "10") int size,
-            @Parameter(description = "Campo para ordenar (createdAt por defecto)")
+            @Parameter(description = "Campo para ordenar: name, salePrice o createdAt (createdAt por defecto)")
             @RequestParam(name = "sortBy", defaultValue = "createdAt") String sortBy,
             @Parameter(description = "Dirección del ordenamiento (ASC o DESC)")
             @RequestParam(name = "direction", defaultValue = "DESC") Sort.Direction direction,
             @Parameter(description = "Filtro por estado (true=activos, false=inactivos, null=todos)")
             @RequestParam(name = "isActive", required = false) Boolean isActive) {
 
-        Pageable pageable = Pagination.toPageable(page, size, Sort.by(direction, sortBy));
+        Pageable pageable = Pagination.toPageable(page, size, resolveSort(sortBy, direction));
         Page<ProductSummaryDto> products = productService.findAllProducts(pageable, isActive);
         PagedResponse<ProductSummaryDto> pagedResponse = new PagedResponse<>(products);
 
         return ResponseEntity.ok(ApiResponse.success("Productos obtenidos exitosamente", pagedResponse));
+    }
+
+    @GetMapping("/stats")
+    @Operation(summary = "Estadísticas de productos", description = "Devuelve el total de productos y los conteos por estado.")
+    @ApiResponses(value = {
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Estadísticas obtenidas exitosamente"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "500", description = "Error interno del servidor")
+    })
+    public ResponseEntity<ApiResponse<ProductStatsDto>> getProductStats() {
+        return ResponseEntity.ok(ApiResponse.success("Estadísticas obtenidas exitosamente", productService.getStats()));
     }
 
     @GetMapping("/{id}")
@@ -129,5 +143,15 @@ public class ProductController {
 
         productService.deleteProduct(id);
         return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * Resuelve el ordenamiento solicitado. Los campos no permitidos caen en
+     * {@code createdAt} y el orden se estabiliza con {@code createdAt} como desempate.
+     */
+    private Sort resolveSort(String sortBy, Sort.Direction direction) {
+        String field = ALLOWED_SORT_FIELDS.contains(sortBy) ? sortBy : "createdAt";
+        Sort sort = Sort.by(direction, field);
+        return "createdAt".equals(field) ? sort : sort.and(Sort.by(Sort.Direction.DESC, "createdAt"));
     }
 }

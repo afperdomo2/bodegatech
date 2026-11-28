@@ -109,6 +109,27 @@ Definidos en `src/tailwind.css`. **No inventar duraciones ni easings por compone
 - `FormsModule` + `[(ngModel)]` con signals locales para formularios en modales (no Reactive Forms)
 - Minimizar comentarios — el código debe ser auto-documentado
 
+## Estado de tabla en la URL
+
+Las tablas guardan página, filtros y orden en query params para que F5 y los enlaces compartidos restauren el listado.
+Contrato (Productos como referencia):
+
+| Param | Valores | Default (se omite) |
+|-------|---------|--------------------|
+| `page` | entero ≥ 1 | `1` |
+| `status` | `active` \| `inactive` | `all` |
+| `sort` | `createdAt` \| `name` \| `salePrice` | `createdAt` |
+| `dir` | `asc` \| `desc` | `desc` |
+| `q` | texto de búsqueda (pendiente) | vacío |
+
+Reglas:
+
+- La URL es la fuente de verdad: `toSignal(route.queryParamMap)` + `computed` + `effect` con `untracked`.
+- Los handlers navegan con `updateTableQueryParams` (`merge`, `replaceUrl: true`); no llaman al state directamente.
+- Cambiar filtro u orden resetea `page`.
+- Los nombres de UI se traducen a la API en `core/utils/query-params.utils.ts` (`status` → `isActive`).
+- Los parámetros con valor por defecto no se escriben en la URL.
+
 ## Patrón Smart/Dumb (componentización)
 
 **Cuándo extraer sub-componentes:**

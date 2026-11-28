@@ -1,4 +1,10 @@
-import { parsePage, parseStatus, statusToIsActive } from './query-params.utils';
+import {
+  parsePage,
+  parseSortDirection,
+  parseSortField,
+  parseStatus,
+  statusToIsActive,
+} from './query-params.utils';
 
 describe('query-params.utils', () => {
   describe('parsePage', () => {
@@ -32,6 +38,28 @@ describe('query-params.utils', () => {
       expect(statusToIsActive('active')).toBe(true);
       expect(statusToIsActive('inactive')).toBe(false);
       expect(statusToIsActive('all')).toBeNull();
+    });
+  });
+
+  describe('parseSortField', () => {
+    it('keeps allowed fields', () => {
+      expect(parseSortField('name')).toBe('name');
+      expect(parseSortField('salePrice')).toBe('salePrice');
+      expect(parseSortField('createdAt')).toBe('createdAt');
+    });
+
+    it('falls back to createdAt for unknown fields', () => {
+      expect(parseSortField(null)).toBe('createdAt');
+      expect(parseSortField('description')).toBe('createdAt');
+    });
+  });
+
+  describe('parseSortDirection', () => {
+    it('only accepts asc and defaults to desc', () => {
+      expect(parseSortDirection('asc')).toBe('asc');
+      expect(parseSortDirection('desc')).toBe('desc');
+      expect(parseSortDirection(null)).toBe('desc');
+      expect(parseSortDirection('ascending')).toBe('desc');
     });
   });
 });

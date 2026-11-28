@@ -8,7 +8,9 @@ import type {
   ProductDto,
   ProductSummaryDto,
   ProductDetail,
+  ProductStatsDto,
 } from '../models/responses/product.responses';
+import type { ProductSortField, SortDirection } from '../utils/query-params.utils';
 import type { ApiResponse, PagedResponse } from '../models/api.models';
 
 /**
@@ -26,19 +28,35 @@ export class ProductService {
 
   /**
    * Obtener lista paginada de productos (listado ligero).
-   * GET /api/products?page={page}&size={size}&sortBy=createdAt&direction=DESC[&isActive=true/false]
+   * GET /api/products?page={page}&size={size}&sortBy={sortBy}&direction={direction}[&isActive=true/false]
    * Retorna: PagedResponse<ProductSummaryDto>
-   * 
+   *
    * @param page página (default 1)
    * @param size tamaño de página (default 10)
    * @param isActive filtro opcional: true=activos, false=inactivos, null/undefined=todos
+   * @param sortBy campo de ordenamiento: createdAt (default), name o salePrice
+   * @param direction dirección del ordenamiento (default desc)
    */
-  getAll(page = 1, size = 10, isActive?: boolean | null) {
-    let url = `/products?page=${page}&size=${size}&sortBy=createdAt&direction=DESC`;
+  getAll(
+    page = 1,
+    size = 10,
+    isActive?: boolean | null,
+    sortBy: ProductSortField = 'createdAt',
+    direction: SortDirection = 'desc',
+  ) {
+    let url = `/products?page=${page}&size=${size}&sortBy=${sortBy}&direction=${direction.toUpperCase()}`;
     if (isActive !== null && isActive !== undefined) {
       url += `&isActive=${isActive}`;
     }
     return this.api.get<ApiResponse<PagedResponse<ProductSummaryDto>>>(url);
+  }
+
+  /**
+   * Conteo de productos por estado.
+   * GET /api/products/stats
+   */
+  getStats() {
+    return this.api.get<ApiResponse<ProductStatsDto>>('/products/stats');
   }
 
   /**

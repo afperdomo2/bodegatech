@@ -5,6 +5,7 @@ import com.afperdomo.bodegatech.module.product.dto.request.UpdateProductRequest;
 import com.afperdomo.bodegatech.module.product.dto.response.ProductDto;
 import com.afperdomo.bodegatech.module.product.dto.response.ProductSummaryDto;
 import com.afperdomo.bodegatech.module.product.dto.response.ProductDetail;
+import com.afperdomo.bodegatech.module.product.dto.response.ProductStatsDto;
 import com.afperdomo.bodegatech.module.product.entity.Product;
 import com.afperdomo.bodegatech.module.product.mapper.ProductMapper;
 import com.afperdomo.bodegatech.module.product.repository.ProductRepository;
@@ -51,6 +52,15 @@ public class ProductService {
         } else {
             return productRepository.findAllInactive(pageable).map(productMapper::toSummaryDto);
         }
+    }
+
+    @Transactional(readOnly = true)
+    public ProductStatsDto getStats() {
+        return ProductStatsDto.builder()
+                .total(productRepository.count())
+                .active(productRepository.countByIsActive(true))
+                .inactive(productRepository.countByIsActive(false))
+                .build();
     }
 
     @Transactional(readOnly = true)

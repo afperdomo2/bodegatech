@@ -8,12 +8,14 @@ import com.afperdomo.bodegatech.module.product.dto.request.CreateProductRequest;
 import com.afperdomo.bodegatech.module.product.dto.request.UpdateProductRequest;
 import com.afperdomo.bodegatech.module.product.dto.response.ProductDetail;
 import com.afperdomo.bodegatech.module.product.dto.response.ProductDto;
+import com.afperdomo.bodegatech.module.product.dto.response.ProductStatsDto;
 import com.afperdomo.bodegatech.module.product.dto.response.ProductSummaryDto;
 import com.afperdomo.bodegatech.module.product.service.ProductService;
 import com.afperdomo.bodegatech.module.supplier.dto.response.SupplierSummaryDto;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -182,6 +184,55 @@ class ProductControllerTest {
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         verify(productService).findAllProducts(any(Pageable.class), isNull());
+    }
+
+    @Test
+    void getAllProductsFallsBackToCreatedAtWhenSortFieldIsNotAllowed() {
+        Pageable pageable = PageRequest.of(0, 10, Sort.by(Sort.Direction.ASC, "createdAt"));
+        Page<ProductSummaryDto> page = new PageImpl<>(List.of(summaryDto), pageable, 1);
+        when(productService.findAllProducts(any(Pageable.class), isNull())).thenReturn(page);
+
+        productController.getAllProducts(1, 10, "dropTable", Sort.Direction.ASC, null);
+
+        ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
+        verify(productService).findAllProducts(pageableCaptor.capture(), isNull());
+        assertEquals(Sort.by(Sort.Direction.ASC, "createdAt"), pageableCaptor.getValue().getSort());
+    }
+
+    @Test
+    void getAllProductsAddsCreatedAtTiebreakerForAllowedSortField() {
+        Pageable pageable = PageRequest.of(0, 10, Sort.by(Sort.Direction.ASC, "name"));
+        Page<ProductSummaryDto> page = new PageImpl<>(List.of(summaryDto), pageable, 1);
+        when(productService.findAllProducts(any(Pageable.class), isNull())).thenReturn(page);
+
+        productController.getAllProducts(1, 10, "name", Sort.Direction.ASC, null);
+
+        ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
+        verify(productService).findAllProducts(pageableCaptor.capture(), isNull());
+        assertEquals(
+                Sort.by(Sort.Direction.ASC, "name").and(Sort.by(Sort.Direction.DESC, "createdAt")),
+                pageableCaptor.getValue().getSort());
+    }
+
+    @Test
+    void getProductStatsReturnsCounts() {
+        ProductStatsDto stats = ProductStatsDto.builder()
+                .total(24L)
+                .active(20L)
+                .inactive(4L)
+                .build();
+        when(productService.getStats()).thenReturn(stats);
+
+        ResponseEntity<ApiResponse<ProductStatsDto>> response = productController.getProductStats();
+
+        assertNotNull(response);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertTrue(response.getBody().isSuccess());
+        assertEquals(24L, response.getBody().getData().getTotal());
+        assertEquals(20L, response.getBody().getData().getActive());
+        assertEquals(4L, response.getBody().getData().getInactive());
+        verify(productService).getStats();
     }
 
     @Test

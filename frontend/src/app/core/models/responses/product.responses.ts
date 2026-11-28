@@ -29,6 +29,12 @@ export interface ProductDto {
 
 export type ProductSummaryDto = ProductDto;
 
+export interface ProductStatsDto {
+  total: number;
+  active: number;
+  inactive: number;
+}
+
 
 export interface ProductDetail extends ProductSummaryDto {
   costPrice: number;
