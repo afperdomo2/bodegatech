@@ -1,11 +1,22 @@
-import { ChangeDetectionStrategy, Component, effect, inject, ViewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, untracked, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import type { OnInit } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
 import type { InventoryMovementSummaryDto } from '../../../../../core/models/responses/movement.responses';
-import { DataTable, type DataTableColumn } from '../../../../../shared/components/data-table/data-table';
+import {
+  parsePage,
+  parseSortDirection,
+  parseSortField,
+  updateTableQueryParams,
+} from '../../../../../core/utils/query-params.utils';
+import { DataTable, type DataTableColumn, type TableSortEvent } from '../../../../../shared/components/data-table/data-table';
 import { BtCellDirective } from '../../../../../shared/components/data-table/data-table-cell.directive';
 import { PageHeader } from '../../../../../shared/components/page-header/page-header';
 import { Button } from '../../../../../shared/components/button/button';
+import {
+  DropdownMenu,
+  type DropdownMenuItem,
+} from '../../../../../shared/components/dropdown-menu/dropdown-menu';
 import { MovementTypeBadge } from '../../../../../shared/components/movement-type-badge/movement-type-badge';
 import { ModalService } from '../../../../../shared/services/modal.service';
 import { ToastService } from '../../../../../shared/services/toast.service';
@@ -16,6 +27,8 @@ import {
   formatRelativeDateTime as formatRelativeDateTimeValue,
 } from '../../../../../core/utils/date.utils';
 
+const MOVEMENT_SORT_FIELDS = ['createdAt'] as const;
+
 @Component({
   selector: 'bt-movements',
   standalone: true,
@@ -25,6 +38,7 @@ import {
     Button,
     DataTable,
     BtCellDirective,
+    DropdownMenu,
     MovementTypeBadge,
     MovementDetailModalComponent,
   ],
@@ -32,22 +46,56 @@ import {
   templateUrl: './movements.html',
   styleUrl: './movements.scss',
 })
-export class MovementsComponent implements OnInit {
+export class MovementsComponent {
   protected state = inject(MovementStateService);
   protected modalService = inject(ModalService);
   protected toastService = inject(ToastService);
 
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+
   @ViewChild('detailModalComponent') detailModalComponent?: MovementDetailModalComponent;
 
+  private queryParams = toSignal(this.route.queryParamMap, { requireSync: true });
+  readonly page = computed(() => parsePage(this.queryParams().get('page')));
+  readonly sortField = computed(() =>
+    parseSortField(this.queryParams().get('sort'), MOVEMENT_SORT_FIELDS, 'createdAt'),
+  );
+  readonly sortDirection = computed(() => parseSortDirection(this.queryParams().get('dir')));
+  readonly sortValue = computed(() => `${this.sortField()}:${this.sortDirection()}`);
+  readonly headerSortField = computed(() => {
+    const params = this.queryParams();
+    return params.has('sort') || params.has('dir') ? this.sortField() : '';
+  });
+
+  readonly sortItems: DropdownMenuItem[] = [
+    { value: 'createdAt:desc', label: 'Más recientes', icon: 'schedule' },
+    { value: 'createdAt:asc', label: 'Más antiguos', icon: 'history' },
+  ];
+
+  readonly sortLabel = computed(
+    () => this.sortItems.find(item => item.value === this.sortValue())?.label ?? 'Ordenar',
+  );
+
   tableColumns: DataTableColumn[] = [
-    { key: 'type', label: 'Tipo', align: 'left' },
+    { key: 'type', label: 'Tipo', align: 'left', sortKey: 'type' },
     { key: 'warehouseName', label: 'Bodega', align: 'left' },
     { key: 'detailCount', label: 'Productos', align: 'center' },
-    { key: 'createdAt', label: 'Fecha', type: 'date' },
+    { key: 'createdAt', label: 'Fecha', type: 'date', sortKey: 'createdAt' },
     { key: 'actions', label: '', align: 'center' },
   ];
 
   constructor() {
+    // Effect: carga el listado desde la URL (página + orden)
+    effect(() => {
+      const page = this.page();
+      const sortBy = this.sortField();
+      const direction = this.sortDirection();
+      untracked(() =>
+        this.state.loadMovements(page, this.state.pageSize(), sortBy, direction),
+      );
+    });
+
     effect(() => {
       const error = this.state.generalError();
       if (error) {
@@ -70,16 +118,36 @@ export class MovementsComponent implements OnInit {
     });
   }
 
-  ngOnInit(): void {
-    this.state.loadMovements(1, this.state.pageSize());
+  onPageChange(page: number): void {
+    updateTableQueryParams(this.router, this.route, {
+      page: page <= 1 ? null : page,
+    });
   }
 
-  onPageChange(newPage: number): void {
-    this.state.loadMovements(newPage, this.state.pageSize());
+  onSortChange(value: string): void {
+    const [sortBy, direction] = value.split(':');
+    updateTableQueryParams(this.router, this.route, {
+      sort: sortBy === 'createdAt' ? null : sortBy,
+      dir: direction,
+      page: null,
+    });
+  }
+
+  onHeaderSort(event: TableSortEvent): void {
+    if (event.direction === null) {
+      updateTableQueryParams(this.router, this.route, { sort: null, dir: null, page: null });
+      return;
+    }
+    this.onSortChange(`${event.field}:${event.direction}`);
   }
 
   onRefresh(): void {
-    this.state.loadMovements(this.state.currentPage(), this.state.pageSize());
+    this.state.loadMovements(
+      this.page(),
+      this.state.pageSize(),
+      this.sortField(),
+      this.sortDirection(),
+    );
   }
 
   onRowDetailClick(item: InventoryMovementSummaryDto): void {
@@ -97,7 +165,7 @@ export class MovementsComponent implements OnInit {
   }
 
   getCurrentPageForDataTable(): number {
-    return this.state.currentPage();
+    return this.page();
   }
 
   formatFullDate(dateStr: string): string {

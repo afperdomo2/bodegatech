@@ -2,7 +2,9 @@ package com.afperdomo.bodegatech.module.supplier.controller;
 
 import com.afperdomo.bodegatech.common.response.ApiResponse;
 import com.afperdomo.bodegatech.common.response.PagedResponse;
+import com.afperdomo.bodegatech.common.response.StatusStatsDto;
 import com.afperdomo.bodegatech.common.util.Pagination;
+import com.afperdomo.bodegatech.common.util.Sorting;
 import com.afperdomo.bodegatech.module.supplier.dto.request.CreateSupplierRequest;
 import com.afperdomo.bodegatech.module.supplier.dto.request.UpdateSupplierRequest;
 import com.afperdomo.bodegatech.module.supplier.dto.response.SupplierDto;
@@ -20,6 +22,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Set;
 import java.util.UUID;
 
 @RestController
@@ -27,6 +30,8 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @Tag(name = "Proveedores", description = "Gestión de proveedores")
 public class SupplierController {
+
+    private static final Set<String> ALLOWED_SORT_FIELDS = Set.of("name", "nit", "createdAt");
 
     private final SupplierService supplierService;
 
@@ -41,17 +46,27 @@ public class SupplierController {
             @RequestParam(name = "page", defaultValue = "1") int page,
             @Parameter(description = "Cantidad de elementos por página")
             @RequestParam(name = "size", defaultValue = "10") int size,
-            @Parameter(description = "Campo para ordenar (createdAt por defecto)")
+            @Parameter(description = "Campo para ordenar: name, nit o createdAt (createdAt por defecto)")
             @RequestParam(name = "sortBy", defaultValue = "createdAt") String sortBy,
             @Parameter(description = "Dirección del ordenamiento (ASC o DESC)")
             @RequestParam(name = "direction", defaultValue = "DESC") Sort.Direction direction,
             @Parameter(description = "Filtro por estado (true=activos, false=inactivos, null=todos)")
             @RequestParam(name = "isActive", required = false) Boolean isActive) {
 
-        Pageable pageable = Pagination.toPageable(page, size, Sort.by(direction, sortBy));
+        Pageable pageable = Pagination.toPageable(page, size, Sorting.resolve(direction, sortBy, ALLOWED_SORT_FIELDS));
         Page<SupplierDto> result = supplierService.findAllSuppliers(pageable, isActive);
         PagedResponse<SupplierDto> pagedResponse = new PagedResponse<>(result);
         return ResponseEntity.ok(ApiResponse.success("Proveedores obtenidos exitosamente", pagedResponse));
+    }
+
+    @GetMapping("/stats")
+    @Operation(summary = "Estadísticas de proveedores", description = "Devuelve el total y los conteos por estado.")
+    @ApiResponses(value = {
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Estadísticas obtenidas exitosamente"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "500", description = "Error interno del servidor")
+    })
+    public ResponseEntity<ApiResponse<StatusStatsDto>> getSupplierStats() {
+        return ResponseEntity.ok(ApiResponse.success("Estadísticas obtenidas exitosamente", supplierService.getStats()));
     }
 
     @GetMapping("/{id}")

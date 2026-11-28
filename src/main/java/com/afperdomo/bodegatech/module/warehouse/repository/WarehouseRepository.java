@@ -26,4 +26,10 @@ public interface WarehouseRepository extends JpaRepository<Warehouse, UUID> {
 
     @Query("SELECT CASE WHEN COUNT(w) > 0 THEN true ELSE false END FROM Warehouse w WHERE w.code = :code AND w.id != :id")
     boolean existsByCodeAndIdNot(@Param("code") String code, @Param("id") UUID id);
+
+    /**
+     * Cuenta bodegas por estado.
+     */
+    @Query("SELECT COUNT(w) FROM Warehouse w WHERE w.isActive = :isActive")
+    long countByIsActive(@Param("isActive") Boolean isActive);
 }

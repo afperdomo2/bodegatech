@@ -16,7 +16,7 @@ import type {
   UpdateProductRequest,
 } from '../../../../core/models/requests/product.requests';
 import type { AppError } from '../../../../core/models/api.models';
-import type { ProductSortField, SortDirection } from '../../../../core/utils/query-params.utils';
+import type { SortDirection } from '../../../../core/utils/query-params.utils';
 import { finalize, forkJoin } from 'rxjs';
 
 /**
@@ -110,7 +110,7 @@ export class ProductStateService {
     page: number = 1,
     pageSize: number = 10,
     isActive: boolean | null = null,
-    sortBy: ProductSortField = 'createdAt',
+    sortBy: string = 'createdAt',
     direction: SortDirection = 'desc',
   ): void {
     this._isLoading.set(true);

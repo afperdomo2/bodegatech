@@ -55,9 +55,11 @@ pnpm ng generate service core/services/{service}
 
 - **Backend (Spring Boot, servicios, controladores, entidades, JPA, índices, queries):**
   leer `docs/backend.md` + cargar skills `java-springboot` y `postgresql-optimization`.
+  Todo listado paginado nuevo sigue la sección **Listados paginados** de `docs/backend.md`.
 
 - **Frontend (componentes, signals, routing, DI, forms, HTTP, UI, Tailwind, directivas, testing, etc.):**
   leer `docs/frontend.md` **COMPLETAMENTE** (sección de skills disponibles) y cargar **OBLIGATORIAMENTE** la(s) skill(s) apropiada(s) según la tarea específica.
+  Si la tarea incluye una tabla o listado paginado, leer también **Patrón obligatorio de tablas** y **Estado de tabla en la URL**.
 
 - **Convenciones REST, DTOs, envelopes, códigos de error:**
   leer `docs/api-conventions.md` antes de crear o modificar cualquier endpoint o DTO. **Pero el código manda:** ese documento está desactualizado en formato de errores y paginación (ver Trampas 13–14).

@@ -5,11 +5,12 @@ import com.afperdomo.bodegatech.module.product.dto.request.UpdateProductRequest;
 import com.afperdomo.bodegatech.module.product.dto.response.ProductDto;
 import com.afperdomo.bodegatech.module.product.dto.response.ProductSummaryDto;
 import com.afperdomo.bodegatech.module.product.dto.response.ProductDetail;
-import com.afperdomo.bodegatech.module.product.dto.response.ProductStatsDto;
 import com.afperdomo.bodegatech.module.product.service.ProductService;
 import com.afperdomo.bodegatech.common.response.ApiResponse;
 import com.afperdomo.bodegatech.common.response.PagedResponse;
+import com.afperdomo.bodegatech.common.response.StatusStatsDto;
 import com.afperdomo.bodegatech.common.util.Pagination;
+import com.afperdomo.bodegatech.common.util.Sorting;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -62,7 +63,7 @@ public class ProductController {
             @Parameter(description = "Filtro por estado (true=activos, false=inactivos, null=todos)")
             @RequestParam(name = "isActive", required = false) Boolean isActive) {
 
-        Pageable pageable = Pagination.toPageable(page, size, resolveSort(sortBy, direction));
+        Pageable pageable = Pagination.toPageable(page, size, Sorting.resolve(direction, sortBy, ALLOWED_SORT_FIELDS));
         Page<ProductSummaryDto> products = productService.findAllProducts(pageable, isActive);
         PagedResponse<ProductSummaryDto> pagedResponse = new PagedResponse<>(products);
 
@@ -75,7 +76,7 @@ public class ProductController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Estadísticas obtenidas exitosamente"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "500", description = "Error interno del servidor")
     })
-    public ResponseEntity<ApiResponse<ProductStatsDto>> getProductStats() {
+    public ResponseEntity<ApiResponse<StatusStatsDto>> getProductStats() {
         return ResponseEntity.ok(ApiResponse.success("Estadísticas obtenidas exitosamente", productService.getStats()));
     }
 
@@ -143,15 +144,5 @@ public class ProductController {
 
         productService.deleteProduct(id);
         return ResponseEntity.noContent().build();
-    }
-
-    /**
-     * Resuelve el ordenamiento solicitado. Los campos no permitidos caen en
-     * {@code createdAt} y el orden se estabiliza con {@code createdAt} como desempate.
-     */
-    private Sort resolveSort(String sortBy, Sort.Direction direction) {
-        String field = ALLOWED_SORT_FIELDS.contains(sortBy) ? sortBy : "createdAt";
-        Sort sort = Sort.by(direction, field);
-        return "createdAt".equals(field) ? sort : sort.and(Sort.by(Sort.Direction.DESC, "createdAt"));
     }
 }

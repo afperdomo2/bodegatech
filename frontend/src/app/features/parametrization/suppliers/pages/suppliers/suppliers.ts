@@ -1,17 +1,36 @@
-import { ChangeDetectionStrategy, Component, effect, inject, signal, ViewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import type { OnInit } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
 import type { SupplierDto } from '../../../../../core/models/responses/supplier.responses';
-import { DataTable, type DataTableColumn } from '../../../../../shared/components/data-table/data-table';
+import {
+  parsePage,
+  parseSortDirection,
+  parseSortField,
+  parseStatus,
+  statusToIsActive,
+  updateTableQueryParams,
+} from '../../../../../core/utils/query-params.utils';
+import { DataTable, type DataTableColumn, type TableSortEvent } from '../../../../../shared/components/data-table/data-table';
 import { BtCellDirective } from '../../../../../shared/components/data-table/data-table-cell.directive';
 import { PageHeader } from '../../../../../shared/components/page-header/page-header';
 import { Button } from '../../../../../shared/components/button/button';
+import {
+  SegmentedControl,
+  type SegmentedOption,
+} from '../../../../../shared/components/segmented-control/segmented-control';
+import {
+  DropdownMenu,
+  type DropdownMenuItem,
+} from '../../../../../shared/components/dropdown-menu/dropdown-menu';
 import { ModalService } from '../../../../../shared/services/modal.service';
 import { ToastService } from '../../../../../shared/services/toast.service';
 import { SupplierStateService } from '../../state/supplier-state.service';
 import { SupplierCreateModalComponent } from '../../components/supplier-create-modal.component';
 import { SupplierEditModalComponent } from '../../components/supplier-edit-modal.component';
 import { SupplierDeleteModalComponent } from '../../components/supplier-delete-modal.component';
+
+const SUPPLIER_SORT_FIELDS = ['createdAt', 'name', 'nit'] as const;
 
 @Component({
   selector: 'bt-suppliers',
@@ -22,6 +41,8 @@ import { SupplierDeleteModalComponent } from '../../components/supplier-delete-m
     Button,
     DataTable,
     BtCellDirective,
+    SegmentedControl,
+    DropdownMenu,
     SupplierCreateModalComponent,
     SupplierEditModalComponent,
     SupplierDeleteModalComponent,
@@ -29,10 +50,13 @@ import { SupplierDeleteModalComponent } from '../../components/supplier-delete-m
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './suppliers.html',
 })
-export class SuppliersComponent implements OnInit {
+export class SuppliersComponent {
   protected state = inject(SupplierStateService);
   protected modalService = inject(ModalService);
   protected toastService = inject(ToastService);
+
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
 
   @ViewChild('createModalComponent') createModalComponent?: SupplierCreateModalComponent;
   @ViewChild('editModalComponent') editModalComponent?: SupplierEditModalComponent;
@@ -40,20 +64,85 @@ export class SuppliersComponent implements OnInit {
 
   selectedSupplier = signal<SupplierDto | null>(null);
   pendingAction = signal<'create' | 'edit' | 'delete' | null>(null);
-  isActiveFilter = signal<'all' | 'active' | 'inactive'>('all');
+
+  private queryParams = toSignal(this.route.queryParamMap, { requireSync: true });
+  readonly isActiveFilter = computed(() => parseStatus(this.queryParams().get('status')));
+  readonly page = computed(() => parsePage(this.queryParams().get('page')));
+  readonly sortField = computed(() =>
+    parseSortField(this.queryParams().get('sort'), SUPPLIER_SORT_FIELDS, 'createdAt'),
+  );
+  readonly sortDirection = computed(() => parseSortDirection(this.queryParams().get('dir')));
+  readonly sortValue = computed(() => `${this.sortField()}:${this.sortDirection()}`);
+  readonly headerSortField = computed(() => {
+    const params = this.queryParams();
+    return params.has('sort') || params.has('dir') ? this.sortField() : '';
+  });
+
+  readonly sortItems: DropdownMenuItem[] = [
+    { value: 'createdAt:desc', label: 'Más recientes', icon: 'schedule' },
+    { value: 'createdAt:asc', label: 'Más antiguos', icon: 'history' },
+    { value: 'name:asc', label: 'Nombre (A-Z)', icon: 'sort_by_alpha' },
+    { value: 'name:desc', label: 'Nombre (Z-A)', icon: 'sort_by_alpha' },
+    { value: 'nit:asc', label: 'NIT (A-Z)', icon: 'sort_by_alpha' },
+    { value: 'nit:desc', label: 'NIT (Z-A)', icon: 'sort_by_alpha' },
+  ];
+
+  readonly sortLabel = computed(
+    () => this.sortItems.find(item => item.value === this.sortValue())?.label ?? 'Ordenar',
+  );
+
+  readonly statusOptions = computed<SegmentedOption[]>(() => {
+    const stats = this.state.stats();
+    return [
+      { value: 'all', label: 'Todos', icon: 'apps', count: stats?.total },
+      { value: 'active', label: 'Activos', icon: 'check_circle', count: stats?.active },
+      { value: 'inactive', label: 'Inactivos', icon: 'pause_circle', count: stats?.inactive },
+    ];
+  });
+
+  readonly statusChipLabel = computed(() =>
+    this.isActiveFilter() === 'active' ? 'Activos' : 'Inactivos',
+  );
+
+  readonly emptyMessage = computed(() => {
+    switch (this.isActiveFilter()) {
+      case 'active':
+        return 'No hay proveedores activos';
+      case 'inactive':
+        return 'No hay proveedores inactivos';
+      default:
+        return 'No hay proveedores registrados';
+    }
+  });
 
   private _editPending = signal(false);
 
   tableColumns: DataTableColumn[] = [
-    { key: 'name', label: 'Proveedor', type: 'stacked', subtitleKey: 'nit', align: 'left', width: '13rem' },
+    { key: 'name', label: 'Proveedor', type: 'stacked', subtitleKey: 'nit', align: 'left', width: '13rem', sortKey: 'name' },
     { key: 'contactName', label: 'Contacto', type: 'stacked', subtitleKey: 'phone', align: 'left', width: '11rem' },
     { key: 'email', label: 'Email', type: 'truncate', align: 'left', width: '14rem' },
     { key: 'isActive', label: 'Estado', type: 'badge', align: 'center' },
-    { key: 'createdAt', label: 'Creado', type: 'date' },
+    { key: 'createdAt', label: 'Creado', type: 'date', sortKey: 'createdAt' },
     { key: 'actions', label: 'Acciones', align: 'center' },
   ];
 
   constructor() {
+    // Effect: carga el listado desde la URL (página + estado + orden)
+    effect(() => {
+      const page = this.page();
+      const status = this.isActiveFilter();
+      const sortBy = this.sortField();
+      const direction = this.sortDirection();
+      untracked(() =>
+        this.state.loadSuppliers(page, this.state.pageSize(), statusToIsActive(status), sortBy, direction),
+      );
+    });
+
+    // Effect: conteos de los tabs (al entrar y tras crear/editar/eliminar)
+    effect(() => {
+      this.state.operationSuccess();
+      untracked(() => this.state.loadStats());
+    });
     effect(() => {
       if (this.state.operationSuccess() > 0) {
         this.modalService.close();
@@ -105,10 +194,6 @@ export class SuppliersComponent implements OnInit {
         });
       }
     });
-  }
-
-  ngOnInit(): void {
-    this.state.loadSuppliers(1, this.state.pageSize(), null);
   }
 
   // ========== CREATE ==========
@@ -178,31 +263,52 @@ export class SuppliersComponent implements OnInit {
   // ========== FILTER & PAGINATION ==========
 
   onIsActiveFilterChange(value: string): void {
-    let isActive: boolean | null = null;
-    if (value === 'active') isActive = true;
-    else if (value === 'inactive') isActive = false;
-    this.isActiveFilter.set(value as 'all' | 'active' | 'inactive');
-    this.state.loadSuppliers(1, this.state.pageSize(), isActive);
+    const status = parseStatus(value);
+    updateTableQueryParams(this.router, this.route, {
+      status: status === 'all' ? null : status,
+      page: null,
+    });
   }
 
-  onPageChange(newPage: number): void {
-    const filterValue = this.isActiveFilter();
-    let isActive: boolean | null = null;
-    if (filterValue === 'active') isActive = true;
-    else if (filterValue === 'inactive') isActive = false;
-    this.state.loadSuppliers(newPage, this.state.pageSize(), isActive);
+  onPageChange(page: number): void {
+    updateTableQueryParams(this.router, this.route, {
+      page: page <= 1 ? null : page,
+    });
+  }
+
+  onSortChange(value: string): void {
+    const [sortBy, direction] = value.split(':');
+    updateTableQueryParams(this.router, this.route, {
+      sort: sortBy === 'createdAt' ? null : sortBy,
+      dir: direction,
+      page: null,
+    });
+  }
+
+  onHeaderSort(event: TableSortEvent): void {
+    if (event.direction === null) {
+      updateTableQueryParams(this.router, this.route, { sort: null, dir: null, page: null });
+      return;
+    }
+    this.onSortChange(`${event.field}:${event.direction}`);
+  }
+
+  clearFilters(): void {
+    updateTableQueryParams(this.router, this.route, { status: null, page: null });
   }
 
   refreshSuppliers(): void {
-    const filterValue = this.isActiveFilter();
-    let isActive: boolean | null = null;
-    if (filterValue === 'active') isActive = true;
-    else if (filterValue === 'inactive') isActive = false;
-    this.state.loadSuppliers(this.state.currentPage(), this.state.pageSize(), isActive);
+    this.state.loadSuppliers(
+      this.page(),
+      this.state.pageSize(),
+      statusToIsActive(this.isActiveFilter()),
+      this.sortField(),
+      this.sortDirection(),
+    );
   }
 
   getCurrentPageForDataTable(): number {
-    return this.state.currentPage();
+    return this.page();
   }
 
   onEditClick(supplier: unknown): void {

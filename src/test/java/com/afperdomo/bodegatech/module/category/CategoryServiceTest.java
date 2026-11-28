@@ -3,6 +3,7 @@ package com.afperdomo.bodegatech.module.category;
 import com.afperdomo.bodegatech.common.exception.BusinessException;
 import com.afperdomo.bodegatech.common.exception.CategoryInUseException;
 import com.afperdomo.bodegatech.common.exception.ResourceNotFoundException;
+import com.afperdomo.bodegatech.common.response.StatusStatsDto;
 import com.afperdomo.bodegatech.module.category.dto.request.CreateCategoryRequest;
 import com.afperdomo.bodegatech.module.category.dto.request.UpdateCategoryRequest;
 import com.afperdomo.bodegatech.module.category.dto.response.CategoryDetail;
@@ -227,5 +228,18 @@ class CategoryServiceTest {
 
         assertThatThrownBy(() -> categoryService.deleteCategory(categoryId))
                 .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void getStatsReturnsCountsByStatus() {
+        when(categoryRepository.count()).thenReturn(10L);
+        when(categoryRepository.countByIsActive(true)).thenReturn(8L);
+        when(categoryRepository.countByIsActive(false)).thenReturn(2L);
+
+        StatusStatsDto stats = categoryService.getStats();
+
+        assertThat(stats.getTotal()).isEqualTo(10L);
+        assertThat(stats.getActive()).isEqualTo(8L);
+        assertThat(stats.getInactive()).isEqualTo(2L);
     }
 }

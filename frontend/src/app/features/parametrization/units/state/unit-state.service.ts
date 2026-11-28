@@ -10,7 +10,8 @@ import type {
   MeasurementUnitDetail,
   MeasurementUnitRelatedDto,
 } from '../../../../core/models/responses/unit.responses';
-import type { AppError } from '../../../../core/models/api.models';
+import type { AppError, StatusStatsDto } from '../../../../core/models/api.models';
+import type { SortDirection } from '../../../../core/utils/query-params.utils';
 import type { UnitType } from '../../../../core/constants/unit-type.constants';
 
 /**
@@ -41,6 +42,7 @@ export class UnitStateService {
   private _pageSize = signal(10);
   private _totalElements = signal(0);
   private _totalPages = signal(0);
+  private _stats = signal<StatusStatsDto | null>(null);
 
   private _fieldErrors = signal<Record<string, string>>({});
   private _generalError = signal<string | null>(null);
@@ -64,6 +66,7 @@ export class UnitStateService {
   readonly pageSize = this._pageSize.asReadonly();
   readonly totalElements = this._totalElements.asReadonly();
   readonly totalPages = this._totalPages.asReadonly();
+  readonly stats = this._stats.asReadonly();
 
   readonly fieldErrors = this._fieldErrors.asReadonly();
   readonly generalError = this._generalError.asReadonly();
@@ -91,12 +94,18 @@ export class UnitStateService {
    * @param pageSize tamaño de página (default 10)
    * @param isActive filtro opcional: true=activos, false=inactivos, null=todos (default null)
    */
-  loadUnits(page: number = 1, pageSize: number = 10, isActive: boolean | null = null): void {
+  loadUnits(
+    page: number = 1,
+    pageSize: number = 10,
+    isActive: boolean | null = null,
+    sortBy = 'createdAt',
+    direction: SortDirection = 'desc',
+  ): void {
     this._isLoading.set(true);
     this._generalError.set(null);
     this._isActiveFilter.set(isActive);
 
-    this.unitService.getAll(page, pageSize, isActive).subscribe({
+    this.unitService.getAll(page, pageSize, isActive, undefined, undefined, sortBy, direction).subscribe({
       next: (response) => {
         this._units.set(response.data.items);
         this._currentPage.set(response.data.currentPage);
@@ -110,6 +119,16 @@ export class UnitStateService {
         this._generalError.set(error.message);
         this._isLoading.set(false);
       },
+    });
+  }
+
+  /**
+   * Carga los conteos por estado para los filtros del listado.
+   */
+  loadStats(): void {
+    this.unitService.getStats().subscribe({
+      next: (response) => this._stats.set(response.data),
+      error: () => this._stats.set(null),
     });
   }
 

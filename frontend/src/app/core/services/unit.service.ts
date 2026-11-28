@@ -10,7 +10,8 @@ import type {
   MeasurementUnitDetail,
   MeasurementUnitRelatedDto,
 } from '../models/responses/unit.responses';
-import type { ApiResponse, PagedResponse } from '../models/api.models';
+import type { ApiResponse, PagedResponse, StatusStatsDto } from '../models/api.models';
+import type { SortDirection } from '../utils/query-params.utils';
 import type { UnitType } from '../constants/unit-type.constants';
 
 /**
@@ -37,8 +38,16 @@ export class UnitService {
    * @param isBase filtro opcional: true=unidades base, false=unidades derivadas, undefined=todas
    * @param type filtro opcional por tipo de unidad
    */
-  getAll(page = 1, size = 10, isActive?: boolean | null, isBase?: boolean, type?: UnitType) {
-    let url = `/units?page=${page}&size=${size}&sortBy=createdAt&direction=DESC`;
+  getAll(
+    page = 1,
+    size = 10,
+    isActive?: boolean | null,
+    isBase?: boolean,
+    type?: UnitType,
+    sortBy = 'createdAt',
+    direction: SortDirection = 'desc',
+  ) {
+    let url = `/units?page=${page}&size=${size}&sortBy=${sortBy}&direction=${direction.toUpperCase()}`;
     if (isActive !== null && isActive !== undefined) {
       url += `&isActive=${isActive}`;
     }
@@ -49,6 +58,14 @@ export class UnitService {
       url += `&type=${type}`;
     }
     return this.api.get<ApiResponse<PagedResponse<MeasurementUnitSummaryDto>>>(url);
+  }
+
+  /**
+   * Conteo de unidades por estado.
+   * GET /api/units/stats
+   */
+  getStats() {
+    return this.api.get<ApiResponse<StatusStatsDto>>('/units/stats');
   }
 
   getBaseUnitsOfType(type: UnitType) {

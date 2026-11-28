@@ -2,7 +2,8 @@ import { Injectable, inject } from '@angular/core';
 import { ApiService } from './api';
 import type { CreateWarehouseRequest, UpdateWarehouseRequest } from '../models/requests/warehouse.requests';
 import type { WarehouseDto, WarehouseDetail } from '../models/responses/warehouse.responses';
-import type { ApiResponse, PagedResponse } from '../models/api.models';
+import type { ApiResponse, PagedResponse, StatusStatsDto } from '../models/api.models';
+import type { SortDirection } from '../utils/query-params.utils';
 
 @Injectable({
   providedIn: 'root',
@@ -10,10 +11,24 @@ import type { ApiResponse, PagedResponse } from '../models/api.models';
 export class WarehouseService {
   private api = inject(ApiService);
 
-  getAll(page = 1, size = 10, isActive?: boolean | null) {
-    let url = `/warehouses?page=${page}&size=${size}&sortBy=createdAt&direction=DESC`;
+  getAll(
+    page = 1,
+    size = 10,
+    isActive?: boolean | null,
+    sortBy = 'createdAt',
+    direction: SortDirection = 'desc',
+  ) {
+    let url = `/warehouses?page=${page}&size=${size}&sortBy=${sortBy}&direction=${direction.toUpperCase()}`;
     if (isActive !== null && isActive !== undefined) url += `&isActive=${isActive}`;
     return this.api.get<ApiResponse<PagedResponse<WarehouseDto>>>(url);
+  }
+
+  /**
+   * Conteo de bodegas por estado.
+   * GET /api/warehouses/stats
+   */
+  getStats() {
+    return this.api.get<ApiResponse<StatusStatsDto>>('/warehouses/stats');
   }
 
   getById(id: string) {

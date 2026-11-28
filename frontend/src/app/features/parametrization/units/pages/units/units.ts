@@ -1,18 +1,46 @@
 import { CommonModule } from '@angular/common';
-import type { OnInit } from '@angular/core';
-import { ChangeDetectionStrategy, Component, effect, inject, signal, ViewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+  ViewChild,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
 import type { MeasurementUnitDto } from '../../../../../core/models/responses/unit.responses';
 import { getUnitTypeLabel, type UnitType } from '../../../../../core/constants/unit-type.constants';
-import { DataTable, type DataTableColumn } from '../../../../../shared/components/data-table/data-table';
+import {
+  parsePage,
+  parseSortDirection,
+  parseSortField,
+  parseStatus,
+  statusToIsActive,
+  updateTableQueryParams,
+} from '../../../../../core/utils/query-params.utils';
+import { DataTable, type DataTableColumn, type TableSortEvent } from '../../../../../shared/components/data-table/data-table';
 import { BtCellDirective } from '../../../../../shared/components/data-table/data-table-cell.directive';
 import { PageHeader } from '../../../../../shared/components/page-header/page-header';
 import { Button } from '../../../../../shared/components/button/button';
+import {
+  SegmentedControl,
+  type SegmentedOption,
+} from '../../../../../shared/components/segmented-control/segmented-control';
+import {
+  DropdownMenu,
+  type DropdownMenuItem,
+} from '../../../../../shared/components/dropdown-menu/dropdown-menu';
 import { ModalService } from '../../../../../shared/services/modal.service';
 import { ToastService } from '../../../../../shared/services/toast.service';
 import { UnitStateService } from '../../state/unit-state.service';
 import { UnitCreateModalComponent } from '../../components/unit-create-modal.component';
 import { UnitEditModalComponent } from '../../components/unit-edit-modal.component';
 import { UnitDeleteModalComponent } from '../../components/unit-delete-modal.component';
+
+const UNIT_SORT_FIELDS = ['createdAt', 'name', 'abbreviation'] as const;
 
 @Component({
   selector: 'bt-units',
@@ -23,6 +51,8 @@ import { UnitDeleteModalComponent } from '../../components/unit-delete-modal.com
     Button,
     DataTable,
     BtCellDirective,
+    SegmentedControl,
+    DropdownMenu,
     UnitCreateModalComponent,
     UnitEditModalComponent,
     UnitDeleteModalComponent,
@@ -31,10 +61,13 @@ import { UnitDeleteModalComponent } from '../../components/unit-delete-modal.com
   templateUrl: './units.html',
   styleUrl: './units.scss',
 })
-export class UnitsComponent implements OnInit {
+export class UnitsComponent {
   protected state = inject(UnitStateService);
   protected modalService = inject(ModalService);
   protected toastService = inject(ToastService);
+
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
 
   @ViewChild(UnitCreateModalComponent) createModalComponent!: UnitCreateModalComponent;
   @ViewChild(UnitEditModalComponent) editModalComponent!: UnitEditModalComponent;
@@ -51,25 +84,91 @@ export class UnitsComponent implements OnInit {
 
   selectedUnit = signal<MeasurementUnitDto | null>(null);
   pendingAction = signal<'create' | 'edit' | 'delete' | null>(null);
-  isActiveFilter = signal<'all' | 'active' | 'inactive'>('all');
+
+  private queryParams = toSignal(this.route.queryParamMap, { requireSync: true });
+  readonly isActiveFilter = computed(() => parseStatus(this.queryParams().get('status')));
+  readonly page = computed(() => parsePage(this.queryParams().get('page')));
+  readonly sortField = computed(() =>
+    parseSortField(this.queryParams().get('sort'), UNIT_SORT_FIELDS, 'createdAt'),
+  );
+  readonly sortDirection = computed(() => parseSortDirection(this.queryParams().get('dir')));
+  readonly sortValue = computed(() => `${this.sortField()}:${this.sortDirection()}`);
+  readonly headerSortField = computed(() => {
+    const params = this.queryParams();
+    return params.has('sort') || params.has('dir') ? this.sortField() : '';
+  });
+
+  readonly sortItems: DropdownMenuItem[] = [
+    { value: 'createdAt:desc', label: 'Más recientes', icon: 'schedule' },
+    { value: 'createdAt:asc', label: 'Más antiguos', icon: 'history' },
+    { value: 'name:asc', label: 'Nombre (A-Z)', icon: 'sort_by_alpha' },
+    { value: 'name:desc', label: 'Nombre (Z-A)', icon: 'sort_by_alpha' },
+    { value: 'abbreviation:asc', label: 'Abreviación (A-Z)', icon: 'sort_by_alpha' },
+    { value: 'abbreviation:desc', label: 'Abreviación (Z-A)', icon: 'sort_by_alpha' },
+  ];
+
+  readonly sortLabel = computed(
+    () => this.sortItems.find(item => item.value === this.sortValue())?.label ?? 'Ordenar',
+  );
+
+  readonly statusOptions = computed<SegmentedOption[]>(() => {
+    const stats = this.state.stats();
+    return [
+      { value: 'all', label: 'Todos', icon: 'apps', count: stats?.total },
+      { value: 'active', label: 'Activos', icon: 'check_circle', count: stats?.active },
+      { value: 'inactive', label: 'Inactivos', icon: 'pause_circle', count: stats?.inactive },
+    ];
+  });
+
+  readonly statusChipLabel = computed(() =>
+    this.isActiveFilter() === 'active' ? 'Activos' : 'Inactivos',
+  );
+
+  readonly emptyMessage = computed(() => {
+    switch (this.isActiveFilter()) {
+      case 'active':
+        return 'No hay unidades activas';
+      case 'inactive':
+        return 'No hay unidades inactivas';
+      default:
+        return 'No hay unidades de medida registradas';
+    }
+  });
 
   tableColumns: DataTableColumn[] = [
     { key: 'isBaseUnit', label: 'Base', type: 'checkbox-disabled', align: 'center' },
-    { key: 'name', label: 'Nombre', type: 'text', align: 'left' },
-    { key: 'abbreviation', label: 'Abreviación', type: 'text', align: 'center' },
+    { key: 'name', label: 'Nombre', type: 'text', align: 'left', sortKey: 'name' },
+    { key: 'abbreviation', label: 'Abreviación', type: 'text', align: 'center', sortKey: 'abbreviation' },
     {
       key: 'type',
       label: 'Tipo',
       type: 'text',
       align: 'center',
+      sortKey: 'type',
       formatter: (value: unknown) => getUnitTypeLabel(value as UnitType),
     },
     { key: 'isActive', label: 'Estado', type: 'badge', align: 'center' },
-    { key: 'createdAt', label: 'Creado', type: 'date' },
+    { key: 'createdAt', label: 'Creado', type: 'date', sortKey: 'createdAt' },
     { key: 'actions', label: 'Acciones', align: 'center' },
   ];
 
   constructor() {
+    // Effect: carga el listado desde la URL (página + estado + orden)
+    effect(() => {
+      const page = this.page();
+      const status = this.isActiveFilter();
+      const sortBy = this.sortField();
+      const direction = this.sortDirection();
+      untracked(() =>
+        this.state.loadUnits(page, this.state.pageSize(), statusToIsActive(status), sortBy, direction),
+      );
+    });
+
+    // Effect: conteos de los tabs (al entrar y tras crear/editar/eliminar)
+    effect(() => {
+      this.state.operationSuccess();
+      untracked(() => this.state.loadStats());
+    });
     effect(() => {
       if (this.state.operationSuccess() > 0) {
         this.modalService.close();
@@ -124,11 +223,6 @@ export class UnitsComponent implements OnInit {
     this.formIsBaseUnit.set(true);
     this.formBaseUnitId.set(null);
     this.formConversionFactor.set('');
-  }
-
-  ngOnInit(): void {
-    const filterValue = this.state.isActiveFilter();
-    this.state.loadUnits(1, this.state.pageSize(), filterValue);
   }
 
   onTypeChange(type: UnitType | null): void {
@@ -217,18 +311,38 @@ export class UnitsComponent implements OnInit {
   }
 
   onIsActiveFilterChange(value: string): void {
-    let isActive: boolean | null = null;
-    if (value === 'active') {
-      isActive = true;
-    } else if (value === 'inactive') {
-      isActive = false;
-    }
-    this.state.loadUnits(1, this.state.pageSize(), isActive);
+    const status = parseStatus(value);
+    updateTableQueryParams(this.router, this.route, {
+      status: status === 'all' ? null : status,
+      page: null,
+    });
   }
 
-  onPageChange(newPage: number): void {
-    const filterValue = this.state.isActiveFilter();
-    this.state.loadUnits(newPage, this.state.pageSize(), filterValue);
+  onPageChange(page: number): void {
+    updateTableQueryParams(this.router, this.route, {
+      page: page <= 1 ? null : page,
+    });
+  }
+
+  onSortChange(value: string): void {
+    const [sortBy, direction] = value.split(':');
+    updateTableQueryParams(this.router, this.route, {
+      sort: sortBy === 'createdAt' ? null : sortBy,
+      dir: direction,
+      page: null,
+    });
+  }
+
+  onHeaderSort(event: TableSortEvent): void {
+    if (event.direction === null) {
+      updateTableQueryParams(this.router, this.route, { sort: null, dir: null, page: null });
+      return;
+    }
+    this.onSortChange(`${event.field}:${event.direction}`);
+  }
+
+  clearFilters(): void {
+    updateTableQueryParams(this.router, this.route, { status: null, page: null });
   }
 
   onEditClick(unit: unknown): void {
@@ -240,11 +354,16 @@ export class UnitsComponent implements OnInit {
   }
 
   refreshUnits(): void {
-    const filterValue = this.state.isActiveFilter();
-    this.state.loadUnits(this.state.currentPage(), this.state.pageSize(), filterValue);
+    this.state.loadUnits(
+      this.page(),
+      this.state.pageSize(),
+      statusToIsActive(this.isActiveFilter()),
+      this.sortField(),
+      this.sortDirection(),
+    );
   }
 
   getCurrentPageForDataTable(): number {
-    return this.state.currentPage();
+    return this.page();
   }
 }

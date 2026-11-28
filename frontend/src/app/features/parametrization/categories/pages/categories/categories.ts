@@ -1,15 +1,44 @@
 import { CommonModule } from '@angular/common';
-import type { OnInit } from '@angular/core';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, type TemplateRef, ViewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  type TemplateRef,
+  untracked,
+  ViewChild,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
 import type { CategoryDto, CreateCategoryRequest, UpdateCategoryRequest } from '../../../../../core/models/category.models';
-import { DataTable, type DataTableColumn } from '../../../../../shared/components/data-table/data-table';
+import {
+  parsePage,
+  parseSortDirection,
+  parseSortField,
+  parseStatus,
+  statusToIsActive,
+  updateTableQueryParams,
+} from '../../../../../core/utils/query-params.utils';
+import { DataTable, type DataTableColumn, type TableSortEvent } from '../../../../../shared/components/data-table/data-table';
 import { BtCellDirective } from '../../../../../shared/components/data-table/data-table-cell.directive';
 import { PageHeader } from '../../../../../shared/components/page-header/page-header';
 import { Button } from '../../../../../shared/components/button/button';
+import {
+  SegmentedControl,
+  type SegmentedOption,
+} from '../../../../../shared/components/segmented-control/segmented-control';
+import {
+  DropdownMenu,
+  type DropdownMenuItem,
+} from '../../../../../shared/components/dropdown-menu/dropdown-menu';
 import { ToggleSwitchComponent } from '../../../../../core/components/toggle-switch.component';
 import { ModalService } from '../../../../../shared/services/modal.service';
 import { ToastService } from '../../../../../shared/services/toast.service';
 import { CategoryStateService } from '../../state/category-state.service';
+
+const CATEGORY_SORT_FIELDS = ['createdAt', 'name'] as const;
 
 @Component({
   selector: 'bt-categories',
@@ -20,16 +49,21 @@ import { CategoryStateService } from '../../state/category-state.service';
     Button,
     DataTable,
     BtCellDirective,
+    SegmentedControl,
+    DropdownMenu,
     ToggleSwitchComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './categories.html',
   styleUrl: './categories.scss',
 })
-export class CategoriesComponent implements OnInit {
+export class CategoriesComponent {
   protected state = inject(CategoryStateService);
   protected modalService = inject(ModalService);
   protected toastService = inject(ToastService);
+
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
 
   @ViewChild('createModalTemplate') createModalTemplate!: TemplateRef<Record<string, never>>;
   @ViewChild('editModalTemplate') editModalTemplate!: TemplateRef<Record<string, never>>;
@@ -42,7 +76,54 @@ export class CategoriesComponent implements OnInit {
   descriptionTouched = signal(false);
   selectedCategory = signal<CategoryDto | null>(null);
   pendingAction = signal<'create' | 'edit' | 'delete' | null>(null);
-  isActiveFilter = signal<'all' | 'active' | 'inactive'>('all'); // 'all' (null), 'active' (true), 'inactive' (false)
+
+  private queryParams = toSignal(this.route.queryParamMap, { requireSync: true });
+  readonly isActiveFilter = computed(() => parseStatus(this.queryParams().get('status')));
+  readonly page = computed(() => parsePage(this.queryParams().get('page')));
+  readonly sortField = computed(() =>
+    parseSortField(this.queryParams().get('sort'), CATEGORY_SORT_FIELDS, 'createdAt'),
+  );
+  readonly sortDirection = computed(() => parseSortDirection(this.queryParams().get('dir')));
+  readonly sortValue = computed(() => `${this.sortField()}:${this.sortDirection()}`);
+  readonly headerSortField = computed(() => {
+    const params = this.queryParams();
+    return params.has('sort') || params.has('dir') ? this.sortField() : '';
+  });
+
+  readonly sortItems: DropdownMenuItem[] = [
+    { value: 'createdAt:desc', label: 'Más recientes', icon: 'schedule' },
+    { value: 'createdAt:asc', label: 'Más antiguos', icon: 'history' },
+    { value: 'name:asc', label: 'Nombre (A-Z)', icon: 'sort_by_alpha' },
+    { value: 'name:desc', label: 'Nombre (Z-A)', icon: 'sort_by_alpha' },
+  ];
+
+  readonly sortLabel = computed(
+    () => this.sortItems.find(item => item.value === this.sortValue())?.label ?? 'Ordenar',
+  );
+
+  readonly statusOptions = computed<SegmentedOption[]>(() => {
+    const stats = this.state.stats();
+    return [
+      { value: 'all', label: 'Todos', icon: 'apps', count: stats?.total },
+      { value: 'active', label: 'Activos', icon: 'check_circle', count: stats?.active },
+      { value: 'inactive', label: 'Inactivos', icon: 'pause_circle', count: stats?.inactive },
+    ];
+  });
+
+  readonly statusChipLabel = computed(() =>
+    this.isActiveFilter() === 'active' ? 'Activos' : 'Inactivos',
+  );
+
+  readonly emptyMessage = computed(() => {
+    switch (this.isActiveFilter()) {
+      case 'active':
+        return 'No hay categorías activas';
+      case 'inactive':
+        return 'No hay categorías inactivas';
+      default:
+        return 'No hay categorías registradas';
+    }
+  });
 
   nameError = computed((): string | null => {
     if (!this.nameTouched()) return null;
@@ -70,14 +151,30 @@ export class CategoriesComponent implements OnInit {
   isFormValid = computed(() => this.formName().trim().length > 0);
 
   tableColumns: DataTableColumn[] = [
-    { key: 'name', label: 'Nombre', type: 'text', align: 'left' },
+    { key: 'name', label: 'Nombre', type: 'text', align: 'left', sortKey: 'name' },
     { key: 'description', label: 'Descripción', type: 'truncate', align: 'left', width: '26rem' },
     { key: 'isActive', label: 'Estado', type: 'badge', align: 'center' },
-    { key: 'createdAt', label: 'Creado', type: 'date' },
+    { key: 'createdAt', label: 'Creado', type: 'date', sortKey: 'createdAt' },
     { key: 'actions', label: 'Acciones', align: 'center' },
   ];
 
   constructor() {
+    // Effect: carga el listado desde la URL (página + estado + orden)
+    effect(() => {
+      const page = this.page();
+      const status = this.isActiveFilter();
+      const sortBy = this.sortField();
+      const direction = this.sortDirection();
+      untracked(() =>
+        this.state.loadCategories(page, this.state.pageSize(), statusToIsActive(status), sortBy, direction),
+      );
+    });
+
+    // Effect: conteos de los tabs (al entrar y tras crear/editar/eliminar)
+    effect(() => {
+      this.state.operationSuccess();
+      untracked(() => this.state.loadStats());
+    });
     effect(() => {
       if (this.state.operationSuccess() > 0) {
         this.modalService.close();
@@ -124,10 +221,6 @@ export class CategoriesComponent implements OnInit {
         this.toastService.error(this.state.generalError() || 'Error desconocido');
       }
     });
-  }
-
-  ngOnInit(): void {
-    this.state.loadCategories(1, this.state.pageSize());
   }
 
   private markAllTouched(): void {
@@ -213,19 +306,38 @@ export class CategoriesComponent implements OnInit {
    }
 
    onIsActiveFilterChange(value: string): void {
-     let isActive: boolean | null = null;
-     if (value === 'active') {
-       isActive = true;
-     } else if (value === 'inactive') {
-       isActive = false;
-     }
-     // Volver a la primera página con el nuevo filtro
-     this.state.loadCategories(1, this.state.pageSize(), isActive);
+     const status = parseStatus(value);
+     updateTableQueryParams(this.router, this.route, {
+       status: status === 'all' ? null : status,
+       page: null,
+     });
    }
 
-   onPageChange(newPage: number): void {
-     const filterValue = this.state.isActiveFilter();
-     this.state.loadCategories(newPage, this.state.pageSize(), filterValue);
+   onPageChange(page: number): void {
+     updateTableQueryParams(this.router, this.route, {
+       page: page <= 1 ? null : page,
+     });
+   }
+
+   onSortChange(value: string): void {
+     const [sortBy, direction] = value.split(':');
+     updateTableQueryParams(this.router, this.route, {
+       sort: sortBy === 'createdAt' ? null : sortBy,
+       dir: direction,
+       page: null,
+     });
+   }
+
+   onHeaderSort(event: TableSortEvent): void {
+     if (event.direction === null) {
+       updateTableQueryParams(this.router, this.route, { sort: null, dir: null, page: null });
+       return;
+     }
+     this.onSortChange(`${event.field}:${event.direction}`);
+   }
+
+   clearFilters(): void {
+     updateTableQueryParams(this.router, this.route, { status: null, page: null });
    }
 
   onEditClick(category: unknown): void {
@@ -237,10 +349,16 @@ export class CategoriesComponent implements OnInit {
   }
 
   refreshCategories(): void {
-    this.state.loadCategories(this.state.currentPage(), this.state.pageSize());
+    this.state.loadCategories(
+      this.page(),
+      this.state.pageSize(),
+      statusToIsActive(this.isActiveFilter()),
+      this.sortField(),
+      this.sortDirection(),
+    );
   }
 
   getCurrentPageForDataTable(): number {
-    return this.state.currentPage();
+    return this.page();
   }
 }

@@ -31,6 +31,7 @@ export interface DropdownMenuItem {
         (click)="toggle()"
         class="inline-flex items-center gap-2 rounded-lg border border-outline-variant bg-surface-container px-3 py-2 text-sm font-medium text-on-surface transition-colors duration-fast hover:border-outline hover:bg-surface-container-high"
         aria-haspopup="menu"
+        [attr.aria-label]="ariaLabel() || null"
         [attr.aria-expanded]="isOpen()">
         @if (icon()) {
           <span class="material-symbols-outlined text-lg">{{ icon() }}</span>
@@ -73,6 +74,8 @@ export class DropdownMenu {
   icon = input<string>('tune');
   items = input<DropdownMenuItem[]>([]);
   value = input<string>('');
+  /** Etiqueta para lectores de pantalla cuando el trigger muestra el valor activo. */
+  ariaLabel = input<string>('');
   itemSelect = output<string>();
 
   readonly isOpen = signal(false);

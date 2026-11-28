@@ -2,6 +2,7 @@ package com.afperdomo.bodegatech.module.unit;
 
 import com.afperdomo.bodegatech.common.exception.BusinessException;
 import com.afperdomo.bodegatech.common.exception.ResourceNotFoundException;
+import com.afperdomo.bodegatech.common.response.StatusStatsDto;
 import com.afperdomo.bodegatech.module.unit.dto.request.CreateMeasurementUnitRequest;
 import com.afperdomo.bodegatech.module.unit.dto.request.UpdateMeasurementUnitRequest;
 import com.afperdomo.bodegatech.module.unit.dto.response.MeasurementUnitDetail;
@@ -559,6 +560,19 @@ class MeasurementUnitServiceTest {
                 .baseUnitId(baseId)
                 .conversionFactor(new BigDecimal("0.001"))
                 .build();
+    }
+
+    @Test
+    void getStatsReturnsCountsByStatus() {
+        when(unitRepository.count()).thenReturn(12L);
+        when(unitRepository.countByIsActive(true)).thenReturn(9L);
+        when(unitRepository.countByIsActive(false)).thenReturn(3L);
+
+        StatusStatsDto stats = service.getStats();
+
+        assertThat(stats.getTotal()).isEqualTo(12L);
+        assertThat(stats.getActive()).isEqualTo(9L);
+        assertThat(stats.getInactive()).isEqualTo(3L);
     }
 
     private void stubUniqueNameAndAbbreviation(String name, String abbreviation) {

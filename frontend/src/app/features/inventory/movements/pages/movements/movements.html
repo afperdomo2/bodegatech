@@ -1,9 +1,23 @@
 <div class="flex flex-col gap-6 p-6 md:p-8">
-  <bt-page-header [title]="'Movimientos'" [subtitle]="'Historial de movimientos contables'">
-    <div class="flex items-center gap-4">
-      <bt-button variant="secondary" icon="refresh" (click)="onRefresh()">Refrescar</bt-button>
-    </div>
+  <bt-page-header [title]="'Movimientos'" [subtitle]="'Historial de movimientos contables'" [compact]="true">
+    <bt-button variant="secondary" icon="refresh" size="sm" (click)="onRefresh()" ariaLabel="Refrescar listado">
+      Refrescar
+    </bt-button>
   </bt-page-header>
+
+  <!-- Toolbar: orden -->
+  <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-3 md:p-4">
+    <span class="text-sm text-on-surface-variant">
+      {{ state.totalElements() }} movimientos
+    </span>
+    <bt-dropdown-menu
+      icon="sort"
+      [label]="sortLabel()"
+      [ariaLabel]="'Ordenar por ' + sortLabel()"
+      [items]="sortItems"
+      [value]="sortValue()"
+      (itemSelect)="onSortChange($event)" />
+  </div>
 
   @if (state.isEmpty()) {
     <div class="flex items-center justify-center py-12 bg-surface-container rounded-lg">
@@ -20,6 +34,9 @@
       [pageSize]="state.pageSize()"
       [totalItems]="state.totalElements()"
       [loading]="state.isLoading()"
+      [sortField]="headerSortField()"
+      [sortDirection]="sortDirection()"
+      (sortChange)="onHeaderSort($event)"
       (pageChange)="onPageChange($event)">
 
       <ng-template btCell="type" let-row="row">

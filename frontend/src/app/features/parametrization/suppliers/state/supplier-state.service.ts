@@ -3,7 +3,8 @@ import { Injectable, inject, signal, computed } from '@angular/core';
 import { SupplierService } from '../../../../core/services/supplier.service';
 import type { CreateSupplierRequest, UpdateSupplierRequest } from '../../../../core/models/requests/supplier.requests';
 import type { SupplierDto, SupplierDetail } from '../../../../core/models/responses/supplier.responses';
-import type { AppError } from '../../../../core/models/api.models';
+import type { AppError, StatusStatsDto } from '../../../../core/models/api.models';
+import type { SortDirection } from '../../../../core/utils/query-params.utils';
 
 @Injectable({
   providedIn: 'root',
@@ -19,6 +20,7 @@ export class SupplierStateService {
   private _pageSize = signal(10);
   private _totalElements = signal(0);
   private _totalPages = signal(0);
+  private _stats = signal<StatusStatsDto | null>(null);
 
   private _fieldErrors = signal<Record<string, string>>({});
   private _generalError = signal<string | null>(null);
@@ -37,6 +39,7 @@ export class SupplierStateService {
   readonly pageSize = this._pageSize.asReadonly();
   readonly totalElements = this._totalElements.asReadonly();
   readonly totalPages = this._totalPages.asReadonly();
+  readonly stats = this._stats.asReadonly();
 
   readonly fieldErrors = this._fieldErrors.asReadonly();
   readonly generalError = this._generalError.asReadonly();
@@ -53,12 +56,18 @@ export class SupplierStateService {
   readonly isEmpty = computed(() => this._suppliers().length === 0 && !this._isLoading());
   readonly isLast = computed(() => this._currentPage() >= this._totalPages());
 
-  loadSuppliers(page = 1, pageSize = 10, isActive: boolean | null = null): void {
+  loadSuppliers(
+    page = 1,
+    pageSize = 10,
+    isActive: boolean | null = null,
+    sortBy = 'createdAt',
+    direction: SortDirection = 'desc',
+  ): void {
     this._isLoading.set(true);
     this._generalError.set(null);
     this._isActiveFilter.set(isActive);
 
-    this.supplierService.getAll(page, pageSize, isActive).subscribe({
+    this.supplierService.getAll(page, pageSize, isActive, sortBy, direction).subscribe({
       next: (response) => {
         this._suppliers.set(response.data.items);
         this._currentPage.set(response.data.currentPage);
@@ -72,6 +81,16 @@ export class SupplierStateService {
         this._generalError.set(error.message);
         this._isLoading.set(false);
       },
+    });
+  }
+
+  /**
+   * Carga los conteos por estado para los filtros del listado.
+   */
+  loadStats(): void {
+    this.supplierService.getStats().subscribe({
+      next: (response) => this._stats.set(response.data),
+      error: () => this._stats.set(null),
     });
   }
 

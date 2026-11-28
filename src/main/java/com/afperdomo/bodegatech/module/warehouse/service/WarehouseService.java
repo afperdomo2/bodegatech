@@ -2,6 +2,7 @@ package com.afperdomo.bodegatech.module.warehouse.service;
 
 import com.afperdomo.bodegatech.common.exception.ResourceNotFoundException;
 import com.afperdomo.bodegatech.common.exception.WarehouseCodeAlreadyExistsException;
+import com.afperdomo.bodegatech.common.response.StatusStatsDto;
 import com.afperdomo.bodegatech.module.warehouse.dto.request.CreateWarehouseRequest;
 import com.afperdomo.bodegatech.module.warehouse.dto.request.UpdateWarehouseRequest;
 import com.afperdomo.bodegatech.module.warehouse.dto.response.WarehouseDto;
@@ -37,6 +38,15 @@ public class WarehouseService {
             page = warehouseRepository.findAllInactive(pageable);
         }
         return page.map(warehouseMapper::toDto);
+    }
+
+    @Transactional(readOnly = true)
+    public StatusStatsDto getStats() {
+        return StatusStatsDto.builder()
+                .total(warehouseRepository.count())
+                .active(warehouseRepository.countByIsActive(true))
+                .inactive(warehouseRepository.countByIsActive(false))
+                .build();
     }
 
     @Transactional(readOnly = true)

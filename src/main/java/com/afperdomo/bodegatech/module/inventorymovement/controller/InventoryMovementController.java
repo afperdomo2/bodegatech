@@ -8,6 +8,7 @@ import com.afperdomo.bodegatech.module.inventorymovement.service.InventoryMoveme
 import com.afperdomo.bodegatech.common.response.ApiResponse;
 import com.afperdomo.bodegatech.common.response.PagedResponse;
 import com.afperdomo.bodegatech.common.util.Pagination;
+import com.afperdomo.bodegatech.common.util.Sorting;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -21,6 +22,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Set;
 import java.util.UUID;
 
 @RestController
@@ -28,6 +30,8 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @Tag(name = "Movimientos de Inventario", description = "Gestión de movimientos de inventario")
 public class InventoryMovementController {
+
+    private static final Set<String> ALLOWED_SORT_FIELDS = Set.of("createdAt", "type");
 
     private final InventoryMovementService movementService;
 
@@ -42,12 +46,12 @@ public class InventoryMovementController {
             @RequestParam(name = "page", defaultValue = "1") int page,
             @Parameter(description = "Cantidad de elementos por página")
             @RequestParam(name = "size", defaultValue = "10") int size,
-            @Parameter(description = "Campo para ordenar (createdAt por defecto)")
+            @Parameter(description = "Campo para ordenar: createdAt o type (createdAt por defecto)")
             @RequestParam(name = "sortBy", defaultValue = "createdAt") String sortBy,
             @Parameter(description = "Dirección del ordenamiento (ASC o DESC)")
             @RequestParam(name = "direction", defaultValue = "DESC") Sort.Direction direction) {
 
-        Pageable pageable = Pagination.toPageable(page, size, Sort.by(direction, sortBy));
+        Pageable pageable = Pagination.toPageable(page, size, Sorting.resolve(direction, sortBy, ALLOWED_SORT_FIELDS));
         Page<InventoryMovementSummaryDto> result = movementService.findAll(pageable);
         PagedResponse<InventoryMovementSummaryDto> pagedResponse = new PagedResponse<>(result);
         return ResponseEntity.ok(ApiResponse.success("Movimientos obtenidos exitosamente", pagedResponse));

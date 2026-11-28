@@ -8,6 +8,14 @@ import {
   formatFullDate as formatFullDateValue,
   formatRelativeDate as formatRelativeDateValue,
 } from '../../../core/utils/date.utils';
+import type { SortDirection } from '../../../core/utils/query-params.utils';
+
+/** Evento emitido al ordenar desde el encabezado de una columna. */
+export interface TableSortEvent {
+  field: string;
+  /** `null` indica quitar el orden y volver al orden por defecto. */
+  direction: SortDirection | null;
+}
 
 export interface DataTableColumn {
   key: string;
@@ -34,6 +42,8 @@ export interface DataTableColumn {
   /** Imagen opcional para una celda `stacked` (ej: thumbnail del producto). */
   imageKey?: string;
   imageAlt?: string;
+  /** Campo de la API por el que ordena esta columna. Si se define, el header es clicable. */
+  sortKey?: string;
 }
 
 @Component({
@@ -56,11 +66,16 @@ export class DataTable {
   skeletonRows = input<number>(5);
   /** Muestra la acción "Imágenes" en la columna de acciones. */
   showImagesAction = input<boolean>(true);
+  /** Campo activo de ordenamiento (debe coincidir con el `sortKey` de una columna). */
+  sortField = input<string>('');
+  /** Dirección activa de ordenamiento. */
+  sortDirection = input<SortDirection>('desc');
 
   pageChange = output<number>();
   editClick = output<unknown>();
   deleteClick = output<unknown>();
   imagesClick = output<unknown>();
+  sortChange = output<TableSortEvent>();
 
   get paginatedData() {
     // Server-side pagination: data() already contains only the current page
@@ -143,6 +158,43 @@ export class DataTable {
   /** Las columnas de fecha siempre se centran (encabezado y celdas). */
   getColumnAlign(column: DataTableColumn): string {
     return this.getAlignClass(column.type === 'date' ? 'center' : column.align);
+  }
+
+  /** Indica si la columna es la que ordena actualmente. */
+  isSorted(column: DataTableColumn): boolean {
+    return !!column.sortKey && column.sortKey === this.sortField();
+  }
+
+  /** Valor de `aria-sort` para el encabezado. */
+  getAriaSort(column: DataTableColumn): 'ascending' | 'descending' | 'none' {
+    if (!this.isSorted(column)) {
+      return 'none';
+    }
+    return this.sortDirection() === 'asc' ? 'ascending' : 'descending';
+  }
+
+  /** Icono del encabezado: indica si se puede ordenar o la dirección activa. */
+  getSortIcon(column: DataTableColumn): string {
+    if (!this.isSorted(column)) {
+      return 'unfold_more';
+    }
+    return this.sortDirection() === 'asc' ? 'arrow_upward' : 'arrow_downward';
+  }
+
+  /** Alterna el orden de la columna: asc -> desc -> sin orden. */
+  onSort(column: DataTableColumn): void {
+    if (!column.sortKey) {
+      return;
+    }
+
+    let direction: SortDirection | null;
+    if (this.isSorted(column)) {
+      direction = this.sortDirection() === 'asc' ? 'desc' : null;
+    } else {
+      direction = column.type === 'number' ? 'desc' : 'asc';
+    }
+
+    this.sortChange.emit({ field: column.sortKey, direction });
   }
 
   getBadgeClass(value: boolean): string {

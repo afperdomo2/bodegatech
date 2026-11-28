@@ -13,8 +13,20 @@
             <th
               [style.width]="column.width || 'auto'"
               [class]="'px-6 py-3 text-xs uppercase tracking-wide font-semibold text-on-surface-variant ' +
-                       getColumnAlign(column)">
-              {{ column.label }}
+                       getColumnAlign(column)"
+              [attr.aria-sort]="column.sortKey ? getAriaSort(column) : null">
+              @if (column.sortKey) {
+                <button
+                  type="button"
+                  (click)="onSort(column)"
+                  [class]="'inline-flex items-center gap-1 transition-colors hover:text-primary ' +
+                           (isSorted(column) ? 'text-primary' : '')">
+                  {{ column.label }}
+                  <span class="material-symbols-outlined text-sm">{{ getSortIcon(column) }}</span>
+                </button>
+              } @else {
+                {{ column.label }}
+              }
             </th>
           }
         </tr>

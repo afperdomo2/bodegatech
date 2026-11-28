@@ -9,7 +9,8 @@ import type {
   CategorySummaryDto,
   CategoryDetail,
 } from '../models/responses/category.responses';
-import type { ApiResponse, PagedResponse } from '../models/api.models';
+import type { ApiResponse, PagedResponse, StatusStatsDto } from '../models/api.models';
+import type { SortDirection } from '../utils/query-params.utils';
 
 /**
  * Servicio HTTP puro para categorías.
@@ -33,12 +34,26 @@ export class CategoryService {
    * @param size tamaño de página (default 10)
    * @param isActive filtro opcional: true=activos, false=inactivos, null/undefined=todos
    */
-  getAll(page = 1, size = 10, isActive?: boolean | null) {
-    let url = `/categories?page=${page}&size=${size}&sortBy=createdAt&direction=DESC`;
+  getAll(
+    page = 1,
+    size = 10,
+    isActive?: boolean | null,
+    sortBy = 'createdAt',
+    direction: SortDirection = 'desc',
+  ) {
+    let url = `/categories?page=${page}&size=${size}&sortBy=${sortBy}&direction=${direction.toUpperCase()}`;
     if (isActive !== null && isActive !== undefined) {
       url += `&isActive=${isActive}`;
     }
     return this.api.get<ApiResponse<PagedResponse<CategorySummaryDto>>>(url);
+  }
+
+  /**
+   * Conteo de categorías por estado.
+   * GET /api/categories/stats
+   */
+  getStats() {
+    return this.api.get<ApiResponse<StatusStatsDto>>('/categories/stats');
   }
 
   /**

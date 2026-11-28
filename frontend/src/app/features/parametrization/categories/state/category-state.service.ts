@@ -6,7 +6,8 @@ import type {
   UpdateCategoryRequest,
 } from '../../../../core/models/requests/category.requests';
 import type { CategorySummaryDto, CategoryDetail } from '../../../../core/models/responses/category.responses';
-import type { AppError } from '../../../../core/models/api.models';
+import type { AppError, StatusStatsDto } from '../../../../core/models/api.models';
+import type { SortDirection } from '../../../../core/utils/query-params.utils';
 
 /**
  * Servicio de estado reactivo para categorías.
@@ -36,6 +37,7 @@ export class CategoryStateService {
   private _pageSize = signal(10);
   private _totalElements = signal(0);
   private _totalPages = signal(0);
+  private _stats = signal<StatusStatsDto | null>(null);
 
   private _fieldErrors = signal<Record<string, string>>({});
   private _generalError = signal<string | null>(null);
@@ -56,6 +58,7 @@ export class CategoryStateService {
   readonly pageSize = this._pageSize.asReadonly();
   readonly totalElements = this._totalElements.asReadonly();
   readonly totalPages = this._totalPages.asReadonly();
+  readonly stats = this._stats.asReadonly();
 
   readonly fieldErrors = this._fieldErrors.asReadonly();
   readonly generalError = this._generalError.asReadonly();
@@ -93,12 +96,18 @@ export class CategoryStateService {
    * @param pageSize tamaño de página (default 10)
    * @param isActive filtro opcional: true=activos, false=inactivos, null=todos (default null)
    */
-  loadCategories(page: number = 1, pageSize: number = 10, isActive: boolean | null = null): void {
+  loadCategories(
+    page: number = 1,
+    pageSize: number = 10,
+    isActive: boolean | null = null,
+    sortBy = 'createdAt',
+    direction: SortDirection = 'desc',
+  ): void {
     this._isLoading.set(true);
     this._generalError.set(null);
     this._isActiveFilter.set(isActive);
 
-    this.categoryService.getAll(page, pageSize, isActive).subscribe({
+    this.categoryService.getAll(page, pageSize, isActive, sortBy, direction).subscribe({
       next: (response) => {
         this._categories.set(response.data.items);
         this._currentPage.set(response.data.currentPage);
@@ -112,6 +121,16 @@ export class CategoryStateService {
         this._generalError.set(error.message);
         this._isLoading.set(false);
       },
+    });
+  }
+
+  /**
+   * Carga los conteos por estado para los filtros del listado.
+   */
+  loadStats(): void {
+    this.categoryService.getStats().subscribe({
+      next: (response) => this._stats.set(response.data),
+      error: () => this._stats.set(null),
     });
   }
 

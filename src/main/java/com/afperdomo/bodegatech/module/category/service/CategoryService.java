@@ -13,6 +13,7 @@ import com.afperdomo.bodegatech.module.product.repository.ProductRepository;
 import com.afperdomo.bodegatech.common.exception.BusinessException;
 import com.afperdomo.bodegatech.common.exception.CategoryInUseException;
 import com.afperdomo.bodegatech.common.exception.ResourceNotFoundException;
+import com.afperdomo.bodegatech.common.response.StatusStatsDto;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -43,6 +44,15 @@ public class CategoryService {
         
         Specification<Category> spec = CategorySpecifications.hasActiveStatus(isActive);
         return categoryRepository.findAll(spec, pageable).map(categoryMapper::toSummaryDto);
+    }
+
+    @Transactional(readOnly = true)
+    public StatusStatsDto getStats() {
+        return StatusStatsDto.builder()
+                .total(categoryRepository.count())
+                .active(categoryRepository.countByIsActive(true))
+                .inactive(categoryRepository.countByIsActive(false))
+                .build();
     }
 
     @Transactional(readOnly = true)

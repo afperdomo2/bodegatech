@@ -48,6 +48,10 @@ Las listas paginadas retornan `ApiResponse<PagedResponse<T>>`:
 
 Query params estándar: `?page=1&size=10` (la primera página es `page=1`)
 
+Los listados con filtro de estado exponen `GET /api/{recurso}/stats`, que devuelve
+`ApiResponse<StatusStatsDto>` con `total`, `active` e `inactive`. Inventario usa
+`GET /api/inventories/stats` con `total` y `lowStock` (acepta `warehouseId`).
+
 ## Mapeo de endpoints REST por recurso
 
 ```

@@ -18,7 +18,8 @@
       <div class="flex items-center gap-2">
         <bt-dropdown-menu
           icon="sort"
-          label="Ordenar"
+          [label]="sortLabel()"
+          [ariaLabel]="'Ordenar por ' + sortLabel()"
           [items]="sortItems"
           [value]="sortValue()"
           (itemSelect)="onSortChange($event)" />
@@ -78,6 +79,9 @@
         [pageSize]="state.pageSize()"
         [totalItems]="state.totalElements()"
         [loading]="state.isLoading()"
+        [sortField]="headerSortField()"
+        [sortDirection]="sortDirection()"
+        (sortChange)="onHeaderSort($event)"
         (pageChange)="onPageChange($event)">
         <ng-template btCell="actions" let-row="row">
           <div class="flex items-center justify-center gap-2">

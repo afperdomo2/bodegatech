@@ -121,6 +121,16 @@ public interface {Resource}Mapper {
 
 Si hay diferencia de nombres entre entidad y DTO (ej: `isBase` → `isBaseUnit`), usar `@Mapping` explícito en cada método.
 
+## Listados paginados — obligatorio en módulos nuevos
+
+- `page` es **1-based** en la API: usar siempre `Pagination.toPageable(page, size, sort)`.
+- `sortBy` pasa por whitelist: `Sorting.resolve(direction, sortBy, ALLOWED_SORT_FIELDS)`; nunca `Sort.by(direction, sortBy)` directo (un campo inválido devuelve 500).
+- Declarar `private static final Set<String> ALLOWED_SORT_FIELDS` en cada controller.
+- `Sorting.resolve` agrega `createdAt DESC` como desempate para mantener la paginación estable.
+- Si el listado tiene filtro de estado, exponer `GET /api/{recurso}/stats` que devuelva `ApiResponse<StatusStatsDto>` (`total`, `active`, `inactive`).
+- Inventario usa `GET /api/inventories/stats?warehouseId=...` con `InventoryStatsDto` (`total`, `lowStock`).
+- Agregar test de `getStats` en el `*ServiceTest` correspondiente.
+
 ## Tests
 
 - Tests de integración usan Testcontainers PostgreSQL — requieren Docker corriendo.

@@ -2,6 +2,7 @@ package com.afperdomo.bodegatech.module.unit.service;
 
 import com.afperdomo.bodegatech.common.exception.BusinessException;
 import com.afperdomo.bodegatech.common.exception.ResourceNotFoundException;
+import com.afperdomo.bodegatech.common.response.StatusStatsDto;
 import com.afperdomo.bodegatech.module.unit.dto.request.CreateMeasurementUnitRequest;
 import com.afperdomo.bodegatech.module.unit.dto.request.UpdateMeasurementUnitRequest;
 import com.afperdomo.bodegatech.module.unit.dto.response.MeasurementUnitDto;
@@ -56,6 +57,15 @@ public class MeasurementUnitService {
             spec = spec.and(MeasurementUnitSpecifications.hasType(type));
         }
         return unitRepository.findAll(spec, pageable).map(unitMapper::toSummaryDto);
+    }
+
+    @Transactional(readOnly = true)
+    public StatusStatsDto getStats() {
+        return StatusStatsDto.builder()
+                .total(unitRepository.count())
+                .active(unitRepository.countByIsActive(true))
+                .inactive(unitRepository.countByIsActive(false))
+                .build();
     }
 
     /**

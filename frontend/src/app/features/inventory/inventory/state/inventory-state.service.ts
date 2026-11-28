@@ -1,7 +1,8 @@
 import { Injectable, inject, signal, computed } from '@angular/core';
 import { InventoryService } from '../../../../core/services/inventory.service';
-import type { InventoryDto, InventorySummaryDto } from '../../../../core/models/responses/inventory.responses';
+import type { InventoryDto, InventorySummaryDto, InventoryStatsDto } from '../../../../core/models/responses/inventory.responses';
 import type { AppError } from '../../../../core/models/api.models';
+import type { SortDirection } from '../../../../core/utils/query-params.utils';
 
 @Injectable({ providedIn: 'root' })
 export class InventoryStateService {
@@ -18,6 +19,7 @@ export class InventoryStateService {
   private _isLoadingDetail = signal(false);
   private _warehouseFilter = signal<string>('');
   private _lowStockFilter = signal(false);
+  private _stats = signal<InventoryStatsDto | null>(null);
 
   readonly items = this._items.asReadonly();
   readonly isLoading = this._isLoading.asReadonly();
@@ -30,18 +32,26 @@ export class InventoryStateService {
   readonly isLoadingDetail = this._isLoadingDetail.asReadonly();
   readonly warehouseFilter = this._warehouseFilter.asReadonly();
   readonly lowStockFilter = this._lowStockFilter.asReadonly();
+  readonly stats = this._stats.asReadonly();
 
   readonly isEmpty = computed(() => this._items().length === 0 && !this._isLoading());
   readonly hasError = computed(() => this._generalError() !== null);
   readonly isLast = computed(() => this._currentPage() >= this._totalPages());
 
-  loadInventories(page = 1, pageSize = 10, warehouseId?: string, lowStock?: boolean): void {
+  loadInventories(
+    page = 1,
+    pageSize = 10,
+    warehouseId?: string,
+    lowStock?: boolean,
+    sortBy = 'createdAt',
+    direction: SortDirection = 'desc',
+  ): void {
     this._isLoading.set(true);
     this._generalError.set(null);
     this._warehouseFilter.set(warehouseId ?? '');
     this._lowStockFilter.set(lowStock ?? false);
 
-    this.inventoryService.getAll(page, pageSize, warehouseId, undefined, lowStock).subscribe({
+    this.inventoryService.getAll(page, pageSize, warehouseId, undefined, lowStock, sortBy, direction).subscribe({
       next: (response: { data: { items: InventorySummaryDto[]; currentPage: number; pageSize: number; totalElements: number; totalPages: number } }) => {
         this._items.set(response.data.items);
         this._currentPage.set(response.data.currentPage);
@@ -54,6 +64,16 @@ export class InventoryStateService {
         this._generalError.set(err.message);
         this._isLoading.set(false);
       },
+    });
+  }
+
+  /**
+   * Carga los conteos de inventario para los filtros (respetando la bodega).
+   */
+  loadStats(warehouseId?: string): void {
+    this.inventoryService.getStats(warehouseId).subscribe({
+      next: (response) => this._stats.set(response.data),
+      error: () => this._stats.set(null),
     });
   }
 

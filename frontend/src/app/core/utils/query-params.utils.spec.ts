@@ -1,4 +1,5 @@
 import {
+  parseBooleanParam,
   parsePage,
   parseSortDirection,
   parseSortField,
@@ -42,15 +43,16 @@ describe('query-params.utils', () => {
   });
 
   describe('parseSortField', () => {
+    const allowed = ['createdAt', 'name'] as const;
+
     it('keeps allowed fields', () => {
-      expect(parseSortField('name')).toBe('name');
-      expect(parseSortField('salePrice')).toBe('salePrice');
-      expect(parseSortField('createdAt')).toBe('createdAt');
+      expect(parseSortField('name', allowed, 'createdAt')).toBe('name');
+      expect(parseSortField('createdAt', allowed, 'createdAt')).toBe('createdAt');
     });
 
-    it('falls back to createdAt for unknown fields', () => {
-      expect(parseSortField(null)).toBe('createdAt');
-      expect(parseSortField('description')).toBe('createdAt');
+    it('falls back for unknown fields', () => {
+      expect(parseSortField(null, allowed, 'createdAt')).toBe('createdAt');
+      expect(parseSortField('description', allowed, 'createdAt')).toBe('createdAt');
     });
   });
 
@@ -60,6 +62,16 @@ describe('query-params.utils', () => {
       expect(parseSortDirection('desc')).toBe('desc');
       expect(parseSortDirection(null)).toBe('desc');
       expect(parseSortDirection('ascending')).toBe('desc');
+    });
+  });
+
+  describe('parseBooleanParam', () => {
+    it('only true and 1 are truthy', () => {
+      expect(parseBooleanParam('true')).toBe(true);
+      expect(parseBooleanParam('1')).toBe(true);
+      expect(parseBooleanParam('false')).toBe(false);
+      expect(parseBooleanParam(null)).toBe(false);
+      expect(parseBooleanParam('yes')).toBe(false);
     });
   });
 });

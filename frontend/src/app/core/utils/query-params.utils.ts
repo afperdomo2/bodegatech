@@ -1,10 +1,7 @@
 import type { ActivatedRoute, Params, Router } from '@angular/router';
 
 export type StatusFilter = 'all' | 'active' | 'inactive';
-export type ProductSortField = 'createdAt' | 'name' | 'salePrice';
 export type SortDirection = 'asc' | 'desc';
-
-const PRODUCT_SORT_FIELDS: ProductSortField[] = ['createdAt', 'name', 'salePrice'];
 
 /** Normaliza el parámetro `page` a un entero >= 1 (base 1). */
 export function parsePage(value: string | null): number {
@@ -17,16 +14,23 @@ export function parseStatus(value: string | null): StatusFilter {
   return value === 'active' || value === 'inactive' ? value : 'all';
 }
 
-/** Normaliza el parámetro `sort`; campos desconocidos caen en `createdAt`. */
-export function parseSortField(value: string | null): ProductSortField {
-  return PRODUCT_SORT_FIELDS.includes(value as ProductSortField)
-    ? (value as ProductSortField)
-    : 'createdAt';
+/** Normaliza el parámetro `sort` contra los campos permitidos del listado. */
+export function parseSortField<T extends string>(
+  value: string | null,
+  allowed: readonly T[],
+  fallback: T,
+): T {
+  return allowed.includes(value as T) ? (value as T) : fallback;
 }
 
 /** Normaliza el parámetro `dir`; el default es descendente. */
 export function parseSortDirection(value: string | null): SortDirection {
   return value === 'asc' ? 'asc' : 'desc';
+}
+
+/** Interpreta un query param booleano (`true`/`1`). */
+export function parseBooleanParam(value: string | null): boolean {
+  return value === 'true' || value === '1';
 }
 
 /** Traduce el filtro de UI al parámetro `isActive` de la API. */

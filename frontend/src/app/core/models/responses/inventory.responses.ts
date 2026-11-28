@@ -47,3 +47,9 @@ export interface InventoryDto {
   updatedAt: string;
   version: number;
 }
+
+/** Conteos del inventario para los filtros del listado. */
+export interface InventoryStatsDto {
+  total: number;
+  lowStock: number;
+}

@@ -1,6 +1,7 @@
 package com.afperdomo.bodegatech.module.inventory;
 
 import com.afperdomo.bodegatech.common.exception.ResourceNotFoundException;
+import com.afperdomo.bodegatech.module.inventory.dto.response.InventoryStatsDto;
 import com.afperdomo.bodegatech.module.inventory.dto.response.InventoryDto;
 import com.afperdomo.bodegatech.module.inventory.dto.response.InventorySummaryDto;
 import com.afperdomo.bodegatech.module.inventory.entity.Inventory;
@@ -146,5 +147,15 @@ class InventoryServiceTest {
                 .thenReturn(Page.empty(pageable));
 
         assertThat(inventoryService.findAll(pageable, null, null, true)).isEmpty();
+    }
+
+    @Test
+    void getStatsCountsTotalAndLowStock() {
+        when(inventoryRepository.count(any(Specification.class))).thenReturn(120L, 8L);
+
+        InventoryStatsDto stats = inventoryService.getStats(null);
+
+        assertThat(stats.getTotal()).isEqualTo(120L);
+        assertThat(stats.getLowStock()).isEqualTo(8L);
     }
 }

@@ -2,10 +2,12 @@ package com.afperdomo.bodegatech.module.inventory.controller;
 
 import com.afperdomo.bodegatech.module.inventory.dto.response.InventoryDto;
 import com.afperdomo.bodegatech.module.inventory.dto.response.InventorySummaryDto;
+import com.afperdomo.bodegatech.module.inventory.dto.response.InventoryStatsDto;
 import com.afperdomo.bodegatech.module.inventory.service.InventoryService;
 import com.afperdomo.bodegatech.common.response.ApiResponse;
 import com.afperdomo.bodegatech.common.response.PagedResponse;
 import com.afperdomo.bodegatech.common.util.Pagination;
+import com.afperdomo.bodegatech.common.util.Sorting;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -21,6 +23,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.Set;
 import java.util.UUID;
 
 @RestController
@@ -28,6 +31,8 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @Tag(name = "Inventario", description = "Gestión de inventario por producto-bodega")
 public class InventoryController {
+
+    private static final Set<String> ALLOWED_SORT_FIELDS = Set.of("createdAt", "quantity", "lastMovementAt");
 
     private final InventoryService inventoryService;
 
@@ -42,7 +47,7 @@ public class InventoryController {
             @RequestParam(name = "page", defaultValue = "1") int page,
             @Parameter(description = "Cantidad de elementos por página")
             @RequestParam(name = "size", defaultValue = "10") int size,
-            @Parameter(description = "Campo para ordenar (createdAt por defecto)")
+            @Parameter(description = "Campo para ordenar: createdAt, quantity o lastMovementAt (createdAt por defecto)")
             @RequestParam(name = "sortBy", defaultValue = "createdAt") String sortBy,
             @Parameter(description = "Dirección del ordenamiento (ASC o DESC)")
             @RequestParam(name = "direction", defaultValue = "DESC") Sort.Direction direction,
@@ -53,10 +58,22 @@ public class InventoryController {
             @Parameter(description = "Filtrar registros con stock bajo (quantity <= product.minStock)")
             @RequestParam(name = "lowStock", required = false) Boolean lowStock) {
 
-        Pageable pageable = Pagination.toPageable(page, size, Sort.by(direction, sortBy));
+        Pageable pageable = Pagination.toPageable(page, size, Sorting.resolve(direction, sortBy, ALLOWED_SORT_FIELDS));
         Page<InventorySummaryDto> result = inventoryService.findAll(pageable, warehouseId, productId, lowStock);
         PagedResponse<InventorySummaryDto> pagedResponse = new PagedResponse<>(result);
         return ResponseEntity.ok(ApiResponse.success("Inventario obtenido exitosamente", pagedResponse));
+    }
+
+    @GetMapping("/stats")
+    @Operation(summary = "Estadísticas de inventario", description = "Devuelve el total de registros y los que tienen stock bajo.")
+    @ApiResponses(value = {
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Estadísticas obtenidas exitosamente"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "500", description = "Error interno del servidor")
+    })
+    public ResponseEntity<ApiResponse<InventoryStatsDto>> getInventoryStats(
+            @Parameter(description = "Filtrar por ID de bodega")
+            @RequestParam(name = "warehouseId", required = false) UUID warehouseId) {
+        return ResponseEntity.ok(ApiResponse.success("Estadísticas obtenidas exitosamente", inventoryService.getStats(warehouseId)));
     }
 
     @GetMapping("/{id}")

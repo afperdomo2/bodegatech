@@ -5,7 +5,6 @@ import com.afperdomo.bodegatech.module.product.dto.request.UpdateProductRequest;
 import com.afperdomo.bodegatech.module.product.dto.response.ProductDto;
 import com.afperdomo.bodegatech.module.product.dto.response.ProductSummaryDto;
 import com.afperdomo.bodegatech.module.product.dto.response.ProductDetail;
-import com.afperdomo.bodegatech.module.product.dto.response.ProductStatsDto;
 import com.afperdomo.bodegatech.module.product.entity.Product;
 import com.afperdomo.bodegatech.module.product.mapper.ProductMapper;
 import com.afperdomo.bodegatech.module.product.repository.ProductRepository;
@@ -17,6 +16,7 @@ import com.afperdomo.bodegatech.module.unit.entity.MeasurementUnit;
 import com.afperdomo.bodegatech.module.unit.repository.MeasurementUnitRepository;
 import com.afperdomo.bodegatech.common.exception.BusinessException;
 import com.afperdomo.bodegatech.common.exception.ResourceNotFoundException;
+import com.afperdomo.bodegatech.common.response.StatusStatsDto;
 import com.afperdomo.bodegatech.common.util.SkuGenerator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -55,8 +55,8 @@ public class ProductService {
     }
 
     @Transactional(readOnly = true)
-    public ProductStatsDto getStats() {
-        return ProductStatsDto.builder()
+    public StatusStatsDto getStats() {
+        return StatusStatsDto.builder()
                 .total(productRepository.count())
                 .active(productRepository.countByIsActive(true))
                 .inactive(productRepository.countByIsActive(false))

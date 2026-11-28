@@ -10,7 +10,7 @@ import type {
   ProductDetail,
   ProductStatsDto,
 } from '../models/responses/product.responses';
-import type { ProductSortField, SortDirection } from '../utils/query-params.utils';
+import type { SortDirection } from '../utils/query-params.utils';
 import type { ApiResponse, PagedResponse } from '../models/api.models';
 
 /**
@@ -41,7 +41,7 @@ export class ProductService {
     page = 1,
     size = 10,
     isActive?: boolean | null,
-    sortBy: ProductSortField = 'createdAt',
+    sortBy = 'createdAt',
     direction: SortDirection = 'desc',
   ) {
     let url = `/products?page=${page}&size=${size}&sortBy=${sortBy}&direction=${direction.toUpperCase()}`;

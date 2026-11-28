@@ -22,11 +22,7 @@ import {
   statusToIsActive,
   updateTableQueryParams,
 } from '../../../../../core/utils/query-params.utils';
-import type {
-  ProductSortField,
-  SortDirection,
-} from '../../../../../core/utils/query-params.utils';
-import { DataTable, type DataTableColumn } from '../../../../../shared/components/data-table/data-table';
+import { DataTable, type DataTableColumn, type TableSortEvent } from '../../../../../shared/components/data-table/data-table';
 import { BtCellDirective } from '../../../../../shared/components/data-table/data-table-cell.directive';
 import { PageHeader } from '../../../../../shared/components/page-header/page-header';
 import { Button } from '../../../../../shared/components/button/button';
@@ -45,6 +41,8 @@ import { ProductCreateModalComponent } from '../../components/product-create-mod
 import { ProductEditModalComponent } from '../../components/product-edit-modal.component';
 import { ProductDeleteModalComponent } from '../../components/product-delete-modal.component';
 import { ProductImagesModalComponent } from '../../components/product-images-modal.component';
+
+const PRODUCT_SORT_FIELDS = ['createdAt', 'name', 'salePrice'] as const;
 
 @Component({
   selector: 'bt-products',
@@ -88,9 +86,15 @@ export class ProductsComponent implements OnDestroy {
   private queryParams = toSignal(this.route.queryParamMap, { requireSync: true });
   readonly isActiveFilter = computed(() => parseStatus(this.queryParams().get('status')));
   readonly page = computed(() => parsePage(this.queryParams().get('page')));
-  readonly sortField = computed(() => parseSortField(this.queryParams().get('sort')));
+  readonly sortField = computed(() =>
+    parseSortField(this.queryParams().get('sort'), PRODUCT_SORT_FIELDS, 'createdAt'),
+  );
   readonly sortDirection = computed(() => parseSortDirection(this.queryParams().get('dir')));
   readonly sortValue = computed(() => `${this.sortField()}:${this.sortDirection()}`);
+  readonly headerSortField = computed(() => {
+    const params = this.queryParams();
+    return params.has('sort') || params.has('dir') ? this.sortField() : '';
+  });
 
   readonly sortItems: DropdownMenuItem[] = [
     { value: 'createdAt:desc', label: 'Más recientes', icon: 'schedule' },
@@ -100,6 +104,10 @@ export class ProductsComponent implements OnDestroy {
     { value: 'salePrice:asc', label: 'Precio (menor → mayor)', icon: 'arrow_upward' },
     { value: 'salePrice:desc', label: 'Precio (mayor → menor)', icon: 'arrow_downward' },
   ];
+
+  readonly sortLabel = computed(
+    () => this.sortItems.find(item => item.value === this.sortValue())?.label ?? 'Ordenar',
+  );
 
   readonly statusOptions = computed<SegmentedOption[]>(() => {
     const stats = this.state.stats();
@@ -139,11 +147,12 @@ export class ProductsComponent implements OnDestroy {
       imageAlt: 'producto',
       align: 'left',
       width: '18rem',
+      sortKey: 'name',
     },
-    { key: 'salePrice', label: 'Precio de Venta', type: 'number', align: 'right' },
+    { key: 'salePrice', label: 'Precio de Venta', type: 'number', align: 'right', sortKey: 'salePrice' },
     { key: 'unitName', label: 'Unidad', type: 'text', align: 'center' },
     { key: 'isActive', label: 'Estado', type: 'badge', align: 'center' },
-    { key: 'createdAt', label: 'Creado', type: 'date' },
+    { key: 'createdAt', label: 'Creado', type: 'date', sortKey: 'createdAt' },
     { key: 'actions', label: 'Acciones', align: 'center' },
   ];
 
@@ -318,12 +327,20 @@ export class ProductsComponent implements OnDestroy {
   }
 
   onSortChange(value: string): void {
-    const [sortBy, direction] = value.split(':') as [ProductSortField, SortDirection];
+    const [sortBy, direction] = value.split(':');
     updateTableQueryParams(this.router, this.route, {
       sort: sortBy === 'createdAt' ? null : sortBy,
-      dir: direction === 'desc' ? null : direction,
+      dir: direction,
       page: null,
     });
+  }
+
+  onHeaderSort(event: TableSortEvent): void {
+    if (event.direction === null) {
+      updateTableQueryParams(this.router, this.route, { sort: null, dir: null, page: null });
+      return;
+    }
+    this.onSortChange(`${event.field}:${event.direction}`);
   }
 
   clearFilters(): void {

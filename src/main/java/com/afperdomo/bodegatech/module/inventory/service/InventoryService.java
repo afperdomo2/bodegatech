@@ -2,6 +2,7 @@ package com.afperdomo.bodegatech.module.inventory.service;
 
 import com.afperdomo.bodegatech.module.inventory.dto.response.InventoryDto;
 import com.afperdomo.bodegatech.module.inventory.dto.response.InventorySummaryDto;
+import com.afperdomo.bodegatech.module.inventory.dto.response.InventoryStatsDto;
 import com.afperdomo.bodegatech.module.inventory.entity.Inventory;
 import com.afperdomo.bodegatech.module.inventory.mapper.InventoryMapper;
 import com.afperdomo.bodegatech.module.inventory.repository.InventoryRepository;
@@ -43,6 +44,15 @@ public class InventoryService {
 
         return inventoryRepository.findAll(spec, pageable)
                 .map(inventoryMapper::toSummaryDto);
+    }
+
+    @Transactional(readOnly = true)
+    public InventoryStatsDto getStats(UUID warehouseId) {
+        Specification<Inventory> base = InventorySpecifications.hasWarehouseId(warehouseId);
+        return InventoryStatsDto.builder()
+                .total(inventoryRepository.count(base))
+                .lowStock(inventoryRepository.count(base.and(InventorySpecifications.hasLowStock())))
+                .build();
     }
 
     @Transactional(readOnly = true)

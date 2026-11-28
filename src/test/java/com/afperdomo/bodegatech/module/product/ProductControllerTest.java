@@ -8,7 +8,7 @@ import com.afperdomo.bodegatech.module.product.dto.request.CreateProductRequest;
 import com.afperdomo.bodegatech.module.product.dto.request.UpdateProductRequest;
 import com.afperdomo.bodegatech.module.product.dto.response.ProductDetail;
 import com.afperdomo.bodegatech.module.product.dto.response.ProductDto;
-import com.afperdomo.bodegatech.module.product.dto.response.ProductStatsDto;
+import com.afperdomo.bodegatech.common.response.StatusStatsDto;
 import com.afperdomo.bodegatech.module.product.dto.response.ProductSummaryDto;
 import com.afperdomo.bodegatech.module.product.service.ProductService;
 import com.afperdomo.bodegatech.module.supplier.dto.response.SupplierSummaryDto;
@@ -216,14 +216,14 @@ class ProductControllerTest {
 
     @Test
     void getProductStatsReturnsCounts() {
-        ProductStatsDto stats = ProductStatsDto.builder()
+        StatusStatsDto stats = StatusStatsDto.builder()
                 .total(24L)
                 .active(20L)
                 .inactive(4L)
                 .build();
         when(productService.getStats()).thenReturn(stats);
 
-        ResponseEntity<ApiResponse<ProductStatsDto>> response = productController.getProductStats();
+        ResponseEntity<ApiResponse<StatusStatsDto>> response = productController.getProductStats();
 
         assertNotNull(response);
         assertEquals(HttpStatus.OK, response.getStatusCode());

@@ -2,7 +2,9 @@ package com.afperdomo.bodegatech.module.unit.controller;
 
 import com.afperdomo.bodegatech.common.response.ApiResponse;
 import com.afperdomo.bodegatech.common.response.PagedResponse;
+import com.afperdomo.bodegatech.common.response.StatusStatsDto;
 import com.afperdomo.bodegatech.common.util.Pagination;
+import com.afperdomo.bodegatech.common.util.Sorting;
 import com.afperdomo.bodegatech.module.unit.dto.request.CreateMeasurementUnitRequest;
 import com.afperdomo.bodegatech.module.unit.dto.request.UpdateMeasurementUnitRequest;
 import com.afperdomo.bodegatech.module.unit.dto.response.MeasurementUnitDto;
@@ -33,6 +35,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @RestController
@@ -40,6 +43,8 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @Tag(name = "Unidades de Medida", description = "API para la gestión de unidades de medida")
 public class MeasurementUnitController {
+
+    private static final Set<String> ALLOWED_SORT_FIELDS = Set.of("name", "abbreviation", "type", "createdAt");
 
     private final MeasurementUnitService unitService;
 
@@ -54,7 +59,7 @@ public class MeasurementUnitController {
             @RequestParam(name = "page", defaultValue = "1") int page,
             @Parameter(description = "Cantidad de elementos por página")
             @RequestParam(name = "size", defaultValue = "10") int size,
-            @Parameter(description = "Campo para ordenar (createdAt por defecto)")
+            @Parameter(description = "Campo para ordenar: name, abbreviation, type o createdAt (createdAt por defecto)")
             @RequestParam(name = "sortBy", defaultValue = "createdAt") String sortBy,
             @Parameter(description = "Dirección del ordenamiento (ASC o DESC)")
             @RequestParam(name = "direction", defaultValue = "DESC") Sort.Direction direction,
@@ -65,11 +70,21 @@ public class MeasurementUnitController {
             @Parameter(description = "Filtro opcional por tipo de unidad (MASS, VOLUME, LENGTH, etc.)")
             @RequestParam(name = "type", required = false) UnitType type) {
 
-        Pageable pageable = Pagination.toPageable(page, size, Sort.by(direction, sortBy));
+        Pageable pageable = Pagination.toPageable(page, size, Sorting.resolve(direction, sortBy, ALLOWED_SORT_FIELDS));
         Page<MeasurementUnitSummaryDto> units = unitService.findAllUnits(pageable, isActive, isBase, type);
         PagedResponse<MeasurementUnitSummaryDto> pagedResponse = new PagedResponse<>(units);
 
         return ResponseEntity.ok(ApiResponse.success("Unidades de medida obtenidas exitosamente", pagedResponse));
+    }
+
+    @GetMapping("/stats")
+    @Operation(summary = "Estadísticas de unidades", description = "Devuelve el total y los conteos por estado.")
+    @ApiResponses(value = {
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Estadísticas obtenidas exitosamente"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "500", description = "Error interno del servidor")
+    })
+    public ResponseEntity<ApiResponse<StatusStatsDto>> getUnitStats() {
+        return ResponseEntity.ok(ApiResponse.success("Estadísticas obtenidas exitosamente", unitService.getStats()));
     }
 
     @GetMapping("/{id}")

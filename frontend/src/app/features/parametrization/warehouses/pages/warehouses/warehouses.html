@@ -2,34 +2,72 @@
   <!-- Page Header -->
   <bt-page-header
     [title]="'Bodegas'"
-    [subtitle]="'Gestión de bodegas del sistema'">
-    <div class="flex items-center gap-4">
-      <!-- Filter by isActive -->
-      <select
-        [value]="isActiveFilter()"
-        (change)="onIsActiveFilterChange($any($event.target).value)"
-        class="px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface text-sm
-               focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors">
-        <option value="all">Todos</option>
-        <option value="active">Activos</option>
-        <option value="inactive">Inactivos</option>
-      </select>
-
-      <!-- Refrescar -->
-      <bt-button variant="secondary" icon="refresh" (click)="refreshWarehouses()">Refrescar</bt-button>
-
-      <!-- Nueva Bodega -->
-      <bt-button icon="add" (click)="openCreateModal()">Nueva Bodega</bt-button>
-    </div>
+    [subtitle]="'Gestión de bodegas del sistema'"
+    [compact]="true">
+    <bt-button icon="add" (click)="openCreateModal()">Nueva Bodega</bt-button>
   </bt-page-header>
+
+  <!-- Toolbar: filtros y orden -->
+  <div class="flex flex-col gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-3 md:p-4">
+    <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <bt-segmented-control
+        [options]="statusOptions()"
+        [value]="isActiveFilter()"
+        (valueChange)="onIsActiveFilterChange($event)" />
+
+      <div class="flex items-center gap-2">
+        <bt-dropdown-menu
+          icon="sort"
+          [label]="sortLabel()"
+          [ariaLabel]="'Ordenar por ' + sortLabel()"
+          [items]="sortItems"
+          [value]="sortValue()"
+          (itemSelect)="onSortChange($event)" />
+
+        <bt-button
+          variant="secondary"
+          icon="refresh"
+          size="sm"
+          (click)="refreshWarehouses()"
+          ariaLabel="Refrescar listado">
+          Refrescar
+        </bt-button>
+      </div>
+    </div>
+
+    @if (isActiveFilter() !== 'all') {
+      <div class="flex flex-wrap items-center gap-2 border-t border-surface-200 pt-3">
+        <span class="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
+          Estado: {{ statusChipLabel() }}
+          <button
+            type="button"
+            (click)="clearFilters()"
+            class="rounded-full p-0.5 transition-colors hover:bg-primary/10"
+            aria-label="Quitar filtro de estado">
+            <span class="material-symbols-outlined text-sm">close</span>
+          </button>
+        </span>
+        <button
+          type="button"
+          (click)="clearFilters()"
+          class="text-xs font-medium text-on-surface-variant underline-offset-2 hover:text-on-surface hover:underline">
+          Limpiar filtros
+        </button>
+      </div>
+    }
+  </div>
 
     <!-- Empty State -->
     @if (state.isEmpty()) {
       <div class="flex items-center justify-center py-12 bg-surface-container rounded-lg">
         <div class="text-center">
           <span class="material-symbols-outlined text-5xl text-on-surface-variant/30 mb-4">warehouse</span>
-          <p class="text-on-surface-variant">No hay bodegas registradas</p>
-          <bt-button class="mt-4" variant="link" size="sm" (click)="openCreateModal()">Crear la primera bodega</bt-button>
+          <p class="text-on-surface-variant">{{ emptyMessage() }}</p>
+          @if (isActiveFilter() !== 'all') {
+            <bt-button class="mt-4" variant="link" size="sm" (click)="clearFilters()">Ver todas las bodegas</bt-button>
+          } @else {
+            <bt-button class="mt-4" variant="link" size="sm" (click)="openCreateModal()">Crear la primera bodega</bt-button>
+          }
         </div>
       </div>
     } @else {
@@ -41,6 +79,9 @@
         [pageSize]="state.pageSize()"
         [totalItems]="state.totalElements()"
         [loading]="state.isLoading()"
+        [sortField]="headerSortField()"
+        [sortDirection]="sortDirection()"
+        (sortChange)="onHeaderSort($event)"
         (pageChange)="onPageChange($event)">
         <ng-template btCell="actions" let-row="row">
           <div class="flex items-center justify-center gap-2">

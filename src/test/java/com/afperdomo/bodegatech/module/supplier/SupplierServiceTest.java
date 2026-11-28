@@ -2,6 +2,7 @@ package com.afperdomo.bodegatech.module.supplier;
 
 import com.afperdomo.bodegatech.common.exception.NitAlreadyExistsException;
 import com.afperdomo.bodegatech.common.exception.ResourceNotFoundException;
+import com.afperdomo.bodegatech.common.response.StatusStatsDto;
 import com.afperdomo.bodegatech.module.supplier.dto.request.CreateSupplierRequest;
 import com.afperdomo.bodegatech.module.supplier.dto.request.UpdateSupplierRequest;
 import com.afperdomo.bodegatech.module.supplier.dto.response.SupplierDto;
@@ -208,5 +209,18 @@ class SupplierServiceTest {
 
         assertThatThrownBy(() -> supplierService.deleteSupplier(supplierId))
                 .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void getStatsReturnsCountsByStatus() {
+        when(supplierRepository.count()).thenReturn(10L);
+        when(supplierRepository.countByIsActive(true)).thenReturn(7L);
+        when(supplierRepository.countByIsActive(false)).thenReturn(3L);
+
+        StatusStatsDto stats = supplierService.getStats();
+
+        assertThat(stats.getTotal()).isEqualTo(10L);
+        assertThat(stats.getActive()).isEqualTo(7L);
+        assertThat(stats.getInactive()).isEqualTo(3L);
     }
 }

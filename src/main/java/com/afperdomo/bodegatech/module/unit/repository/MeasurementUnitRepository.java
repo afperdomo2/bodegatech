@@ -57,4 +57,10 @@ public interface MeasurementUnitRepository extends JpaRepository<MeasurementUnit
      */
     @Query("SELECT COUNT(u) FROM MeasurementUnit u WHERE u.baseUnit.id = :baseUnitId")
     long countByBaseUnitId(@Param("baseUnitId") UUID baseUnitId);
+
+    /**
+     * Cuenta unidades por estado.
+     */
+    @Query("SELECT COUNT(u) FROM MeasurementUnit u WHERE u.isActive = :isActive")
+    long countByIsActive(@Param("isActive") Boolean isActive);
 }

@@ -2,6 +2,7 @@ package com.afperdomo.bodegatech.module.supplier.service;
 
 import com.afperdomo.bodegatech.common.exception.NitAlreadyExistsException;
 import com.afperdomo.bodegatech.common.exception.ResourceNotFoundException;
+import com.afperdomo.bodegatech.common.response.StatusStatsDto;
 import com.afperdomo.bodegatech.module.supplier.dto.request.CreateSupplierRequest;
 import com.afperdomo.bodegatech.module.supplier.dto.request.UpdateSupplierRequest;
 import com.afperdomo.bodegatech.module.supplier.dto.response.SupplierDto;
@@ -37,6 +38,15 @@ public class SupplierService {
             page = supplierRepository.findAllInactive(pageable);
         }
         return page.map(supplierMapper::toDto);
+    }
+
+    @Transactional(readOnly = true)
+    public StatusStatsDto getStats() {
+        return StatusStatsDto.builder()
+                .total(supplierRepository.count())
+                .active(supplierRepository.countByIsActive(true))
+                .inactive(supplierRepository.countByIsActive(false))
+                .build();
     }
 
     @Transactional(readOnly = true)

@@ -2,6 +2,7 @@ package com.afperdomo.bodegatech.module.warehouse;
 
 import com.afperdomo.bodegatech.common.exception.ResourceNotFoundException;
 import com.afperdomo.bodegatech.common.exception.WarehouseCodeAlreadyExistsException;
+import com.afperdomo.bodegatech.common.response.StatusStatsDto;
 import com.afperdomo.bodegatech.module.warehouse.dto.request.CreateWarehouseRequest;
 import com.afperdomo.bodegatech.module.warehouse.dto.request.UpdateWarehouseRequest;
 import com.afperdomo.bodegatech.module.warehouse.dto.response.WarehouseDto;
@@ -206,5 +207,18 @@ class WarehouseServiceTest {
 
         assertThatThrownBy(() -> warehouseService.deleteWarehouse(warehouseId))
                 .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void getStatsReturnsCountsByStatus() {
+        when(warehouseRepository.count()).thenReturn(10L);
+        when(warehouseRepository.countByIsActive(true)).thenReturn(6L);
+        when(warehouseRepository.countByIsActive(false)).thenReturn(4L);
+
+        StatusStatsDto stats = warehouseService.getStats();
+
+        assertThat(stats.getTotal()).isEqualTo(10L);
+        assertThat(stats.getActive()).isEqualTo(6L);
+        assertThat(stats.getInactive()).isEqualTo(4L);
     }
 }

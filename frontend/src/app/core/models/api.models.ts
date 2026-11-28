@@ -27,6 +27,13 @@ export interface PagedResponse<T> {
   isLast: boolean;
 }
 
+/** Conteos por estado usados por los filtros de los listados. */
+export interface StatusStatsDto {
+  total: number;
+  active: number;
+  inactive: number;
+}
+
 /**
  * RFC 9457 ProblemDetail — respuesta de error estandarizada.
  * Usada por el backend para todos los errores HTTP.

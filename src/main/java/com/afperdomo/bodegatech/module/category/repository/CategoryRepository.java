@@ -35,4 +35,10 @@ public interface CategoryRepository extends JpaRepository<Category, UUID>, JpaSp
      */
     @Query("SELECT COUNT(p) FROM Product p WHERE p.category.id = :categoryId")
     long countByCategoryId(@Param("categoryId") UUID categoryId);
+
+    /**
+     * Cuenta categorías por estado.
+     */
+    @Query("SELECT COUNT(c) FROM Category c WHERE c.isActive = :isActive")
+    long countByIsActive(@Param("isActive") Boolean isActive);
 }

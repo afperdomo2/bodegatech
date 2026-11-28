@@ -26,4 +26,10 @@ public interface SupplierRepository extends JpaRepository<Supplier, UUID> {
 
     @Query("SELECT CASE WHEN COUNT(s) > 0 THEN true ELSE false END FROM Supplier s WHERE s.nit = :nit AND s.id != :id")
     boolean existsByNitAndIdNot(@Param("nit") String nit, @Param("id") UUID id);
+
+    /**
+     * Cuenta proveedores por estado.
+     */
+    @Query("SELECT COUNT(s) FROM Supplier s WHERE s.isActive = :isActive")
+    long countByIsActive(@Param("isActive") Boolean isActive);
 }
