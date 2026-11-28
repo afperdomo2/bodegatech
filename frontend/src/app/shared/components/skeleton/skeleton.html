@@ -1,0 +1,8 @@
+<span class="bt-skeleton__group" aria-hidden="true">
+  @for (bar of bars(); track bar) {
+    <span
+      [class]="classesFor()"
+      [style.width]="widthFor(bar)"
+      [style.height]="heightFor()"></span>
+  }
+</span>

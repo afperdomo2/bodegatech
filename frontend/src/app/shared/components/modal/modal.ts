@@ -1,11 +1,12 @@
 import { Component, inject, ChangeDetectionStrategy, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ModalService, type ModalSize } from '../../services/modal.service';
+import { Button } from '../button/button';
 
 @Component({
   selector: 'bt-modal',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, Button],
   templateUrl: './modal.html',
   styleUrl: './modal.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 
 import { PageHeader } from '../../../../../shared/components/page-header/page-header';
 import { RichSelectComponent } from '../../../../../shared/components/rich-select/rich-select.component';
+import { Button } from '../../../../../shared/components/button/button';
 import { MovementItemsFormComponent } from '../../components/movement-items-form.component';
 import { MovementRegisterStateService } from '../../state/movement-register-state.service';
 import type { MovementType } from '../../../../../core/constants/movement-type.constants';
@@ -20,6 +21,7 @@ import { ToastService } from '../../../../../shared/services/toast.service';
     FormsModule,
     PageHeader,
     RichSelectComponent,
+    Button,
     MovementItemsFormComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,

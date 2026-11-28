@@ -1,3 +1,4 @@
+import { finalize } from 'rxjs';
 import { Injectable, inject, signal, computed } from '@angular/core';
 import { WarehouseService } from '../../../../core/services/warehouse.service';
 import type { CreateWarehouseRequest, UpdateWarehouseRequest } from '../../../../core/models/requests/warehouse.requests';
@@ -13,6 +14,7 @@ export class WarehouseStateService {
   private _warehouses = signal<WarehouseDto[]>([]);
   private _isLoading = signal(false);
   private _isDeleting = signal(false);
+  private _isSaving = signal(false);
   private _currentPage = signal(0);
   private _pageSize = signal(10);
   private _totalElements = signal(0);
@@ -30,6 +32,7 @@ export class WarehouseStateService {
   readonly warehouses = this._warehouses.asReadonly();
   readonly isLoading = this._isLoading.asReadonly();
   readonly isDeleting = this._isDeleting.asReadonly();
+  readonly isSaving = this._isSaving.asReadonly();
   readonly currentPage = this._currentPage.asReadonly();
   readonly pageSize = this._pageSize.asReadonly();
   readonly totalElements = this._totalElements.asReadonly();
@@ -73,10 +76,12 @@ export class WarehouseStateService {
   }
 
   createWarehouse(request: CreateWarehouseRequest): void {
+    if (this._isSaving()) return;
+    this._isSaving.set(true);
     this._fieldErrors.set({});
     this._generalError.set(null);
 
-    this.warehouseService.create(request).subscribe({
+    this.warehouseService.create(request).pipe(finalize(() => this._isSaving.set(false))).subscribe({
       next: (response) => {
         this._warehouses.update(list => [response.data as WarehouseDto, ...list]);
         this._totalElements.update(t => t + 1);
@@ -95,10 +100,12 @@ export class WarehouseStateService {
   }
 
   updateWarehouse(id: string, request: UpdateWarehouseRequest): void {
+    if (this._isSaving()) return;
+    this._isSaving.set(true);
     this._fieldErrors.set({});
     this._generalError.set(null);
 
-    this.warehouseService.update(id, request).subscribe({
+    this.warehouseService.update(id, request).pipe(finalize(() => this._isSaving.set(false))).subscribe({
       next: (response) => {
         this._warehouses.update(list =>
           list.map(s => s.id === id ? (response.data as WarehouseDto) : s)

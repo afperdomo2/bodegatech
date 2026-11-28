@@ -1,3 +1,4 @@
+import { finalize } from 'rxjs';
 import { Injectable, inject, signal, computed } from '@angular/core';
 import { UnitService } from '../../../../core/services/unit.service';
 import type {
@@ -35,6 +36,7 @@ export class UnitStateService {
   private _isLoading = signal(false);
   private _isLoadingBaseUnits = signal(false);
   private _isDeleting = signal(false);
+  private _isSaving = signal(false);
   private _currentPage = signal(0);
   private _pageSize = signal(10);
   private _totalElements = signal(0);
@@ -57,6 +59,7 @@ export class UnitStateService {
   readonly isLoading = this._isLoading.asReadonly();
   readonly isLoadingBaseUnits = this._isLoadingBaseUnits.asReadonly();
   readonly isDeleting = this._isDeleting.asReadonly();
+  readonly isSaving = this._isSaving.asReadonly();
   readonly currentPage = this._currentPage.asReadonly();
   readonly pageSize = this._pageSize.asReadonly();
   readonly totalElements = this._totalElements.asReadonly();
@@ -127,10 +130,12 @@ export class UnitStateService {
   }
 
   createUnit(request: CreateMeasurementUnitRequest): void {
+    if (this._isSaving()) return;
+    this._isSaving.set(true);
     this._fieldErrors.set({});
     this._generalError.set(null);
 
-    this.unitService.create(request).subscribe({
+    this.unitService.create(request).pipe(finalize(() => this._isSaving.set(false))).subscribe({
       next: (response) => {
         this._units.update(units => [response.data as MeasurementUnitSummaryDto, ...units]);
         this._generalError.set(null);
@@ -149,10 +154,12 @@ export class UnitStateService {
   }
 
   updateUnit(id: string, request: UpdateMeasurementUnitRequest): void {
+    if (this._isSaving()) return;
+    this._isSaving.set(true);
     this._fieldErrors.set({});
     this._generalError.set(null);
 
-    this.unitService.update(id, request).subscribe({
+    this.unitService.update(id, request).pipe(finalize(() => this._isSaving.set(false))).subscribe({
       next: (response) => {
         this._units.update(units =>
           units.map(unit => unit.id === id ? (response.data as MeasurementUnitSummaryDto) : unit)

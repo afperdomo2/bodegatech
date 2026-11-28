@@ -6,6 +6,7 @@ import type { ProductSummaryDto } from '../../../../../core/models/responses/pro
 import { DataTable, type DataTableColumn } from '../../../../../shared/components/data-table/data-table';
 import { BtCellDirective } from '../../../../../shared/components/data-table/data-table-cell.directive';
 import { PageHeader } from '../../../../../shared/components/page-header/page-header';
+import { Button } from '../../../../../shared/components/button/button';
 import { ModalService } from '../../../../../shared/services/modal.service';
 import { ToastService } from '../../../../../shared/services/toast.service';
 import { ProductStateService } from '../../state/product-state.service';
@@ -21,6 +22,7 @@ import { ImageThumbnail } from '../../../../../shared/components/image-thumbnail
   imports: [
     CommonModule,
     PageHeader,
+    Button,
     DataTable,
     BtCellDirective,
     ImageThumbnail,
@@ -117,6 +119,7 @@ export class ProductsComponent implements OnInit, OnDestroy {
           template: this.editModalComponent.editModalTemplate,
           size: 'xl',
           onConfirm: () => this.confirmEditProduct(detail.id),
+          isLoading: () => this.state.isSaving() || this.state.isLoadingDetail(),
           onCancel: () => {},
         });
       }
@@ -147,6 +150,7 @@ export class ProductsComponent implements OnInit, OnDestroy {
       template: this.createModalComponent.createModalTemplate,
       size: 'xl',
       onConfirm: () => this.confirmCreateProduct(),
+      isLoading: () => this.state.isSaving(),
       onCancel: () => {},
     });
   }
@@ -192,6 +196,7 @@ export class ProductsComponent implements OnInit, OnDestroy {
       template: this.deleteModalComponent.deleteModalTemplate,
       size: 'md',
       onConfirm: () => this.confirmDeleteProduct(),
+      isLoading: () => this.state.isDeleting(),
       onCancel: () => {},
     });
   }

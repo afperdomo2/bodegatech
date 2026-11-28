@@ -1,0 +1,19 @@
+<button
+  [type]="type()"
+  [class]="classes()"
+  [style.minWidth]="minWidth() || null"
+  [disabled]="isBlocked()"
+  [attr.aria-busy]="loading() ? 'true' : null"
+  [attr.aria-label]="ariaLabel() || null">
+  @if (loading()) {
+    <span class="bt-button__spinner" aria-hidden="true"></span>
+  } @else if (icon()) {
+    <span class="material-symbols-outlined text-lg" aria-hidden="true">{{ icon() }}</span>
+  }
+
+  @if (loading() && loadingLabel()) {
+    <span>{{ loadingLabel() }}</span>
+  } @else {
+    <ng-content />
+  }
+</button>

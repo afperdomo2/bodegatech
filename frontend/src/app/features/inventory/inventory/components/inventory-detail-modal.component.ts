@@ -2,29 +2,33 @@ import { ChangeDetectionStrategy, Component, computed, input, type TemplateRef, 
 import { CommonModule } from '@angular/common';
 import type { InventoryDto } from '../../../../core/models/responses/inventory.responses';
 import { ImageThumbnail } from '../../../../shared/components/image-thumbnail/image-thumbnail';
+import { Skeleton } from '../../../../shared/components/skeleton/skeleton';
 
 @Component({
   selector: 'bt-inventory-detail-modal',
   standalone: true,
-  imports: [CommonModule, ImageThumbnail],
+  imports: [CommonModule, ImageThumbnail, Skeleton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: none' },
   template: `
     <ng-template #detailTemplate>
       @if (isLoading()) {
-        <div class="space-y-6 animate-pulse">
+        <div class="space-y-6" aria-busy="true">
           <div class="flex items-center gap-4">
-            <div class="w-16 h-16 bg-gray-50 rounded-lg"></div>
+            <bt-skeleton variant="block" width="4rem" height="4rem" />
             <div class="flex-1 space-y-2">
-              <div class="h-5 bg-gray-50 rounded w-3/4"></div>
-              <div class="h-4 bg-gray-50 rounded w-1/4"></div>
+              <bt-skeleton variant="text" width="75%" />
+              <bt-skeleton variant="text" width="25%" />
             </div>
           </div>
           <div class="grid grid-cols-2 gap-4">
-            <div class="h-20 bg-gray-50 rounded-lg"></div>
-            <div class="h-20 bg-gray-50 rounded-lg"></div>
-            <div class="h-20 bg-gray-50 rounded-lg col-span-2"></div>
+            <bt-skeleton variant="block" height="5rem" />
+            <bt-skeleton variant="block" height="5rem" />
+            <div class="col-span-2">
+              <bt-skeleton variant="block" height="5rem" />
+            </div>
           </div>
+          <span class="sr-only">Cargando detalle del inventario</span>
         </div>
       } @else if (detail()) {
         <div class="space-y-6">

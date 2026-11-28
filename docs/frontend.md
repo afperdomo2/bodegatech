@@ -21,6 +21,9 @@
 | **Tests unitarios** | `angular-developer` | Vitest/Jasmine, TestBed, signals, mocking, componentes con OnPush | tests, Vitest, Jasmine, TestBed, mocking |
 | **Build / CLI / optimización** | `angular-developer` | Angular CLI, generación de código, builds, testing, optimización | CLI, build, optimización, code generation |
 | **UI / layouts / diseño** | `frontend-design` | Componentes visuales, páginas, diseño distintivo | UI, layouts, diseño, estilos visuales |
+| **Calidad visual / jerarquía** | `refactoring-ui` | Jerarquía, spacing, tipografía, sombras, contraste; "se ve amateur" | jerarquía, spacing, tipografía, sombras, se ve amateur |
+| **Estados y feedback** | `microinteractions` | Trigger → rules → feedback → loops; skeleton, loading, botones async, toasts | microinteracción, loading, feedback, skeleton, estados |
+| **Motion / animaciones** | `motion-system` | Tokens de duración/easing, coreografía, `prefers-reduced-motion` | animación, duración, easing, reduced motion, transiciones |
 | **Tailwind CSS v4** | `tailwind-css-patterns` | Utilities, responsive, dark mode, patrones de layout y componentes | Tailwind, utilities, responsive, dark mode |
 | **Accesibilidad** | `accessibility` | WCAG 2.2, teclado, screen readers, contraste | accesibilidad, a11y, WCAG, teclado |
 
@@ -31,6 +34,8 @@
 ### Cuando en duda
 
 - **Nueva feature de UI:** carga `angular-developer` + `frontend-design`
+- **Nueva página o rediseño:** carga además `refactoring-ui` (jerarquía y spacing)
+- **Loading, feedback o microinteracciones:** carga `microinteractions` (+ `motion-system` si hay animación)
 - **Bug o refactoring:** carga `angular-developer` + la(s) que corresponda(n) al área específica
 - **Backend + Frontend:** carga `java-springboot`, `postgresql-optimization` para backend, luego llama los skills frontend según la UI
 - **Infra:** `docker-compose-patterns` para Compose y `terraform-engineer` para Terraform/AWS
@@ -74,6 +79,24 @@ Aplica a: `w-*`, `h-*`, `max-w-*`, `max-h-*`, `min-w-*`, `min-h-*`.
 | `'lg'` | `max-w-[32rem]` |
 | `'xl'` | `max-w-[36rem]` |
 | `'2xl'` | `max-w-[42rem]` |
+
+## Motion — tokens y reduced motion
+
+Definidos en `src/tailwind.css`. **No inventar duraciones ni easings por componente.**
+
+| Token | Valor | Uso |
+|-------|-------|-----|
+| `--duration-instant` | 50ms | Cambios de estado inmediatos (toggle, check) |
+| `--duration-fast` | 100ms | Tooltips, chips, feedback pequeño |
+| `--duration-normal` | 200ms | Default: hover, focus, color |
+| `--duration-moderate` | 300ms | Modales, paneles |
+| `--duration-slow` | 400ms | Transiciones de página |
+
+- Easings: `--ease-standard`, `--ease-decelerate`, `--ease-accelerate` → utilities `ease-standard`, etc.
+- Utilities de duración: `duration-instant`, `duration-fast`, `duration-normal`, `duration-moderate`, `duration-slow`.
+- Animaciones listas: `animate-fade-in`, `animate-modal-in`.
+- `prefers-reduced-motion` se resuelve **global**: las duraciones colapsan a 1ms y las entradas
+  decorativas solo hacen fade. Los spinners se conservan (informan estado esencial).
 
 ## Convenciones de código
 
@@ -224,6 +247,63 @@ No usar `<p>` simple — el texto se pierde visualmente sin estructura de campo.
 - **Productos** (`features/parametrization/products/components/product-form.component.ts`) — debe ajustarse al estándar
 
 ---
+
+## Feedback asíncrono — `bt-button` y `bt-skeleton`
+
+### `bt-button`
+
+Usar siempre `bt-button` para acciones; no repetir `bg-primary ... rounded-lg` a mano.
+
+```html
+<bt-button icon="add" (click)="openCreateModal()">Nueva Unidad</bt-button>
+<bt-button variant="secondary" icon="refresh" (click)="refresh()">Refrescar</bt-button>
+<bt-button type="submit" [loading]="isSaving()" loadingLabel="Guardando...">Guardar</bt-button>
+```
+
+- `variant`: `primary` (default) · `secondary` · `ghost` · `danger`
+- `size`: `sm` · `md` (default) · `lg`
+- `loading`: bloquea el botón, expone `aria-busy="true"` y muestra spinner
+- `loadingLabel`: reemplaza el contenido mientras carga ("Guardando...")
+- `icon`: nombre de Material Symbols; `minWidth`: evita saltos al aparecer el spinner
+
+### `bt-skeleton`
+
+```html
+<bt-skeleton variant="text" [lines]="3" />
+<bt-skeleton variant="block" height="5rem" />
+<bt-skeleton variant="circle" width="2.5rem" height="2.5rem" />
+```
+
+`variant`: `text` · `block` · `circle`. `animation`: `shimmer` (default) · `pulse` · `none`.
+Es decorativo (`aria-hidden`): el contenedor anuncia la carga con `aria-busy` y texto `sr-only`.
+
+### Regla de carga en listados
+
+`bt-data-table` ya renderiza filas skeleton con `[loading]="true"`.
+**No** envolver la tabla en `@if (state.isLoading())` con un spinner: rompe el skeleton
+y produce salto de layout. Renderizar siempre la tabla:
+
+```html
+@if (state.isEmpty()) {
+  <!-- empty state -->
+} @else {
+  <bt-data-table [data]="state.items()" [loading]="state.isLoading()" ... />
+}
+```
+
+### Bloqueo de acciones async
+
+Todo state service que crea/actualiza expone `isSaving` (guardado contra doble submit
+con `if (this._isSaving()) return`). Las páginas lo pasan al modal:
+
+```ts
+isLoading: () => this.state.isSaving() || this.state.isLoadingDetail(),  // editar
+isLoading: () => this.state.isSaving(),                                  // crear
+isLoading: () => this.state.isDeleting(),                                // eliminar
+```
+
+`ModalService` deshabilita Confirmar/Cancelar y muestra "Procesando..." mientras
+`isLoading()` sea true.
 
 ## Toast Notifications
 

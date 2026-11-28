@@ -1,3 +1,4 @@
+import { finalize } from 'rxjs';
 import { Injectable, inject, signal, computed } from '@angular/core';
 import { SupplierService } from '../../../../core/services/supplier.service';
 import type { CreateSupplierRequest, UpdateSupplierRequest } from '../../../../core/models/requests/supplier.requests';
@@ -13,6 +14,7 @@ export class SupplierStateService {
   private _suppliers = signal<SupplierDto[]>([]);
   private _isLoading = signal(false);
   private _isDeleting = signal(false);
+  private _isSaving = signal(false);
   private _currentPage = signal(0);
   private _pageSize = signal(10);
   private _totalElements = signal(0);
@@ -30,6 +32,7 @@ export class SupplierStateService {
   readonly suppliers = this._suppliers.asReadonly();
   readonly isLoading = this._isLoading.asReadonly();
   readonly isDeleting = this._isDeleting.asReadonly();
+  readonly isSaving = this._isSaving.asReadonly();
   readonly currentPage = this._currentPage.asReadonly();
   readonly pageSize = this._pageSize.asReadonly();
   readonly totalElements = this._totalElements.asReadonly();
@@ -73,10 +76,12 @@ export class SupplierStateService {
   }
 
   createSupplier(request: CreateSupplierRequest): void {
+    if (this._isSaving()) return;
+    this._isSaving.set(true);
     this._fieldErrors.set({});
     this._generalError.set(null);
 
-    this.supplierService.create(request).subscribe({
+    this.supplierService.create(request).pipe(finalize(() => this._isSaving.set(false))).subscribe({
       next: (response) => {
         this._suppliers.update(list => [response.data as SupplierDto, ...list]);
         this._totalElements.update(t => t + 1);
@@ -95,10 +100,12 @@ export class SupplierStateService {
   }
 
   updateSupplier(id: string, request: UpdateSupplierRequest): void {
+    if (this._isSaving()) return;
+    this._isSaving.set(true);
     this._fieldErrors.set({});
     this._generalError.set(null);
 
-    this.supplierService.update(id, request).subscribe({
+    this.supplierService.update(id, request).pipe(finalize(() => this._isSaving.set(false))).subscribe({
       next: (response) => {
         this._suppliers.update(list =>
           list.map(s => s.id === id ? (response.data as SupplierDto) : s)

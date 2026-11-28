@@ -75,12 +75,16 @@ pnpm ng generate service core/services/{service}
 |---|---|
 | Cualquier tarea Angular: componentes, signals, forms, HTTP, routing, DI, directivas, tests, CLI, SSR | `angular-developer` |
 | UI, layouts, diseño visual, componentes visuales | `frontend-design` |
+| Jerarquía visual, spacing, tipografía, sombras, "se ve amateur" | `refactoring-ui` |
+| Estados, feedback, skeleton, botones con loading, microinteracciones | `microinteractions` |
+| Duraciones, easings, animaciones, `prefers-reduced-motion` | `motion-system` |
 | Clases y utilities Tailwind v4, responsive, dark mode, layouts | `tailwind-css-patterns` |
 | Accesibilidad, WCAG, teclado, screen readers | `accessibility` |
 
 **Cuando en duda:**
 - Bug o feature Angular (signals, forms, HTTP, routing, DI, tests, CLI) → carga `angular-developer`
-- Nueva página o rediseño visual → `angular-developer` + `frontend-design`
+- Nueva página o rediseño visual → `angular-developer` + `frontend-design` + `refactoring-ui`
+- Loading, feedback async o skeleton → `angular-developer` + `microinteractions` (+ `motion-system` si hay animación)
 - Duda de utilidades/clases Tailwind v4 → `angular-developer` + `tailwind-css-patterns`
 - Auditoría de accesibilidad → `accessibility`
 

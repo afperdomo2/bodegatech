@@ -6,6 +6,7 @@ import { getUnitTypeLabel, type UnitType } from '../../../../../core/constants/u
 import { DataTable, type DataTableColumn } from '../../../../../shared/components/data-table/data-table';
 import { BtCellDirective } from '../../../../../shared/components/data-table/data-table-cell.directive';
 import { PageHeader } from '../../../../../shared/components/page-header/page-header';
+import { Button } from '../../../../../shared/components/button/button';
 import { ModalService } from '../../../../../shared/services/modal.service';
 import { ToastService } from '../../../../../shared/services/toast.service';
 import { UnitStateService } from '../../state/unit-state.service';
@@ -19,6 +20,7 @@ import { UnitDeleteModalComponent } from '../../components/unit-delete-modal.com
   imports: [
     CommonModule,
     PageHeader,
+    Button,
     DataTable,
     BtCellDirective,
     UnitCreateModalComponent,
@@ -156,6 +158,7 @@ export class UnitsComponent implements OnInit {
       template: this.createModalComponent.templateRef,
       size: 'lg',
       onConfirm: () => this.confirmCreateUnit(),
+      isLoading: () => this.state.isSaving(),
       onCancel: () => {},
     });
   }
@@ -183,8 +186,8 @@ export class UnitsComponent implements OnInit {
       template: this.editModalComponent.templateRef,
       size: unit.isBaseUnit ? 'xl' : 'lg',
       onConfirm: () => this.confirmEditUnit(),
+      isLoading: () => this.state.isSaving() || this.state.isLoadingDetail(),
       onCancel: () => {},
-      isLoading: () => this.state.isLoadingDetail(),
     });
   }
 
@@ -202,6 +205,7 @@ export class UnitsComponent implements OnInit {
       template: this.deleteModalComponent.templateRef,
       size: 'md',
       onConfirm: () => this.confirmDeleteUnit(),
+      isLoading: () => this.state.isDeleting(),
       onCancel: () => {},
     });
   }

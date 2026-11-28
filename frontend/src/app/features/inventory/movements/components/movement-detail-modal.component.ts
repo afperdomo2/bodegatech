@@ -9,23 +9,25 @@ import { CommonModule } from '@angular/common';
 import type { InventoryMovementDto } from '../../../../core/models/responses/movement.responses';
 import { MovementTypeBadge } from '../../../../shared/components/movement-type-badge/movement-type-badge';
 import { ImageThumbnail } from '../../../../shared/components/image-thumbnail/image-thumbnail';
+import { Skeleton } from '../../../../shared/components/skeleton/skeleton';
 
 @Component({
   selector: 'bt-movement-detail-modal',
   standalone: true,
-  imports: [CommonModule, MovementTypeBadge, ImageThumbnail],
+  imports: [CommonModule, MovementTypeBadge, ImageThumbnail, Skeleton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: none' },
   template: `
     <ng-template #detailTemplate>
       @if (isLoading()) {
-        <div class="space-y-5 animate-pulse">
-          <div class="h-20 bg-gray-50 rounded-lg"></div>
+        <div class="space-y-5" aria-busy="true">
+          <bt-skeleton variant="block" height="5rem" />
           <div class="grid grid-cols-2 gap-4">
-            <div class="h-32 bg-gray-50 rounded-lg"></div>
-            <div class="h-32 bg-gray-50 rounded-lg"></div>
+            <bt-skeleton variant="block" height="8rem" />
+            <bt-skeleton variant="block" height="8rem" />
           </div>
-          <div class="h-40 bg-gray-50 rounded-lg"></div>
+          <bt-skeleton variant="block" height="10rem" />
+          <span class="sr-only">Cargando detalle del movimiento</span>
         </div>
       } @else if (detail()) {
         <div class="space-y-5">

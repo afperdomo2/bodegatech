@@ -1,3 +1,4 @@
+import { finalize } from 'rxjs';
 import { Injectable, inject, signal, computed } from '@angular/core';
 import { CategoryService } from '../../../../core/services/category.service';
 import type {
@@ -30,6 +31,7 @@ export class CategoryStateService {
   private _categories = signal<CategorySummaryDto[]>([]);
   private _isLoading = signal(false);
   private _isDeleting = signal(false);
+  private _isSaving = signal(false);
   private _currentPage = signal(0);
   private _pageSize = signal(10);
   private _totalElements = signal(0);
@@ -49,6 +51,7 @@ export class CategoryStateService {
   readonly categories = this._categories.asReadonly();
   readonly isLoading = this._isLoading.asReadonly();
   readonly isDeleting = this._isDeleting.asReadonly();
+  readonly isSaving = this._isSaving.asReadonly();
   readonly currentPage = this._currentPage.asReadonly();
   readonly pageSize = this._pageSize.asReadonly();
   readonly totalElements = this._totalElements.asReadonly();
@@ -117,10 +120,12 @@ export class CategoryStateService {
    * Limpia errores previos y maneja errores de validación (400) y conflicto (409).
    */
   createCategory(request: CreateCategoryRequest): void {
+    if (this._isSaving()) return;
+    this._isSaving.set(true);
     this._fieldErrors.set({});
     this._generalError.set(null);
 
-    this.categoryService.create(request).subscribe({
+    this.categoryService.create(request).pipe(finalize(() => this._isSaving.set(false))).subscribe({
       next: (response) => {
         this._categories.update(cats => [(response.data as CategorySummaryDto), ...cats]);
         this._generalError.set(null);
@@ -142,10 +147,12 @@ export class CategoryStateService {
    * Actualizar una categoría existente.
    */
   updateCategory(id: string, request: UpdateCategoryRequest): void {
+    if (this._isSaving()) return;
+    this._isSaving.set(true);
     this._fieldErrors.set({});
     this._generalError.set(null);
 
-    this.categoryService.update(id, request).subscribe({
+    this.categoryService.update(id, request).pipe(finalize(() => this._isSaving.set(false))).subscribe({
       next: (response) => {
         this._categories.update(cats =>
           cats.map(cat => cat.id === id ? (response.data as CategorySummaryDto) : cat)

@@ -1,7 +1,8 @@
 import type { QueryList, TemplateRef } from '@angular/core';
-import { Component, ContentChildren, input, output } from '@angular/core';
+import { Component, ContentChildren, computed, input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { BtCellDirective } from './data-table-cell.directive';
+import { Skeleton } from '../skeleton/skeleton';
 
 export interface DataTableColumn {
   key: string;
@@ -17,7 +18,7 @@ export interface DataTableColumn {
 @Component({
   selector: 'bt-data-table',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, Skeleton],
   templateUrl: './data-table.html',
   styleUrl: './data-table.scss',
 })
@@ -30,6 +31,8 @@ export class DataTable {
   pageSize = input<number>(10);
   totalItems = input<number>(0);
   loading = input<boolean>(false);
+  /** Filas placeholder mostradas mientras `loading` es true. */
+  skeletonRows = input<number>(5);
 
   pageChange = output<number>();
   editClick = output<unknown>();
@@ -47,6 +50,25 @@ export class DataTable {
 
   get pageArray() {
     return Array.from({ length: this.totalPagesValue }, (_, i) => i + 1);
+  }
+
+  protected readonly skeletonRowsList = computed(() =>
+    Array.from({ length: Math.max(1, this.skeletonRows()) }, (_, index) => index),
+  );
+
+  /** Ancho del placeholder según el tipo de columna: la silueta imita la tabla real. */
+  skeletonWidth(column: DataTableColumn): string {
+    switch (column.type) {
+      case 'number':
+        return '50%';
+      case 'date':
+        return '70%';
+      case 'actions':
+      case 'checkbox-disabled':
+        return '40%';
+      default:
+        return '80%';
+    }
   }
 
   previousPage(): void {

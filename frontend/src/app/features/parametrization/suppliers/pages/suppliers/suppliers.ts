@@ -5,6 +5,7 @@ import type { SupplierDto } from '../../../../../core/models/responses/supplier.
 import { DataTable, type DataTableColumn } from '../../../../../shared/components/data-table/data-table';
 import { BtCellDirective } from '../../../../../shared/components/data-table/data-table-cell.directive';
 import { PageHeader } from '../../../../../shared/components/page-header/page-header';
+import { Button } from '../../../../../shared/components/button/button';
 import { ModalService } from '../../../../../shared/services/modal.service';
 import { ToastService } from '../../../../../shared/services/toast.service';
 import { SupplierStateService } from '../../state/supplier-state.service';
@@ -18,6 +19,7 @@ import { SupplierDeleteModalComponent } from '../../components/supplier-delete-m
   imports: [
     CommonModule,
     PageHeader,
+    Button,
     DataTable,
     BtCellDirective,
     SupplierCreateModalComponent,
@@ -100,6 +102,7 @@ export class SuppliersComponent implements OnInit {
           template: this.editModalComponent.templateRef,
           size: 'lg',
           onConfirm: () => this.confirmEditSupplier(detail.id),
+          isLoading: () => this.state.isSaving() || this.state.isLoadingDetail(),
           onCancel: () => {},
         });
       }
@@ -122,6 +125,7 @@ export class SuppliersComponent implements OnInit {
       template: this.createModalComponent.templateRef,
       size: 'lg',
       onConfirm: () => this.confirmCreateSupplier(),
+      isLoading: () => this.state.isSaving(),
       onCancel: () => {},
     });
   }
@@ -162,6 +166,7 @@ export class SuppliersComponent implements OnInit {
       template: this.deleteModalComponent.templateRef,
       size: 'md',
       onConfirm: () => this.confirmDeleteSupplier(),
+      isLoading: () => this.state.isDeleting(),
       onCancel: () => {},
     });
   }

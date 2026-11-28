@@ -117,13 +117,74 @@
   --shadow-md: 0 4px 12px 0 rgba(0, 0, 0, 0.1);
   --shadow-lg: 0 8px 24px 0 rgba(0, 0, 0, 0.12);
   --shadow-dialog: 0 20px 56px 0 rgba(0, 0, 0, 0.3);
+
+  /* MOTION - Easing tokens (--ease-* generates ease-* utilities) */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-decelerate: cubic-bezier(0, 0, 0.2, 1);
+  --ease-accelerate: cubic-bezier(0.3, 0, 1, 0.3);
+
+  /* MOTION - Animation tokens (--animate-* generates animate-* utilities) */
+  --animate-fade-in: fade-in var(--duration-normal) var(--ease-decelerate);
+  --animate-modal-in: modal-in var(--duration-moderate) var(--ease-decelerate);
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes modal-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+/* MOTION - Duration tokens.
+   Tailwind v4 has no --duration-* namespace, so durations live as plain CSS
+   variables and are exposed through custom utilities below. */
+:root {
+  --duration-instant: 50ms;
+  --duration-fast: 100ms;
+  --duration-normal: 200ms;
+  --duration-moderate: 300ms;
+  --duration-slow: 400ms;
+}
+
+@utility duration-instant {
+  transition-duration: var(--duration-instant);
+}
+
+@utility duration-fast {
+  transition-duration: var(--duration-fast);
+}
+
+@utility duration-normal {
+  transition-duration: var(--duration-normal);
+}
+
+@utility duration-moderate {
+  transition-duration: var(--duration-moderate);
+}
+
+@utility duration-slow {
+  transition-duration: var(--duration-slow);
 }
 
 
 /* Global styles */
 * {
-  transition-property: color, background-color, border-color;
-  transition-duration: 200ms;
+  transition-property: color, background-color, border-color, outline-color;
+  transition-duration: var(--duration-normal);
+  transition-timing-function: var(--ease-standard);
 }
 
 html {
@@ -217,4 +278,26 @@ a:focus-visible {
   background-color: rgba(248, 249, 255, 0.8);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
+}
+
+/* Reduced motion — handled at system level, not component by component.
+   Durations collapse to 1ms so every token-driven transition becomes instant,
+   while essential feedback (spinners, progress) keeps working. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-instant: 1ms;
+    --duration-fast: 1ms;
+    --duration-normal: 1ms;
+    --duration-moderate: 1ms;
+    --duration-slow: 1ms;
+  }
+
+  html {
+    scroll-behavior: auto;
+  }
+
+  /* Decorative entrances only animate opacity; no translation or scaling. */
+  .animate-modal-in {
+    animation: fade-in 1ms linear;
+  }
 }

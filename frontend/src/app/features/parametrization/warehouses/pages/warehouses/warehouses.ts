@@ -5,6 +5,7 @@ import type { WarehouseDto } from '../../../../../core/models/responses/warehous
 import { DataTable, type DataTableColumn } from '../../../../../shared/components/data-table/data-table';
 import { BtCellDirective } from '../../../../../shared/components/data-table/data-table-cell.directive';
 import { PageHeader } from '../../../../../shared/components/page-header/page-header';
+import { Button } from '../../../../../shared/components/button/button';
 import { ModalService } from '../../../../../shared/services/modal.service';
 import { ToastService } from '../../../../../shared/services/toast.service';
 import { WarehouseStateService } from '../../state/warehouse-state.service';
@@ -18,6 +19,7 @@ import { WarehouseDeleteModalComponent } from '../../components/warehouse-delete
   imports: [
     CommonModule,
     PageHeader,
+    Button,
     DataTable,
     BtCellDirective,
     WarehouseCreateModalComponent,
@@ -99,6 +101,7 @@ export class WarehousesComponent implements OnInit {
           template: this.editModalComponent.templateRef,
           size: 'lg',
           onConfirm: () => this.confirmEditWarehouse(detail.id),
+          isLoading: () => this.state.isSaving() || this.state.isLoadingDetail(),
           onCancel: () => {},
         });
       }
@@ -121,6 +124,7 @@ export class WarehousesComponent implements OnInit {
       template: this.createModalComponent.templateRef,
       size: 'lg',
       onConfirm: () => this.confirmCreateWarehouse(),
+      isLoading: () => this.state.isSaving(),
       onCancel: () => {},
     });
   }
@@ -161,6 +165,7 @@ export class WarehousesComponent implements OnInit {
       template: this.deleteModalComponent.templateRef,
       size: 'md',
       onConfirm: () => this.confirmDeleteWarehouse(),
+      isLoading: () => this.state.isDeleting(),
       onCancel: () => {},
     });
   }

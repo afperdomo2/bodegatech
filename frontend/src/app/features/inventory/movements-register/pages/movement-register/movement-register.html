@@ -133,33 +133,24 @@
         }
 
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-          <button
-            type="button"
-            (click)="resetForm()"
+          <bt-button
+            variant="secondary"
+            size="lg"
+            icon="restart_alt"
             [disabled]="isFormEmpty() || isLoading()"
-            [class.opacity-50]="isFormEmpty()"
-            [class.cursor-not-allowed]="isFormEmpty()"
-            class="px-6 py-2.5 border border-outline-variant rounded-lg text-on-surface font-medium hover:bg-surface-container transition-colors disabled:hover:bg-surface flex items-center justify-center gap-2"
-          >
-            <span class="material-symbols-outlined">restart_alt</span>
+            (click)="resetForm()">
             Limpiar
-          </button>
+          </bt-button>
 
-          <button
+          <bt-button
             type="submit"
-            [disabled]="isLoading()"
-            class="px-8 py-2.5 bg-primary text-on-primary font-medium rounded-lg hover:bg-on-primary-fixed-variant transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 min-w-[200px]"
-          >
-            @if (isLoading()) {
-              <span
-                class="inline-block w-5 h-5 border-2 border-on-primary border-t-transparent rounded-full animate-spin"
-              ></span>
-              <span>Registrando...</span>
-            } @else {
-              <span class="material-symbols-outlined">check_circle</span>
-              <span>Registrar Movimiento</span>
-            }
-          </button>
+            size="lg"
+            icon="check_circle"
+            [loading]="isLoading()"
+            loadingLabel="Registrando..."
+            minWidth="200px">
+            Registrar Movimiento
+          </bt-button>
         </div>
       </div>
     </form>

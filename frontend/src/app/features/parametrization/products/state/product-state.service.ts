@@ -15,7 +15,7 @@ import type {
   UpdateProductRequest,
 } from '../../../../core/models/requests/product.requests';
 import type { AppError } from '../../../../core/models/api.models';
-import { forkJoin } from 'rxjs';
+import { finalize, forkJoin } from 'rxjs';
 
 /**
  * Servicio de estado reactivo para productos.
@@ -40,6 +40,7 @@ export class ProductStateService {
   private _products = signal<ProductSummaryDto[]>([]);
   private _isLoading = signal(false);
   private _isDeleting = signal(false);
+  private _isSaving = signal(false);
   private _currentPage = signal(0);
   private _pageSize = signal(10);
   private _totalElements = signal(0);
@@ -64,6 +65,7 @@ export class ProductStateService {
   readonly products = this._products.asReadonly();
   readonly isLoading = this._isLoading.asReadonly();
   readonly isDeleting = this._isDeleting.asReadonly();
+  readonly isSaving = this._isSaving.asReadonly();
   readonly currentPage = this._currentPage.asReadonly();
   readonly pageSize = this._pageSize.asReadonly();
   readonly totalElements = this._totalElements.asReadonly();
@@ -154,10 +156,12 @@ export class ProductStateService {
    * Limpia errores previos y maneja errores de validación (400) y conflicto (409).
    */
   createProduct(request: CreateProductRequest): void {
+    if (this._isSaving()) return;
+    this._isSaving.set(true);
     this._fieldErrors.set({});
     this._generalError.set(null);
 
-    this.productService.create(request).subscribe({
+    this.productService.create(request).pipe(finalize(() => this._isSaving.set(false))).subscribe({
       next: (response) => {
         this._products.update(products => [(response.data as ProductSummaryDto), ...products]);
         this._generalError.set(null);
@@ -179,10 +183,12 @@ export class ProductStateService {
    * Actualizar un producto existente.
    */
   updateProduct(id: string, request: UpdateProductRequest): void {
+    if (this._isSaving()) return;
+    this._isSaving.set(true);
     this._fieldErrors.set({});
     this._generalError.set(null);
 
-    this.productService.update(id, request).subscribe({
+    this.productService.update(id, request).pipe(finalize(() => this._isSaving.set(false))).subscribe({
       next: (response) => {
         this._products.update(products =>
           products.map(prod => prod.id === id ? (response.data as ProductSummaryDto) : prod)

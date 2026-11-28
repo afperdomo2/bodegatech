@@ -5,6 +5,7 @@ import type { CategoryDto, CreateCategoryRequest, UpdateCategoryRequest } from '
 import { DataTable, type DataTableColumn } from '../../../../../shared/components/data-table/data-table';
 import { BtCellDirective } from '../../../../../shared/components/data-table/data-table-cell.directive';
 import { PageHeader } from '../../../../../shared/components/page-header/page-header';
+import { Button } from '../../../../../shared/components/button/button';
 import { ToggleSwitchComponent } from '../../../../../core/components/toggle-switch.component';
 import { ModalService } from '../../../../../shared/services/modal.service';
 import { ToastService } from '../../../../../shared/services/toast.service';
@@ -16,6 +17,7 @@ import { CategoryStateService } from '../../state/category-state.service';
   imports: [
     CommonModule,
     PageHeader,
+    Button,
     DataTable,
     BtCellDirective,
     ToggleSwitchComponent,
@@ -141,6 +143,7 @@ export class CategoriesComponent implements OnInit {
       template: this.createModalTemplate,
       size: 'md',
       onConfirm: () => this.confirmCreateCategory(),
+      isLoading: () => this.state.isSaving(),
       onCancel: () => {},
     });
   }
@@ -169,8 +172,8 @@ export class CategoriesComponent implements OnInit {
       template: this.editModalTemplate,
       size: 'md',
       onConfirm: () => this.confirmEditCategory(),
+      isLoading: () => this.state.isSaving() || this.state.isLoadingDetail(),
       onCancel: () => {},
-      isLoading: () => this.state.isLoadingDetail(),
     });
   }
 
@@ -198,6 +201,7 @@ export class CategoriesComponent implements OnInit {
       template: this.deleteModalTemplate,
       size: 'md',
       onConfirm: () => this.confirmDeleteCategory(),
+      isLoading: () => this.state.isDeleting(),
       onCancel: () => {},
     });
   }
