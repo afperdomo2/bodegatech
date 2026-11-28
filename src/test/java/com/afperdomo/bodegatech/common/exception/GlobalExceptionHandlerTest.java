@@ -1,0 +1,212 @@
+package com.afperdomo.bodegatech.common.exception;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.mock.http.MockHttpInputMessage;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.validation.BeanPropertyBindingResult;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.core.MethodParameter;
+
+import java.lang.reflect.Method;
+import java.util.Map;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/**
+ * Tests unitarios de {@link GlobalExceptionHandler}.
+ * Se invoca cada handler directamente con un request de Spring Test; sin contexto web.
+ */
+class GlobalExceptionHandlerTest {
+
+    private static final String BASE_TYPE = "https://bodegatech.com/errors/";
+
+    private GlobalExceptionHandler handler;
+    private MockHttpServletRequest request;
+
+    @BeforeEach
+    void setUp() {
+        handler = new GlobalExceptionHandler();
+        request = new MockHttpServletRequest();
+        request.setRequestURI("/api/products/123");
+    }
+
+    @Test
+    void resourceNotFoundMapsTo404ProblemDetail() {
+        UUID id = UUID.randomUUID();
+
+        ResponseEntity<ProblemDetail> response =
+                handler.handleResourceNotFound(new ResourceNotFoundException("Producto", id), request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON);
+
+        ProblemDetail problem = response.getBody();
+        assertThat(problem).isNotNull();
+        assertThat(problem.getStatus()).isEqualTo(404);
+        assertThat(problem.getType().toString()).isEqualTo(BASE_TYPE + "not-found");
+        assertThat(problem.getTitle()).isEqualTo("Recurso no encontrado");
+        assertThat(problem.getDetail()).contains(id.toString());
+        assertThat(problem.getInstance().toString()).isEqualTo("/api/products/123");
+        assertThat(problem.getProperties()).containsKey("timestamp");
+    }
+
+    @Test
+    void businessExceptionMapsTo409ProblemDetail() {
+        ResponseEntity<ProblemDetail> response =
+                handler.handleBusiness(new BusinessException("El proveedor no está activo"), request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getType().toString()).isEqualTo(BASE_TYPE + "conflict");
+        assertThat(response.getBody().getDetail()).isEqualTo("El proveedor no está activo");
+    }
+
+    @Test
+    void categoryInUseMapsTo409WithBusinessProperties() {
+        ResponseEntity<ProblemDetail> response =
+                handler.handleCategoryInUse(new CategoryInUseException("Electrónica", 4), request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getType().toString()).isEqualTo(BASE_TYPE + "category-in-use");
+        assertThat(response.getBody().getProperties())
+                .containsEntry("categoryName", "Electrónica")
+                .containsEntry("productCount", 4L);
+    }
+
+    @Test
+    void skuGenerationErrorMapsTo500() {
+        ResponseEntity<ProblemDetail> response =
+                handler.handleSkuGeneration(new SkuGenerationException("no se pudo generar"), request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getType().toString()).isEqualTo(BASE_TYPE + "sku-generation-error");
+    }
+
+    @Test
+    void singleValidationErrorUsesSingularDetail() throws Exception {
+        MethodArgumentNotValidException ex = validationException(
+                Map.of("name", "El nombre es obligatorio"));
+
+        ResponseEntity<ProblemDetail> response = handler.handleValidationErrors(ex, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getDetail())
+                .isEqualTo("Se encontró 1 error de validación en la solicitud");
+        assertThat(response.getBody().getProperties()).containsKey("errors");
+    }
+
+    @Test
+    void multipleValidationErrorsUsePluralDetailAndExposeFieldMessages() throws Exception {
+        MethodArgumentNotValidException ex = validationException(Map.of(
+                "name", "El nombre es obligatorio",
+                "nit", "El NIT es obligatorio"));
+
+        ResponseEntity<ProblemDetail> response = handler.handleValidationErrors(ex, request);
+
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getDetail())
+                .isEqualTo("Se encontraron 2 errores de validación en la solicitud");
+
+        @SuppressWarnings("unchecked")
+        Map<String, String> errors = (Map<String, String>) response.getBody().getProperties().get("errors");
+        assertThat(errors)
+                .containsEntry("name", "El nombre es obligatorio")
+                .containsEntry("nit", "El NIT es obligatorio");
+    }
+
+    @Test
+    void unreadableJsonFallsBackToGenericBodyMessage() {
+        HttpMessageNotReadableException ex =
+                new HttpMessageNotReadableException("JSON roto", new MockHttpInputMessage(new byte[0]));
+
+        ResponseEntity<ProblemDetail> response = handler.handleJsonParseError(ex, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getProperties()).containsKey("errors");
+
+        @SuppressWarnings("unchecked")
+        Map<String, String> errors = (Map<String, String>) response.getBody().getProperties().get("errors");
+        assertThat(errors).containsEntry("body", "El JSON enviado tiene un formato inválido");
+    }
+
+    @Test
+    void unexpectedExceptionMapsTo500WithoutLeakingMessage() throws Exception {
+        ResponseEntity<ProblemDetail> response =
+                handler.handleUnexpected(new IllegalStateException("detalle interno sensible"), request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getType().toString()).isEqualTo(BASE_TYPE + "internal-error");
+        assertThat(response.getBody().getDetail())
+                .isEqualTo("Ocurrió un error inesperado. Por favor intente más tarde")
+                .doesNotContain("sensible");
+    }
+
+    @Test
+    void springDocEndpointsRethrowOriginalException() {
+        MockHttpServletRequest springDocRequest = new MockHttpServletRequest();
+        springDocRequest.setRequestURI("/docs");
+
+        assertThatThrownBy(() -> handler.handleUnexpected(new IllegalStateException("swagger"), springDocRequest))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("swagger");
+    }
+
+    @Test
+    void timestampPropertyHasIsoFormat() {
+        ResponseEntity<ProblemDetail> response =
+                handler.handleResourceNotFound(new ResourceNotFoundException("x"), request);
+
+        assertThat(response.getBody()).isNotNull();
+        String timestamp = (String) response.getBody().getProperties().get("timestamp");
+        assertThat(timestamp).matches("\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}");
+    }
+
+    private MethodArgumentNotValidException validationException(Map<String, String> fieldErrors) throws Exception {
+        BeanPropertyBindingResult bindingResult = new BeanPropertyBindingResult(new ValidationTarget(), "request");
+        fieldErrors.forEach((field, message) -> bindingResult.rejectValue(field, "Invalid", message));
+
+        Method method = DummyController.class.getDeclaredMethod("handle", Object.class);
+        MethodParameter parameter = new MethodParameter(method, 0);
+        return new MethodArgumentNotValidException(parameter, bindingResult);
+    }
+
+    private static class ValidationTarget {
+        private String name;
+        private String nit;
+
+        public String getName() {
+            return name;
+        }
+
+        public void setName(String name) {
+            this.name = name;
+        }
+
+        public String getNit() {
+            return nit;
+        }
+
+        public void setNit(String nit) {
+            this.nit = nit;
+        }
+    }
+
+    private static class DummyController {
+        @SuppressWarnings("unused")
+        void handle(Object body) {
+        }
+    }
+}

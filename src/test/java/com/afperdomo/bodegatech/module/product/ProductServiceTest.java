@@ -38,6 +38,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -500,5 +501,126 @@ class ProductServiceTest {
         assertThrows(ResourceNotFoundException.class, () -> productService.deleteProduct(nonExistentId));
         verifyNoInteractions(productImageService);
         verify(productRepository, never()).delete(any());
+    }
+
+    // -------------------------------------------------------------------------
+    // Actualización — unidad, proveedor y estado
+    // -------------------------------------------------------------------------
+
+    @Test
+    void updateProductChangesUnitWhenRequested() {
+        UUID newUnitId = UUID.randomUUID();
+        MeasurementUnit newUnit = MeasurementUnit.builder()
+                .name("Caja")
+                .abbreviation("cj")
+                .type(UnitType.QUANTITY)
+                .isActive(true)
+                .isBaseUnit(true)
+                .build();
+        newUnit.setId(newUnitId);
+        updateRequest = UpdateProductRequest.builder().unitId(newUnitId).build();
+
+        when(productRepository.findById(productId)).thenReturn(Optional.of(product));
+        when(measurementUnitRepository.findByIdActive(newUnitId)).thenReturn(Optional.of(newUnit));
+        when(productRepository.save(any(Product.class))).thenReturn(product);
+        when(productMapper.toDto(product)).thenReturn(productDto);
+
+        productService.updateProduct(productId, updateRequest);
+
+        assertSame(newUnit, product.getUnit());
+        verify(measurementUnitRepository).findByIdActive(newUnitId);
+    }
+
+    @Test
+    void updateProductWithMissingNewUnitThrows() {
+        UUID newUnitId = UUID.randomUUID();
+        updateRequest = UpdateProductRequest.builder().unitId(newUnitId).build();
+
+        when(productRepository.findById(productId)).thenReturn(Optional.of(product));
+        when(measurementUnitRepository.findByIdActive(newUnitId)).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class, () -> productService.updateProduct(productId, updateRequest));
+        verify(productRepository, never()).save(any());
+    }
+
+    @Test
+    void updateProductChangesSupplierWhenRequested() {
+        UUID newSupplierId = UUID.randomUUID();
+        Supplier newSupplier = Supplier.builder()
+                .name("Proveedor Nuevo")
+                .nit("555555555")
+                .isActive(true)
+                .build();
+        newSupplier.setId(newSupplierId);
+        updateRequest = UpdateProductRequest.builder().supplierId(newSupplierId).build();
+
+        when(productRepository.findById(productId)).thenReturn(Optional.of(product));
+        when(supplierRepository.findByIdAndIsActiveTrue(newSupplierId)).thenReturn(Optional.of(newSupplier));
+        when(productRepository.save(any(Product.class))).thenReturn(product);
+        when(productMapper.toDto(product)).thenReturn(productDto);
+
+        productService.updateProduct(productId, updateRequest);
+
+        assertSame(newSupplier, product.getSupplier());
+    }
+
+    @Test
+    void updateProductWithInactiveSupplierThrowsBusinessException() {
+        UUID newSupplierId = UUID.randomUUID();
+        Supplier inactiveSupplier = Supplier.builder()
+                .name("Proveedor Inactivo")
+                .nit("666666666")
+                .isActive(false)
+                .build();
+        inactiveSupplier.setId(newSupplierId);
+        updateRequest = UpdateProductRequest.builder().supplierId(newSupplierId).build();
+
+        when(productRepository.findById(productId)).thenReturn(Optional.of(product));
+        when(supplierRepository.findByIdAndIsActiveTrue(newSupplierId)).thenReturn(Optional.empty());
+        when(supplierRepository.findById(newSupplierId)).thenReturn(Optional.of(inactiveSupplier));
+
+        assertThrows(BusinessException.class, () -> productService.updateProduct(productId, updateRequest));
+        verify(productRepository, never()).save(any());
+    }
+
+    @Test
+    void updateProductWithMissingSupplierThrows() {
+        UUID newSupplierId = UUID.randomUUID();
+        updateRequest = UpdateProductRequest.builder().supplierId(newSupplierId).build();
+
+        when(productRepository.findById(productId)).thenReturn(Optional.of(product));
+        when(supplierRepository.findByIdAndIsActiveTrue(newSupplierId)).thenReturn(Optional.empty());
+        when(supplierRepository.findById(newSupplierId)).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class, () -> productService.updateProduct(productId, updateRequest));
+        verify(productRepository, never()).save(any());
+    }
+
+    @Test
+    void updateProductAppliesIsActive() {
+        updateRequest = UpdateProductRequest.builder().isActive(false).build();
+
+        when(productRepository.findById(productId)).thenReturn(Optional.of(product));
+        when(productRepository.save(any(Product.class))).thenReturn(product);
+        when(productMapper.toDto(product)).thenReturn(productDto);
+
+        productService.updateProduct(productId, updateRequest);
+
+        assertFalse(product.getIsActive());
+    }
+
+    @Test
+    void updateProductWithSameCategoryDoesNotRegenerateSku() {
+        updateRequest = UpdateProductRequest.builder().categoryId(categoryId).build();
+
+        when(productRepository.findById(productId)).thenReturn(Optional.of(product));
+        when(productRepository.save(any(Product.class))).thenReturn(product);
+        when(productMapper.toDto(product)).thenReturn(productDto);
+
+        productService.updateProduct(productId, updateRequest);
+
+        verify(categoryRepository, never()).findByIdActive(any());
+        verify(skuGenerator, never()).generateUniqueSku(anyString(), anyString(), any());
+        assertEquals("LAP-ELE-4F2A", product.getSku());
     }
 }
