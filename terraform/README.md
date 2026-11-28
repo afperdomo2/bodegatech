@@ -93,8 +93,8 @@ cp terraform.tfvars.example terraform.tfvars
 | `backend_api_url` | Obligatoria | Obligatoria | URL base del backend Spring Boot |
 | `internal_api_key` | Obligatoria (sensitive) | Obligatoria (sensitive) | Header `X-Internal-Api-Key` |
 | `allowed_origins` | `["http://localhost:4200"]` | Obligatoria | Orígenes CORS del bucket |
-| `region` | `us-east-1` | `us-east-1` | Región AWS |
-| `org_name` / `project_name` | `felipecorp` / `bodegatech` | igual | Nombres base de los recursos |
+| `region` | `us-east-2` | `us-east-2` | Región AWS |
+| `org_name` / `project_name` | `afperdomocorp` / `bodegatech` | igual | Nombres base de los recursos |
 | `webp_quality` | `80` | `80` | Calidad WebP (1-100) |
 | `sns_topic_arn` | `""` | Recomendado | Alertas por SNS |
 | `log_retention_days` | `14` | `30` | Retención de logs CloudWatch |

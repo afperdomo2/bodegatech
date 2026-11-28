@@ -180,7 +180,7 @@ async function notifyBackend(imageId, data) {
    console.debug(`📡 Enviando notificación al Backend: ${JSON.stringify(payload)}`);
 
   const response = await fetch(
-    `${API_URL}/product-images/${imageId}/processed`,
+    `${API_URL}/api/product-images/${imageId}/processed`,
     {
       method: "PATCH",
       headers: {

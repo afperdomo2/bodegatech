@@ -5,12 +5,21 @@ SHELL := /bin/bash
 COMPOSE ?= docker compose -f compose.dev.yml
 GRADLE ?= ./gradlew
 PNPM ?= pnpm
+TF ?= terraform
+CLOUDFLARED ?= $(HOME)/bin/cloudflared
+API_PORT ?= 8080
 FRONTEND := frontend
+TF_BOOTSTRAP := terraform/bootstrap/state
+TF_DEV := terraform/environments/dev
+HOST_ARCH := $(shell uname -m)
+CF_ARCH := $(if $(filter aarch64 arm64,$(HOST_ARCH)),arm64,amd64)
 
 .DEFAULT_GOAL := help
 .PHONY: help setup env up down reset logs psql backend build-backend \
 	test-backend test-class health install frontend build-frontend \
-	test-frontend lint format build test clean
+	test-frontend lint format build test clean \
+	tf-fmt tf-validate tf-bootstrap tf-init tf-init-reconfigure tf-plan tf-apply tf-output tf-destroy \
+	tunnel-install tunnel
 
 help: ## Lista los comandos disponibles
 	@grep -hE '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) \
@@ -79,6 +88,57 @@ lint: ## ESLint del frontend (sin corregir)
 
 format: ## ESLint del frontend con --fix
 	cd $(FRONTEND) && $(PNPM) lint:fix
+
+# --- Terraform (AWS dev) ---
+
+tf-fmt: ## Formatea todos los .tf y .tfvars
+	$(TF) fmt -recursive terraform
+
+tf-validate: tf-init ## Valida la config de dev (requiere init)
+	cd $(TF_DEV) && $(TF) validate
+
+tf-bootstrap: ## Crea el bucket S3 del state (una sola vez)
+	@test -f $(TF_BOOTSTRAP)/terraform.tfvars || cp $(TF_BOOTSTRAP)/terraform.tfvars.example $(TF_BOOTSTRAP)/terraform.tfvars
+	cd $(TF_BOOTSTRAP) && $(TF) init && $(TF) plan -out=state.tfplan && $(TF) apply state.tfplan
+
+tf-init: ## Inicializa backend remoto y providers de dev
+	@test -f $(TF_DEV)/terraform.tfvars || cp $(TF_DEV)/terraform.tfvars.example $(TF_DEV)/terraform.tfvars
+	cd $(TF_DEV) && $(TF) init
+
+tf-init-reconfigure: ## Re-inicializa dev tras cambiar backend.tf (no migra state)
+	cd $(TF_DEV) && $(TF) init -reconfigure
+
+tf-plan: ## Genera dev.tfplan (no aplica nada)
+	cd $(TF_DEV) && $(TF) plan -out=dev.tfplan
+
+tf-apply: ## Aplica dev.tfplan (requiere make tf-plan)
+	@test -f $(TF_DEV)/dev.tfplan || { echo 'Falta dev.tfplan: corre make tf-plan'; exit 1; }
+	cd $(TF_DEV) && $(TF) apply dev.tfplan
+
+tf-output: ## Muestra bucket, colas y Lambda de dev
+	cd $(TF_DEV) && $(TF) output
+
+tf-destroy: ## Destruye dev (exige CONFIRM=dev)
+	@test "$(CONFIRM)" = "dev" || { echo 'Usa: make tf-destroy CONFIRM=dev'; exit 1; }
+	cd $(TF_DEV) && $(TF) destroy
+
+# --- Túnel (Lambda -> backend local) ---
+
+tunnel-install: ## Instala cloudflared en ~/bin si falta
+	@test -x $(CLOUDFLARED) || { \
+		mkdir -p $(dir $(CLOUDFLARED)); \
+		echo "Descargando cloudflared ($(CF_ARCH))..."; \
+		curl -fsSL -o $(CLOUDFLARED) https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-$(CF_ARCH); \
+		chmod +x $(CLOUDFLARED); \
+	}
+
+tunnel: tunnel-install ## Abre un túnel público al backend local (:8080)
+	@curl -fsS -m 2 http://localhost:$(API_PORT)/actuator/health >/dev/null \
+		|| echo "AVISO: el backend no responde en :$(API_PORT); arranca con make backend."
+	@echo "1) Copia la URL https://*.trycloudflare.com que imprime cloudflared."
+	@echo "2) Ponla en terraform/environments/dev/terraform.tfvars como backend_api_url (+ '/api')."
+	@echo "3) Corre: make tf-plan && make tf-apply"
+	$(CLOUDFLARED) tunnel --url http://localhost:$(API_PORT)
 
 # --- Todo ---
 

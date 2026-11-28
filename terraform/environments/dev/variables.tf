@@ -1,12 +1,12 @@
 variable "region" {
   type        = string
-  default     = "us-east-1"
+  default     = "us-east-2"
   description = "Región de AWS donde se crearán los recursos"
 }
 
 variable "org_name" {
   type        = string
-  default     = "felipecorp"
+  default     = "afperdomocorp"
   description = "Nombre de la organización a la que pertenecen los recursos"
 }
 

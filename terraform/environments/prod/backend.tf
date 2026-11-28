@@ -1,8 +1,8 @@
 terraform {
   backend "s3" {
-    bucket       = "felipecorp-bodegatech-tfstate"
+    bucket       = "afperdomocorp-bodegatech-tfstate"
     key          = "prod/terraform.tfstate"
-    region       = "us-east-1"
+    region       = "us-east-2"
     encrypt      = true
     use_lockfile = true
   }

@@ -1,9 +1,30 @@
-# Copiar a terraform.tfvars (ignorado por git) y completar los valores.
-backend_api_url  = "http://localhost:8080"
+# DEV · copia a terraform.tfvars (gitignored) y corre make tf-init / tf-plan / tf-apply.
+# terraform.tfvars no se versiona y puede contener secretos.
+
+# [obligatoria] URL del backend accesible desde AWS; localhost no sirve (usa túnel).
+# Termina en /api: el handler concatena /product-images/... y el controlador es /api/....
+backend_api_url = "https://mi-tunel.trycloudflare.com/api"
+
+# [obligatoria] Igual a API_KEY del .env del backend (header X-Internal-Api-Key).
 internal_api_key = "dev-internal-api-key"
 
-# Opcionales
-# region          = "us-east-1"
-# allowed_origins = ["http://localhost:4200"]
-# webp_quality    = 80
-# sns_topic_arn   = ""
+# Región fija del proyecto; us-east-1 está denegada por SCP. Coincide con backend.tf.
+region = "us-east-2"
+
+# Orígenes del navegador para CORS de S3 (subida directa); no es el túnel.
+# Exactos: esquema + host + puerto, sin path ni "/" final.
+allowed_origins = ["http://localhost:4200"]
+
+# Calidad WebP 1-100 (más = más peso y CPU en la Lambda).
+webp_quality = 80
+
+# Topic SNS para alarmas; vacío = sin notificación. Debe estar en us-east-2.
+sns_topic_arn = ""
+
+# Retención de logs en CloudWatch (días).
+log_retention_days = 14
+
+# org_name = "afperdomocorp"    # bucket: {org}-{project}-dev-uploads
+# project_name = "bodegatech"
+
+# force_destroy=true en dev: make tf-destroy borra también las imágenes.

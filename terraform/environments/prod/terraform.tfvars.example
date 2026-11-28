@@ -1,11 +1,28 @@
-# Copiar a terraform.tfvars (ignorado por git) y completar los valores.
-# NO usar este archivo directamente ni versionar terraform.tfvars.
-backend_api_url  = "https://api.bodegatech.example.com"
-internal_api_key = "REEMPLAZAR_POR_SECRETO_DE_PRODUCCION"
-allowed_origins  = ["https://app.bodegatech.example.com"]
+# PROD · copia a terraform.tfvars (gitignored); no reutilices valores de dev.
+# terraform init -> terraform plan -out=prod.tfplan -> revisar -> apply.
 
-# Opcionales
-# region             = "us-east-1"
-# webp_quality       = 80
-# sns_topic_arn      = "arn:aws:sns:us-east-1:123456789012:bodegatech-prod-alerts"
-# log_retention_days = 30
+# [obligatoria] URL pública HTTPS del backend; debe terminar en /api.
+backend_api_url = "https://api.bodegatech.example.com/api"
+
+# [obligatoria] Igual a API_KEY de prod; guárdala en un gestor de secretos.
+internal_api_key = "REEMPLAZAR_POR_SECRETO_DE_PRODUCCION"
+
+# [obligatoria] Orígenes del navegador para CORS de S3 (exactos, sin "/" final).
+allowed_origins = ["https://app.bodegatech.example.com"]
+
+# Región fija del proyecto; debe coincidir con backend.tf.
+region = "us-east-2"
+
+# Calidad WebP 1-100.
+webp_quality = 80
+
+# Topic SNS para alarmas; recomendado. Debe estar en us-east-2.
+sns_topic_arn = ""
+
+# Retención de logs en CloudWatch (días).
+log_retention_days = 30
+
+# org_name = "afperdomocorp"    # bucket: {org}-{project}-prod-uploads
+# project_name = "bodegatech"
+
+# force_destroy=false en prod: destroy falla si el bucket tiene objetos.

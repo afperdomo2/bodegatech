@@ -1,28 +1,132 @@
-# Arquitectura — BodegaTech
+# 🏗 Arquitectura — BodegaTech
 
-## Stack verificado
+Referencia técnica de la arquitectura: qué piezas existen, cómo se conectan, dónde vive cada
+configuración y qué reglas no se rompen. El [README](../README.md) resume; aquí está el detalle.
 
-| Capa | Tecnología |
-|------|-----------|
-| Backend | Java 25 + Spring Boot 4.0.5 + Gradle |
-| Base de datos | PostgreSQL 16 (Docker) |
-| ORM | Spring Data JPA + Hibernate |
-| Migraciones | Liquibase (`spring-boot-starter-liquibase`) |
-| Validación | Bean Validation (`spring-boot-starter-validation`) |
-| Mapeo | MapStruct 1.6.0 + Lombok |
-| API Docs | SpringDoc OpenAPI 3.0.3 |
-| Frontend | Angular 21.2 (standalone) |
-| Estilos | Tailwind CSS v4 |
-| Gestor de paquetes | pnpm 10.30.3 |
+---
 
-## Estructura de módulos — Backend
+## 📚 Contenido
+
+1. [🧰 Stack y versiones](#-stack-y-versiones)
+2. [🏗 Arquitectura general](#-arquitectura-general)
+3. [🧱 Backend](#-backend)
+4. [🎨 Frontend](#-frontend)
+5. [🌍 Perfiles de entorno](#-perfiles-de-entorno)
+6. [🚀 Secuencia de arranque](#-secuencia-de-arranque)
+7. [🐘 Base de datos y migraciones](#-base-de-datos-y-migraciones-liquibase)
+8. [☁ Integraciones AWS](#-integraciones-aws)
+9. [🩺 Observabilidad](#-observabilidad)
+10. [📡 Contratos de la API](#-contratos-de-la-api)
+11. [🧠 Decisiones de arquitectura](#-decisiones-de-arquitectura)
+12. [📋 Recetas: ¿dónde agrego…?](#-recetas-dónde-agrego)
+13. [🚧 Trampas conocidas](#-trampas-conocidas)
+14. [📚 Documentos relacionados](#-documentos-relacionados)
+
+---
+
+## 🧰 Stack y versiones
+
+| Capa | Tecnología | Versión |
+|------|-----------|---------|
+| Lenguaje backend | Java | 25 (toolchain de Gradle) |
+| Framework | Spring Boot | 4.0.5 |
+| Build | Gradle (wrapper incluido) | 9.x |
+| Persistencia | Spring Data JPA + Hibernate | BOM de Boot |
+| Base de datos | PostgreSQL (Docker) | 16 |
+| Migraciones | Liquibase (`spring-boot-starter-liquibase`) | BOM de Boot |
+| Validación | Bean Validation (`spring-boot-starter-validation`) | BOM de Boot |
+| Mapeo | MapStruct + Lombok | 1.6.0 |
+| API Docs | SpringDoc OpenAPI | **3.0.3** (3.x obligatorio con Boot 4) |
+| Tests backend | JUnit 5 + Mockito + Testcontainers | BOM de Boot |
+| Frontend | Angular (standalone, signals) | 21.2 |
+| Estilos | Tailwind CSS | v4 |
+| Runtime frontend | Node + pnpm | 22 (`.nvmrc`) / 10.30.3 |
+
+> **SpringDoc 2.x rompe Spring Boot 4.x** (`NoSuchMethodError`). No bajar de 3.0.3.
+
+---
+
+## 🏗 Arquitectura general
+
+Vista completa: la SPA consume la API REST (y Actuator) por HTTP; el backend persiste en
+PostgreSQL vía JPA/Liquibase y delega las imágenes en AWS, donde S3, SQS y Lambda procesan y
+notifican el resultado.
+
+```mermaid
+flowchart TB
+    UI["Angular 21 SPA<br/>localhost:4200"]
+
+    subgraph BACKEND["Backend · Spring Boot 4 · localhost:8080"]
+        API["API REST<br/>/api/**"]
+        ACT["Actuator<br/>/actuator/health"]
+        DOM["Servicios de dominio<br/>product · category · supplier<br/>warehouse · unit · inventory<br/>inventorymovement"]
+        JPA["JPA / Hibernate<br/>+ Liquibase"]
+    end
+
+    DB[("PostgreSQL 16<br/>localhost:5432")]
+
+    subgraph AWS["AWS · aprovisionado con Terraform"]
+        S3[("S3<br/>original + webp")]
+        SQS["SQS + DLQ"]
+        LAMBDA["Lambda<br/>procesamiento WebP"]
+        CW["CloudWatch"]
+    end
+
+    UI -->|"HTTP + JSON"| API
+    API --> DOM
+    DOM --> JPA
+    JPA --> DB
+    ACT -.-> DB
+    DOM -.->|"firma presigned URL"| S3
+    UI -->|"PUT directo (presigned)"| S3
+    S3 -->|"evento *-original.*"| SQS
+    SQS --> LAMBDA
+    LAMBDA -->|"GET original · PUT thumb+medium"| S3
+    LAMBDA -->|"callback interno"| API
+    LAMBDA --> CW
+    S3 -.->|"GET público"| UI
+```
+
+**Cómo leerlo**
+
+- **Dos planos de despliegue.** En local corren SPA, backend y PostgreSQL; AWS es opcional y
+  solo interviene si se van a probar imágenes. Sin credenciales AWS la aplicación arranca
+  igual: fallan únicamente las operaciones que tocan S3.
+- **PostgreSQL es la única fuente de verdad.** S3 guarda binarios; las *claves* de esos objetos
+  (`thumbnailKey`, `mediumKey`) viven en la tabla `product_images`.
+- **El navegador habla directo con S3** para subir (URL firmada) y para mostrar (lectura pública
+  de `products/*`). El backend nunca proxya imágenes.
+- **El callback de Lambda es el único canal Lambda → backend**: `PATCH
+  /api/product-images/{id}/processed`, protegido por `X-Internal-Api-Key`.
+- **El bucket de state de Terraform no aparece** porque no participa del runtime (ver
+  [🗃 Dos planos de infraestructura](#-dos-planos-de-infraestructura)).
+
+| Servicio | URL local |
+|----------|-----------|
+| SPA | <http://localhost:4200> |
+| API REST | <http://localhost:8080/api> |
+| Actuator | <http://localhost:8080/actuator/health> |
+| Swagger UI | <http://localhost:8080/swagger-ui.html> |
+| OpenAPI JSON | <http://localhost:8080/docs> |
+| PostgreSQL | `localhost:5432` |
+
+> **No hay `server.servlet.context-path`.** Cada controlador declara `/api/...`; Actuator y
+> SpringDoc quedan en la raíz. Un controlador nuevo sin prefijo `/api` rompe la convención.
+
+---
+
+## 🧱 Backend
+
+### 📦 Estructura de módulos
 
 ```
 src/main/java/com/afperdomo/bodegatech/
 ├── common/
-│   ├── audit/        ← BaseEntity (id UUID, createdAt, updatedAt)
-│   ├── exception/    ← GlobalExceptionHandler, BusinessException, ResourceNotFoundException
-│   └── response/     ← ApiResponse<T>, PagedResponse<T>
+│   ├── audit/        ← BaseEntity (id UUID, createdAt, updatedAt, version)
+│   ├── exception/    ← GlobalExceptionHandler + jerarquía de excepciones
+│   ├── response/     ← ApiResponse<T>, PagedResponse<T>
+│   └── util/         ← SkuGenerator, S3PresignedUrlGenerator
+├── config/           ← JPA, OpenAPI, CORS/interceptores, AWS
 └── module/
     └── {modulo}/
         ├── controller/
@@ -35,64 +139,169 @@ src/main/java/com/afperdomo/bodegatech/
         └── mapper/        ← MapStruct *Mapper
 ```
 
-Nuevos módulos siguen exactamente esta estructura. No colocar clases fuera de ella.
+Un módulo nuevo copia **exactamente** esta estructura; el paquete `module` no admite clases
+sueltas. Los controladores hablan solo con su `service` y nunca importan `entity` ni `repository`
+(ni del propio módulo). Entre módulos, un `service` sí puede inyectar el `repository`/`entity`
+de otro para validar referencias (por ejemplo `ProductService` valida categoría, proveedor y
+unidad); lo que no se hace es inyectar el `service` de otro módulo.
 
-## Capas de la aplicación
+| Módulo | Base | Endpoints |
+|--------|------|-----------|
+| `product` | `/api/products` | `GET`, `GET /{id}`, `POST`, `PATCH /{id}`, `DELETE /{id}` |
+| `product` (imágenes) | `/api/products/{productId}/images` | `GET`, `POST /presigned`, `POST /confirm`, `PATCH /{imageId}/set-main`, `DELETE /{imageId}` |
+| `product` (callbacks) | `/api/product-images` | `PATCH /{imageId}/processed` (interno) |
+| `category` | `/api/categories` | `GET`, `GET /{id}`, `POST`, `PATCH /{id}`, `DELETE /{id}` |
+| `supplier` | `/api/suppliers` | `GET`, `GET /{id}`, `POST`, `PATCH /{id}`, `DELETE /{id}` |
+| `warehouse` | `/api/warehouses` | `GET`, `GET /{id}`, `POST`, `PATCH /{id}`, `DELETE /{id}` |
+| `unit` | `/api/units` | `GET`, `GET /{id}`, `GET /{id}/related`, `POST`, `PATCH /{id}`, `DELETE /{id}` |
+| `inventory` | `/api/inventories` | `GET`, `GET /{id}` (consulta; los cambios entran por movimientos) |
+| `inventorymovement` | `/api/movements` | `GET`, `GET /{id}`, `POST`, `POST /{id}/details` |
+
+### 🔁 Flujo de una petición
 
 ```
-Controller  →  Service  →  Repository  →  PostgreSQL 16
-     ↕             ↕
-   DTOs ←── MapStruct Mapper
+HTTP ──▶ Controller ──▶ Service ──▶ Repository ──▶ PostgreSQL
+              │             │
+              │             └─ MapStruct: entidad → DTO
+              └─ @Valid + DTO de request (nunca la entidad)
+
+Excepción en cualquier capa ──▶ GlobalExceptionHandler ──▶ ProblemDetail
 ```
 
-| Capa | Responsabilidad |
-|------|-----------------|
-| `controller/` | HTTP, validación de entrada (`@Valid`), códigos de estado |
-| `service/` | Reglas de negocio y transacciones (`@Transactional`) |
-| `repository/` | Acceso a datos con Spring Data JPA |
-| `mapper/` | Conversión entidad ↔ DTO (MapStruct) |
+| Capa | Responsabilidad | Reglas |
+|------|-----------------|--------|
+| `controller/` | HTTP, `@Valid`, códigos de estado | No accede a repositorios ni entidades |
+| `service/` | Reglas de negocio y transacciones (`@Transactional`) | Interfaz + `Impl`; es la única capa que conoce varias entidades |
+| `repository/` | Acceso a datos con Spring Data JPA | Sin lógica de negocio |
+| `mapper/` | Conversión entidad ↔ DTO (MapStruct) | Generado en build; requiere `annotationProcessor` |
 
-Los errores se devuelven como `ProblemDetail` (RFC 9457) desde `GlobalExceptionHandler`.
+Los DTOs nunca exponen entidades. `ProductDetail` (`GET /api/products/{id}`) incluye `version`;
+`ProductDto` y `ProductSummaryDto` no.
 
-## Estructura de carpetas — Frontend
+### 🧩 Capa transversal (`common/`)
+
+| Pieza | Contenido | Efecto |
+|-------|-----------|--------|
+| `audit/BaseEntity` | `id` UUID, `createdAt`, `updatedAt`, `version` | Auditoría automática (`@EnableJpaAuditing`) y **optimistic locking** con `@Version` |
+| `response/ApiResponse<T>` | `success`, `message`, `data`, `errors` | Envelope de **éxito** (`errors` es legado; no se usa) |
+| `response/PagedResponse<T>` | `items`, `currentPage`, `pageSize`, `totalElements`, `totalPages`, `isLast` | Paginación propia: no expone `content/page/size` de Spring |
+| `exception/` | `BusinessException`, `ResourceNotFoundException`, `CategoryInUseException`, `NitAlreadyExistsException`, `WarehouseCodeAlreadyExistsException`, `SkuGenerationException` | Se traducen a `ProblemDetail` con un `type` propio |
+| `util/SkuGenerator` | Generación de SKU de producto | Lanza `SkuGenerationException` (500) si no puede garantizar unicidad |
+| `util/S3PresignedUrlGenerator` | Firma de URLs de subida | Expiración configurable (`app.aws.s3.*`) |
+
+Mapeo excepción → respuesta (`GlobalExceptionHandler`):
+
+| Excepción | HTTP | `type` |
+|-----------|------|--------|
+| `ResourceNotFoundException` | 404 | `.../errors/not-found` |
+| `BusinessException` | 409 | `.../errors/conflict` |
+| `CategoryInUseException` | 409 | `.../errors/category-in-use` (+ `categoryName`, `productCount`) |
+| `MethodArgumentNotValidException` | 400 | `.../errors/validation-error` (+ `errors{ campo: mensaje }`) |
+| `HttpMessageNotReadableException` | 400 | `.../errors/validation-error` (JSON malformado o tipo inválido) |
+| `SkuGenerationException` | 500 | `.../errors/sku-generation-error` |
+| `Exception` | 500 | `.../errors/internal-error` |
+
+Las excepciones que heredan de `BusinessException` (`NitAlreadyExistsException`,
+`WarehouseCodeAlreadyExistsException`) caen en el mismo handler: responden **409** con
+`type = conflict`, sin `type` propio.
+
+`handleUnexpected` **reexpone** las excepciones de SpringDoc/Swagger: si se capturan, Swagger UI
+deja de funcionar.
+
+### 🔧 Configuración (`config/`)
+
+| Clase | Qué configura |
+|-------|---------------|
+| `JpaConfig` | `@EnableJpaAuditing` + escaneo de repositorios |
+| `OpenApiConfig` | Metadatos de OpenAPI, servidores y los endpoints de Actuator bajo la etiqueta **Observabilidad** |
+| `WebConfig` | CORS (`app.cors.*`) y registro de `ApiKeyInterceptor` **solo** en `/api/product-images/*/processed` |
+| `ApiKeyInterceptor` | Exige `X-Internal-Api-Key` == `app.api-key`; si falta o no coincide responde **403** |
+| `AwsS3Config` / `AwsProperties` | Cliente S3 y propiedades `app.aws.*` (región, credenciales, bucket, public URL, expiración) |
+
+---
+
+## 🎨 Frontend
+
+### 📁 Estructura de carpetas
 
 ```
 frontend/src/app/
+├── app.config.ts      ← provideRouter + provideHttpClient(withInterceptors)
+├── app.routes.ts      ← rutas raíz con lazy loading por feature
 ├── core/
 │   ├── constants/     ← enums y labels (UNIT_TYPE_OPTIONS, etc.)
-│   ├── services/      ← servicios HTTP (ApiService, UnitService, etc.)
-│   └── models/        ← interfaces TypeScript (requests/, responses/, api.models.ts)
+│   ├── components/    ← piezas sin estado propio (p. ej. toggle-switch)
+│   ├── interceptors/  ← errorInterceptor (ProblemDetail → AppError)
+│   ├── models/        ← interfaces TS (requests/, responses/, api.models.ts)
+│   └── services/      ← un servicio HTTP por recurso + ApiService base
 ├── shared/
-│   ├── components/    ← componentes bt-* reutilizables (modal, data-table, toast, etc.)
+│   ├── components/    ← bt-* reutilizables (modal, data-table, toast, badge,
+│   │                     page-header, rich-select, search-input, stat-card,
+│   │                     toggle, image-thumbnail, movement-type-badge)
 │   └── services/      ← ModalService, ToastService
 ├── layout/
-│   └── main-layout/   ← <bt-modal> y <bt-toast> van AQUÍ (fuera de router-outlet)
-└── features/          ← módulos lazy loading
-    └── {feature}/
-        ├── components/ ← sub-componentes (form, modales, tablas)
-        ├── pages/      ← página principal (smart container, 3 archivos)
-        └── state/      ← *StateService (signals reactivos)
+│   ├── main-layout/   ← armazón; <bt-modal> y <bt-toast> van AQUÍ
+│   ├── sidebar/
+│   └── topbar/
+└── features/          ← lazy loading
+    ├── auth/          ← /login (pantalla de maqueta, sin guard ni JWT todavía)
+    ├── dashboard/
+    ├── inventory/     ← inventory/ + movements/ + movements-register/
+    ├── parametrization/ ← products, categories, units, suppliers, warehouses
+    ├── reports/
+    └── admin/
 ```
 
-## Flujo de datos en features CRUD
+### 🔄 Flujo de datos en features CRUD
 
 ```
 Page (smart)
   ├─ Inyecta StateService + ModalService + ToastService
   ├─ @ViewChild a cada modal component (para obtener templateRef)
-  ├─ openXModal() → state.loadById() + modalService.open({ template: modalComponent.templateRef })
+  ├─ openXModal() → state.loadById()
+  │   + modalService.open({ template: modalComponent.templateRef })
   ├─ confirmX() → form.markAllTouched() → state.createX() / updateX()
   └─ effect(operationSuccess) → modalService.close() + toastService.success()
 ```
 
-## Perfiles de entorno
+- **Estado con signals** en `features/{feature}/state/*-state.service.ts`: la página no guarda
+  listas ni flags, los lee del state service.
+- **El modal de edición siempre recarga** (`GET /{id}`) al abrir; nunca reutiliza la fila del
+  listado.
+- **Errores normalizados una sola vez**: `errorInterceptor` convierte `ProblemDetail` en
+  `AppError` (`status`, `message`, `fieldErrors`, `categoryName`, `productCount`).
 
-| Perfil | ddl-auto | Liquibase | Activación |
-|--------|----------|-----------|------------|
-| `dev` | `validate` | `enabled` | Por defecto |
-| `prod` | `validate` | `enabled` | Requiere env vars: `DB_URL`, `DB_USER`, `DB_PASSWORD`, `SERVER_PORT` |
+### 🧭 Rutas, layout y manejo de errores
 
-## Arranque
+- `app.routes.ts` monta cada feature con `loadChildren` y `MainLayoutComponent` como padre;
+  `/login` queda **fuera** del layout.
+- Comodín `**` y raíz redirigen a `/dashboard`.
+- `<bt-modal>` y `<bt-toast>` viven en `main-layout`, no en cada página: así sobreviven a la
+  navegación.
+- El único interceptor global es el de errores; no hay interceptor de autenticación porque aún
+  no hay login real.
+
+---
+
+## 🌍 Perfiles de entorno
+
+| Aspecto | `dev` (por defecto) | `prod` |
+|---------|---------------------|--------|
+| Activación | `spring.profiles.active: dev` | `SPRING_PROFILES_ACTIVE=prod` |
+| Datasource | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | `DB_URL`, `DB_USER`, `DB_PASSWORD` |
+| Esquema | Liquibase + `ddl-auto: validate` | Liquibase + `ddl-auto: validate` |
+| SQL en consola | `show-sql: true` + TRACE de bindings | No |
+| Logs | `DEBUG` para el proyecto | `WARN` raíz, `INFO` proyecto |
+| Health | `show-details: always` | `show-details: never` (heredado) |
+| Puerto | `8080` | `SERVER_PORT` (default `8080`) |
+| `.env` | `spring.config.import: optional:file:./.env[.properties]` | Variables del entorno |
+
+Las variables del sistema operativo ganan sobre el `.env`. En producción son obligatorias
+`DB_URL`, `DB_USER`, `DB_PASSWORD` y `API_KEY` (sin valor por defecto: la app no arranca si falta).
+
+---
+
+## 🚀 Secuencia de arranque
 
 1. `BodegatechApplication` levanta el contexto Spring Boot.
 2. Se activa el perfil `dev` por defecto (`application.yml`).
@@ -101,34 +310,266 @@ Page (smart)
 5. El component scan registra controllers, services, repositories y mappers.
 6. Tomcat escucha en `:8080`; Swagger UI en `/swagger-ui.html` y el JSON OpenAPI en `/docs`.
 
-## Migraciones de base de datos (Liquibase)
+Mientras corre el paso 3–4, `/actuator/health/readiness` responde **503**: esa es la señal
+correcta para un balanceador, no un fallo.
 
-Scripts SQL versionados en `src/main/resources/db/changelog/`.
+---
 
-### Convenciones
+## 🐘 Base de datos y migraciones (Liquibase)
 
-- **Estructura:** `db/changelog/db.changelog-master.yaml` incluye todos los SQL en orden.
-- **Naming SQL:** `V{YYYYMMDD}{NNN}__{descripcion}.sql` — ejemplo: `V20260510001__create_measurement_units.sql`
-- **Regla absoluta:** nunca modificar un SQL ya aplicado. Si hay un cambio, crear una nueva migración.
-- **Orden de ejecución:** Liquibase aplica los cambiosets en orden lexicográfico dentro del master YAML.
-- **Tests de integración:** Liquibase corre automáticamente antes de Hibernate gracias a la auto-config de Spring Boot 4.
+Scripts SQL versionados en `src/main/resources/db/changelog/`, incluidos en orden por
+`db.changelog-master.yaml`. Flyway **no** tiene auto-configuración en Spring Boot 4: por eso el
+proyecto usa Liquibase, que corre antes de Hibernate.
 
-### Agregar una nueva migración
+El modelo de datos (ER, tablas, constraints, índices y reglas) está en
+[`database.md`](database.md).
 
-1. Crear archivo SQL en `src/main/resources/db/changelog/` con naming `V{YYYYMMDD}{NNN}__{descripcion}.sql`
-2. Agregar el `include` correspondiente en `db.changelog-master.yaml` **en orden**
-3. Ejecutar `./gradlew bootRun` — Liquibase detecta y aplica automáticamente
-4. En producción, Liquibase detecta la nueva migración al hacer deploy y la aplica
+### 📏 Convenciones
 
-## Integraciones externas y seguridad
+- **Naming:** `V{YYYYMMDD}{NNN}__{descripcion}.sql` — ejemplo:
+  `V20260510001__create_measurement_units.sql`.
+- **Regla absoluta:** un SQL ya aplicado no se modifica; el cambio va en una migración nueva.
+- **Orden:** se aplica el orden de los `include` del master YAML; mantenerlo cronológico.
+- **Una migración = un cambio coherente.** No mezclar DDL de tablas distintas sin relación.
+- **Tests de integración:** Liquibase corre antes que Hibernate también en Testcontainers.
 
-- **AWS S3** (`AwsS3Config`, `AwsProperties`): subida de imágenes mediante presigned URLs.
-  Configuración en `app.aws.s3` (bucket, public-url, expiración). Las credenciales se leen
-  de `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY`, nunca del repositorio.
-- **SQS + Lambda** (`terraform/`): procesamiento asíncrono de imágenes. Lambda genera el
-  thumbnail y la versión medium, y notifica al backend con
-  `PATCH /api/product-images/{id}/processed`.
-- **API key interna** (`ApiKeyInterceptor`): protege únicamente los callbacks de Lambda con
-  el header `X-Internal-Api-Key`, validado contra `app.api-key`. Se registra en `WebConfig`
-  solo para `/api/product-images/*/processed`.
-- **CORS**: configurable por variables de entorno (`app.cors.*`, aplicado en `WebConfig`).
+### ➕ Agregar una migración
+
+1. Crear el `.sql` en `db/changelog/` con el naming acordado.
+2. Agregar su `include` al final de `db.changelog-master.yaml`.
+3. `./gradlew bootRun` → Liquibase la aplica; Hibernate valida el nuevo esquema.
+4. En producción se aplica sola en el siguiente deploy.
+5. Si la migración toca una entidad, actualizarla en el mismo commit o `validate` fallará.
+
+---
+
+## ☁ Integraciones AWS
+
+Toda la infraestructura vive en `terraform/` (ver [terraform/README.md](../terraform/README.md)).
+El backend solo conoce `app.aws.*`; no crea recursos.
+
+### 🖼 Flujo de imágenes
+
+El bucket es el punto de encuentro de tres actores (navegador, backend y Lambda): las imágenes
+entran por un `PUT` firmado, se transforman en la Lambda y se leen de vuelta por URL pública.
+
+```
+                          ┌──────────────────────────────┐
+       (1) PUT original   │              S3              │  (6) GET público
+ UI ─────────────────────▶│  *-original.jpg              │────────────────▶ UI
+ ▲                        │  *-thumb.webp  *-medium.webp │
+ │                        └──────┬──────────────────▲────┘
+ │                               │ (2) evento       │ (4) PUT webp
+ │                               │  *-original.*    │
+ │                               ▼                  │
+ │                         ┌─────────┐        ┌─────┴──────┐
+ │                         │ SQS+DLQ │───────▶│   Lambda   │
+ │                         └─────────┘        │ (3) GET    │
+ │                                            └─────┬──────┘
+ │                                                  │ (5) PATCH
+ │                                            ┌─────▼──────┐
+ └────────── HTTP /api (devuelve URLs) ───────│  Backend   │
+                                              └────────────┘
+```
+
+| Paso | Quién | Acción |
+|------|-------|--------|
+| 1 | SPA | Pide `POST /api/products/{id}/images/presigned` y hace `PUT` directo a S3 |
+| 2 | S3 | `ObjectCreated:*` con prefijo `products/` y sufijo `-original.png`/`.jpg`/`.jpeg` → SQS |
+| 3 | Lambda | `GetObject` del original |
+| 4 | Lambda | `PutObject` de `img-{id}-thumb.webp` (200 px) y `img-{id}-medium.webp` (800 px) |
+| 5 | Lambda | `PATCH /api/product-images/{id}/processed` con `X-Internal-Api-Key` |
+| 6 | SPA | Renderiza `thumbnailUrl`/`mediumUrl`, que apuntan al bucket público (`app.aws.s3.public-url`) |
+
+Detalles que el diagrama no muestra:
+
+- **El filtro del evento evita el bucle.** La notificación S3 → SQS solo cubre los sufijos
+  `-original.*`, así que los `.webp` que escribe la Lambda no se reprocesan.
+- **No todo fallo se pierde:** tras 3 recepciones, SQS mueve el mensaje a la DLQ
+  (`image_processing_queue` → `image_processing_dlq`). Un fallo en el `PATCH` también provoca
+  reintento, porque la Lambda relanza el error.
+- **La lectura es pública, la escritura no.** La bucket policy solo permite `s3:GetObject`
+  sobre `/products/*`; el `PUT` del navegador requiere una URL firmada.
+- **Ciclo de vida del registro:** nace en `PROCESSING` al confirmar la subida y pasa a `READY`
+  cuando llega el callback. Solo las imágenes `READY` se ofrecen como thumbnail/medium del
+  producto, así que una imagen recién subida puede tardar unos segundos en aparecer.
+- **La expiración de las URLs es de 15 minutos** (`AWS_S3_PRESIGNED_EXPIRATION`): una subida
+  que tarde más debe pedir una URL nueva.
+
+### 🔐 Seguridad, credenciales y CORS
+
+| Tema | Implementación |
+|------|----------------|
+| Autenticación de usuarios | **No existe todavía.** `/login` es una maqueta sin guard ni JWT |
+| Callbacks internos | `X-Internal-Api-Key` validado por `ApiKeyInterceptor` (403 si falta) |
+| Credenciales AWS | `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` por entorno; nunca en el repo |
+| IAM | `s3:PutObject`, `s3:GetObject`, `s3:DeleteObject` sobre `/products/*`; la Lambda además `GetObject`/`PutObject` sobre el mismo prefijo |
+| CORS | `app.cors.*` (`CORS_ALLOWED_ORIGINS`, métodos, headers, credenciales, `max-age`) |
+| Errores | `ProblemDetail` sin stacktrace ni detalles internos; 500 con mensaje genérico |
+
+La API key es un secreto compartido: sirve para callbacks máquina→máquina, **no** sustituye a
+un esquema de identidad de usuario.
+
+### 🗃 Dos planos de infraestructura
+
+El bucket de imágenes no debe confundirse con el bucket de state de Terraform: viven en planos
+distintos.
+
+```
+PLANO DE EJECUCIÓN (cada día)          PLANO DE BOOTSTRAP (una sola vez)
+UI ─▶ Backend ─▶ PostgreSQL
+UI ⇄ S3 ⇄ SQS/Lambda ⇄ Backend         terraform/bootstrap/state
+                                       └─▶ S3 state (versionado + SSE)
+                                           └─ state local del bootstrap
+
+terraform/environments/{dev,prod} ──usa como backend──▶ S3 state (dev/…, prod/…)
+```
+
+El bucket de state es infraestructura de la infraestructura: no participa en ninguna petición
+de la aplicación, se crea una vez y se consulta solo durante `terraform init/plan/apply`.
+
+---
+
+## 🩺 Observabilidad
+
+| Endpoint | Propósito | Respuesta |
+|----------|-----------|-----------|
+| `GET /actuator/health` | Salud agregada | `200 {"status":"UP"}` / `503 DOWN` |
+| `GET /actuator/health/liveness` | El proceso está vivo | `200 UP` / `503 DOWN` |
+| `GET /actuator/health/readiness` | Puede recibir tráfico (proceso + PostgreSQL) | `200 UP` / `503 DOWN` |
+
+- Solo se expone `health`; `env`, `beans`, `configprops` y el resto están deshabilitados.
+- El grupo `readiness` incluye `readinessState` y `db`: si PostgreSQL no responde, 503.
+- En `dev` los detalles son visibles; en `prod` se ocultan.
+- Los tres endpoints aparecen en Swagger UI bajo la etiqueta **Observabilidad**, declarados en
+  `OpenApiConfig` (no se activa `springdoc.show-actuator`).
+- Actuator **no** usa el envelope `ApiResponse`.
+
+---
+
+## 📡 Contratos de la API
+
+**Éxito** — envelope `ApiResponse<T>`:
+
+```json
+{ "success": true, "message": "Producto creado exitosamente", "data": { } }
+```
+
+`message` es opcional (se omite si es `null`). `errors` pertenece a métodos factory de error
+que **no se usan** desde los controladores: los errores van por `ProblemDetail`.
+
+**Listados paginados** — query params `page` (0), `size` (10), `sortBy` (`createdAt`),
+`direction` (`DESC`) más filtros propios del recurso (por ejemplo `isActive` en productos).
+En `data` viaja un `PagedResponse`:
+
+```json
+{
+  "items": [],
+  "currentPage": 0,
+  "pageSize": 10,
+  "totalElements": 0,
+  "totalPages": 0,
+  "isLast": true
+}
+```
+
+**Errores** — `application/problem+json` (RFC 9457), sin envelope:
+
+```json
+{
+  "type": "https://bodegatech.com/errors/validation-error",
+  "title": "Errores de validación",
+  "status": 400,
+  "detail": "Se encontraron 2 errores de validación en la solicitud",
+  "instance": "/api/products",
+  "timestamp": "2026-05-10T12:00:00.123",
+  "errors": { "name": "no debe estar vacío" }
+}
+```
+
+| Operación | Código |
+|-----------|--------|
+| Crear | `201` + envelope |
+| Leer / actualizar | `200` + envelope |
+| Eliminar, `set-main`, callback de Lambda | `204` sin cuerpo |
+| Validación | `400` + `ProblemDetail` |
+| Recurso inexistente | `404` + `ProblemDetail` |
+| Conflicto de negocio | `409` + `ProblemDetail` |
+| Error inesperado | `500` + `ProblemDetail` |
+
+> Un conflicto de **optimistic locking** (`@Version`) todavía no se traduce a 409: termina en
+> **500** `internal-error`.
+
+---
+
+## 🧠 Decisiones de arquitectura
+
+| Decisión | Motivo | Consecuencia |
+|----------|--------|--------------|
+| Errores con RFC 9457 y no con el envelope | Estándar, interoperable, extensible por propiedades | El cliente convive con dos formatos: envelope en 2xx, `ProblemDetail` en errores |
+| Liquibase en lugar de Flyway | Spring Boot 4 no auto-configura Flyway; Liquibase corre antes de Hibernate | El esquema se versiona y `ddl-auto: validate` detecta divergencias |
+| `ddl-auto: validate` en todos los perfiles | Evita que Hibernate altere producción | Cualquier cambio de entidad exige migración, o la app no arranca |
+| `@Version` en `BaseEntity` | Detecta ediciones concurrentes | Hoy el conflicto no se mapea a 409 (deuda conocida) |
+| Presigned URLs para subir | El navegador nunca recibe credenciales AWS | Requiere conectividad directa a S3 y CORS en el bucket |
+| Lectura pública de `products/*` | Las imágenes se sirven sin pasar por el backend | El bucket es de solo lectura pública en ese prefijo, nunca de escritura |
+| Callback con API key compartida | Simple para máquina→máquina | Sin identidad por cliente ni rotación automática |
+| `PagedResponse` propio | Payload más pequeño y estable que `Page` de Spring | Los clientes no reciben los campos `content/page/size/last` |
+| Sin `context-path` | Actuator y Swagger en la raíz, API explícita | Cada controlador debe declarar `/api/...` |
+| Testcontainers | Tests contra PostgreSQL real | Docker es requisito para `./gradlew test` |
+
+---
+
+## 📋 Recetas: ¿dónde agrego…?
+
+| Quiero… | Tocar |
+|---------|-------|
+| Un módulo CRUD nuevo | `module/{nuevo}/` con las 6 capas + `include` de migración + prefijo `/api/...` |
+| Un campo en una entidad | Migración nueva (nunca editar la aplicada) → entidad → DTO de request/response → mapper |
+| Un endpoint de solo lectura | Controller del módulo existente, `@GetMapping`, delegando en el service |
+| Un error de negocio nuevo | Excepción en `common/exception/` que extienda `BusinessException` (ya responde 409); si necesita `type` propio, añadir su `@ExceptionHandler` |
+| Una página nueva en la SPA | `features/{feature}/pages/{page}` + ruta lazy + `StateService` si hay datos |
+| Un componente reutilizable | `shared/components/bt-*` y consumirlo desde `features/` |
+| Variables de entorno nuevas | `application.yml` + `.env.example` + (si es secreto) `docs/deployment.md` |
+| Un recurso AWS | `terraform/modules/image-processing` si es del dominio de imágenes; si no, módulo nuevo |
+
+Comandos seguros (siempre desde `frontend/` para la SPA):
+
+```bash
+pnpm ng generate component features/{feature}/pages/{page} --standalone --skip-tests
+pnpm ng generate service core/services/{service}
+```
+
+---
+
+## 🚧 Trampas conocidas
+
+1. **SpringDoc 2.x con Boot 4** → `NoSuchMethodError`. Usar 3.0.3.
+2. **Flyway no se auto-configura en Boot 4** → el proyecto usa Liquibase.
+3. **Falta `-parameters` en el bytecode** → 500 en endpoints con `@RequestParam`/`@PathVariable`.
+   Gradle lo añade; el compilador del IDE no. En desarrollo: `./gradlew bootRun`.
+4. **`GlobalExceptionHandler` y SpringDoc** → no capturar excepciones de Swagger en
+   `handleUnexpected` o Swagger UI deja de responder.
+5. **`docs/api-conventions.md` está desactualizado** en errores (`success:false`, 422) y
+   paginación (`content/page/size/last`): el código manda.
+6. **`ApiResponse` no es para errores**: los errores son `ProblemDetail`.
+7. **Conflicto de `@Version`** → hoy 500, no 409.
+8. **Tailwind v4**: tamaños con valores arbitrarios (`max-w-[28rem]`), no `max-w-md`.
+9. **Lockfile**: cambiar `frontend/package.json` sin actualizar `pnpm-lock.yaml` rompe el CI.
+10. **Tests de integración**: sin Docker fallan con error de conexión, no de compilación.
+11. **`BusinessException` documenta 422** en su Javadoc, pero el handler responde **409**
+    (`conflict`). El código manda.
+
+---
+
+## 📚 Documentos relacionados
+
+| Documento | Contenido |
+|-----------|-----------|
+| [`README.md`](../README.md) | Resumen, arranque rápido y stack |
+| [`database.md`](database.md) | Modelo entidad-relación, tablas, índices y reglas de datos |
+| [`backend.md`](backend.md) | Spring Boot, JPA, servicios, controladores, índices |
+| [`frontend.md`](frontend.md) | Angular, signals, Tailwind, testing y skills |
+| [`api-conventions.md`](api-conventions.md) | Convenciones REST (desactualizado en errores y paginación) |
+| [`deployment.md`](deployment.md) | Build, Docker, variables de producción y CI |
+| [`../terraform/README.md`](../terraform/README.md) | Infraestructura AWS en detalle |
+| [`../AGENTS.md`](../AGENTS.md) | Reglas de trabajo para colaboradores y agentes |

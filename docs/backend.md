@@ -129,6 +129,7 @@ Si hay diferencia de nombres entre entidad y DTO (ej: `isBase` → `isBaseUnit`)
 ## Migraciones — Liquibase
 
 Ver `docs/architecture.md` → sección **Migraciones de base de datos (Liquibase)**.
+El catálogo de tablas, constraints e índices está en [`database.md`](database.md).
 
 - Scripts en `src/main/resources/db/changelog/`
 - Naming SQL: `V{YYYYMMDD}{NNN}__{descripcion}.sql`

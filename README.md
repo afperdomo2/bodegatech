@@ -12,19 +12,19 @@ BodegaTech es una plataforma para gestionar bodega y almacén: **API REST** con 
 
 ## 📋 Tabla de contenidos
 
-1. [Stack y versiones](#stack-y-versiones)
-2. [Requisitos previos](#requisitos-previos)
-3. [Arquitectura y estructura](#arquitectura-y-estructura)
-4. [Cómo iniciar](#cómo-iniciar)
-5. [Entornos de ejecución](#entornos-de-ejecución)
-6. [Documentación de la API](#documentación-de-la-api)
-7. [Observabilidad — Health checks](#observabilidad--health-checks)
-8. [Frontend — BodegaTech UI](#frontend--bodegatech-ui)
-9. [Almacenamiento de imágenes — AWS S3](#almacenamiento-de-imágenes--aws-s3)
-10. [Terraform — Infraestructura AWS](#terraform--infraestructura-aws)
-11. [Testing](#testing)
-12. [Documentación interna](#documentación-interna)
-13. [Autor](#autor)
+1. [Stack y versiones](#-stack-y-versiones)
+2. [Requisitos previos](#-requisitos-previos)
+3. [Arquitectura y estructura](#-arquitectura-y-estructura)
+4. [Cómo iniciar](#-cómo-iniciar)
+5. [Entornos de ejecución](#-entornos-de-ejecución)
+6. [Documentación de la API](#-documentación-de-la-api)
+7. [Observabilidad — Health checks](#-observabilidad--health-checks)
+8. [Frontend — BodegaTech UI](#-frontend--bodegatech-ui)
+9. [Almacenamiento de imágenes — AWS S3](#-almacenamiento-de-imágenes--aws-s3)
+10. [Terraform — Infraestructura AWS](#-terraform--infraestructura-aws)
+11. [Testing](#-testing)
+12. [Documentación interna](#-documentación-interna)
+13. [Autor](#-autor)
 
 ---
 
@@ -67,42 +67,26 @@ El wrapper `./gradlew` está incluido: no hace falta instalar Gradle por separad
 
 ---
 
-## 🏗️ Arquitectura y estructura
+## 🏗 Arquitectura y estructura
 
-**Diagrama Mermaid**
+**Diagrama general** — el detalle de componentes y el flujo de imágenes están en
+[`docs/architecture.md`](docs/architecture.md).
 
 ```mermaid
 flowchart LR
     UI["Angular 21 SPA<br/>localhost:4200"]
-
-    subgraph BACKEND["Backend · Spring Boot 4 · localhost:8080"]
-        API["API REST<br/>/api/**"]
-        ACT["Actuator<br/>/actuator/health"]
-        DOM["Servicios de dominio<br/>product · category · supplier<br/>warehouse · unit · inventory<br/>inventorymovement"]
-        JPA["JPA / Hibernate<br/>+ Liquibase"]
-    end
-
+    API["Backend · Spring Boot 4<br/>API REST + Actuator<br/>localhost:8080"]
     DB[("PostgreSQL 16<br/>localhost:5432")]
+    AWS["AWS<br/>S3 · SQS · Lambda<br/>(Terraform)"]
 
-    subgraph AWS["AWS · aprovisionado con Terraform"]
-        S3[("S3<br/>imágenes")]
-        SQS["SQS + DLQ"]
-        LAMBDA["Lambda<br/>procesamiento WebP"]
-        CW["CloudWatch"]
-    end
-
-    UI -->|"HTTP + JSON"| API
-    API --> DOM
-    DOM --> JPA
-    JPA --> DB
-    ACT -.-> DB
-    DOM -->|"presigned URL"| S3
-    UI -->|"PUT directo"| S3
-    S3 -->|"evento"| SQS
-    SQS --> LAMBDA
-    LAMBDA -->|"callback interno"| API
-    LAMBDA --> CW
+    UI <-->|"HTTP + JSON"| API
+    API <-->|"JPA · Liquibase"| DB
+    UI <-->|"imágenes (presigned URL)"| AWS
+    AWS -.->|"callback interno"| API
 ```
+
+> El bucket de state de Terraform (`terraform/bootstrap/state`) queda fuera del diagrama: no
+> participa del runtime. Se crea una sola vez; detalle en [`terraform/README.md`](terraform/README.md).
 
 El backend se organiza en tres zonas:
 
@@ -219,7 +203,7 @@ Completar `terraform.tfvars` (por ejemplo `internal_api_key`, `backend_api_url`)
 
 ---
 
-## ⚙️ Entornos de ejecución
+## ⚙ Entornos de ejecución
 
 La configuración se resuelve con **Spring Profiles**. `dev` es el perfil activo por defecto.
 
@@ -287,7 +271,7 @@ Solo se expone `health`; `env`, `configprops`, `beans` y el resto quedan deshabi
 
 ## 🎨 Frontend — BodegaTech UI
 
-SPA en Angular 21.2 con standalone components, signals, lazy loading y Tailwind CSS v4. Los requisitos (Node 22 y pnpm 10.30.3) y el arranque están en [Cómo iniciar](#cómo-iniciar).
+SPA en Angular 21.2 con standalone components, signals, lazy loading y Tailwind CSS v4. Los requisitos (Node 22 y pnpm 10.30.3) y el arranque están en [Cómo iniciar](#-cómo-iniciar).
 
 | Ruta | Vista |
 |---|---|
@@ -303,20 +287,23 @@ La URL del backend se configura en `frontend/src/environments/environment.ts` (`
 
 ---
 
-## ☁️ Almacenamiento de imágenes — AWS S3
+## ☁ Almacenamiento de imágenes — AWS S3
 
 Las imágenes de producto se guardan en **Amazon S3**. El backend genera **presigned URLs**, de modo que el navegador sube el archivo directamente a S3 sin recibir credenciales AWS.
 
 1. El cliente pide una URL firmada al backend.
 2. El backend la genera con expiración configurable.
 3. El cliente hace `PUT` del archivo directo a S3.
-4. Al completarse el `PUT`, S3 notifica a SQS y Lambda genera las versiones WebP. El cliente confirma la subida en el backend para registrar la imagen.
+4. Al completarse el `PUT`, S3 notifica a SQS y la Lambda **descarga el original, genera las
+   versiones WebP (thumb y medium) y las sube al mismo bucket**. Después notifica al backend
+   (`PATCH /api/product-images/{id}/processed`). El cliente confirma la subida en el backend
+   para registrar la imagen.
 
 La configuración vive en `application.yml` bajo `app.aws.*` y se alimenta de `.env` en desarrollo. Las variables son `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_S3_BUCKET_NAME`, `AWS_S3_PUBLIC_URL` y `AWS_S3_PRESIGNED_EXPIRATION` (15 minutos por defecto); los valores de ejemplo están en [`.env.example`](.env.example). El acceso IAM se limita a `s3:PutObject`, `s3:GetObject` y `s3:DeleteObject` sobre `/products/*`. Las credenciales **nunca** se versionan ni se hardcodean.
 
 ---
 
-## ☁️ Terraform — Infraestructura AWS
+## ☁ Terraform — Infraestructura AWS
 
 Infraestructura como código en `terraform/`, separada por entornos y con un módulo compartido:
 
@@ -331,7 +318,7 @@ La lógica vive en `terraform/modules/image-processing`; el bucket de state remo
 
 Cada entorno usa su propio `terraform.tfvars` (ignorado por Git), basado en `terraform.tfvars.example`. Las variables relevantes son `backend_api_url`, `internal_api_key`, `allowed_origins`, `webp_quality`, `sns_topic_arn` y `log_retention_days`.
 
-Los comandos de arranque están en [Cómo iniciar](#cómo-iniciar); el flujo completo, variables y consideraciones de importación están en [`terraform/README.md`](terraform/README.md).
+Los comandos de arranque están en [Cómo iniciar](#-cómo-iniciar); el flujo completo, variables y consideraciones de importación están en [`terraform/README.md`](terraform/README.md).
 
 > Requiere Terraform ≥ 1.11 y credenciales AWS (`AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY` o un perfil). No versionar `terraform.tfvars`, state ni `*.tfplan`. No ejecutar `apply` sin revisar el `plan`.
 
@@ -360,6 +347,7 @@ Suites actuales: `ProductServiceTest` y `ProductControllerTest` (unitarios con J
 | Documento | Contenido |
 |---|---|
 | [`docs/architecture.md`](docs/architecture.md) | Arquitectura, carpetas, perfiles y migraciones |
+| [`docs/database.md`](docs/database.md) | Modelo entidad-relación, tablas, índices y reglas de datos |
 | [`docs/backend.md`](docs/backend.md) | Spring Boot, JPA, servicios, controladores, índices |
 | [`docs/frontend.md`](docs/frontend.md) | Angular, signals, Tailwind, testing y skills |
 | [`docs/api-conventions.md`](docs/api-conventions.md) | Convenciones REST (en errores y paginación manda el código actual) |
