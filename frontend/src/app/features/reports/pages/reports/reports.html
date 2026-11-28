@@ -7,7 +7,9 @@
     </bt-page-header>
     <div class="flex flex-wrap gap-2 bg-surface-container-lowest rounded-lg p-1 border border-outline-variant">
       <button
+        type="button"
         (click)="dateRange.set('7')"
+        [attr.aria-pressed]="dateRange() === '7'"
         [class.bg-primary]="dateRange() === '7'"
         [class.text-on-primary]="dateRange() === '7'"
         class="px-3 md:px-4 py-2 rounded-lg font-medium transition-colors text-sm"
@@ -15,7 +17,9 @@
         7 Días
       </button>
       <button
+        type="button"
         (click)="dateRange.set('30')"
+        [attr.aria-pressed]="dateRange() === '30'"
         [class.bg-primary]="dateRange() === '30'"
         [class.text-on-primary]="dateRange() === '30'"
         class="px-3 md:px-4 py-2 rounded-lg font-medium transition-colors text-sm"
@@ -23,14 +27,16 @@
         30 Días
       </button>
       <button
+        type="button"
         (click)="dateRange.set('90')"
+        [attr.aria-pressed]="dateRange() === '90'"
         [class.bg-primary]="dateRange() === '90'"
         [class.text-on-primary]="dateRange() === '90'"
         class="px-3 md:px-4 py-2 rounded-lg font-medium transition-colors text-sm"
         [class.text-on-surface-variant]="dateRange() !== '90'">
         Trimestre
       </button>
-      <button
+      <button type="button"
         class="flex items-center justify-center gap-2 px-3 md:px-4 py-2 text-on-surface-variant hover:bg-surface-container rounded-lg transition-colors text-sm whitespace-nowrap">
         <span class="material-symbols-outlined text-lg">calendar_month</span>
         <span class="hidden sm:inline">Personalizado</span>
@@ -78,7 +84,7 @@
           </div>
         }
       </div>
-      <button
+      <button type="button"
         class="w-full mt-4 text-center text-sm text-primary font-medium hover:text-primary-700 transition-colors">
         Ver reporte completo →
       </button>

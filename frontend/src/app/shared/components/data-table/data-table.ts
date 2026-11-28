@@ -33,6 +33,8 @@ export class DataTable {
   loading = input<boolean>(false);
   /** Filas placeholder mostradas mientras `loading` es true. */
   skeletonRows = input<number>(5);
+  /** Muestra la acción "Imágenes" en la columna de acciones. */
+  showImagesAction = input<boolean>(true);
 
   pageChange = output<number>();
   editClick = output<unknown>();

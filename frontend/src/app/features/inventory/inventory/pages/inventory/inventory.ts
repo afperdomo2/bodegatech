@@ -6,6 +6,7 @@ import type { WarehouseDto } from '../../../../../core/models/responses/warehous
 import { DataTable, type DataTableColumn } from '../../../../../shared/components/data-table/data-table';
 import { BtCellDirective } from '../../../../../shared/components/data-table/data-table-cell.directive';
 import { PageHeader } from '../../../../../shared/components/page-header/page-header';
+import { Button } from '../../../../../shared/components/button/button';
 import { ModalService } from '../../../../../shared/services/modal.service';
 import { ToastService } from '../../../../../shared/services/toast.service';
 import { InventoryStateService } from '../../state/inventory-state.service';
@@ -19,6 +20,7 @@ import { ImageThumbnail } from '../../../../../shared/components/image-thumbnail
   imports: [
     CommonModule,
     PageHeader,
+    Button,
     DataTable,
     BtCellDirective,
     InventoryDetailModalComponent,

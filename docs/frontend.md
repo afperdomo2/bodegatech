@@ -260,7 +260,7 @@ Usar siempre `bt-button` para acciones; no repetir `bg-primary ... rounded-lg` a
 <bt-button type="submit" [loading]="isSaving()" loadingLabel="Guardando...">Guardar</bt-button>
 ```
 
-- `variant`: `primary` (default) · `secondary` · `ghost` · `danger`
+- `variant`: `primary` (default) · `secondary` · `ghost` · `danger` · `link`
 - `size`: `sm` · `md` (default) · `lg`
 - `loading`: bloquea el botón, expone `aria-busy="true"` y muestra spinner
 - `loadingLabel`: reemplaza el contenido mientras carga ("Guardando...")

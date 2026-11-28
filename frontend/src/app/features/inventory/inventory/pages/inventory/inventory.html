@@ -1,12 +1,7 @@
 <div class="flex flex-col gap-6 p-6 md:p-8">
   <bt-page-header [title]="'Inventario'" [subtitle]="'Gestión de inventario por bodega'">
     <div class="flex items-center gap-4">
-      <button
-        (click)="onRefresh()"
-        class="flex items-center gap-2 px-4 py-2 border border-outline-variant text-on-surface text-sm font-medium rounded-lg hover:bg-surface-container transition-colors">
-        <span class="material-symbols-outlined text-lg">refresh</span>
-        Refrescar
-      </button>
+      <bt-button variant="secondary" icon="refresh" (click)="onRefresh()">Refrescar</bt-button>
     </div>
   </bt-page-header>
 
@@ -23,7 +18,9 @@
     </select>
 
     <button
+      type="button"
       (click)="onLowStockToggle()"
+      [attr.aria-pressed]="lowStockFilter()"
       class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors border"
       [class.bg-warning/10]="lowStockFilter()"
       [class.text-warning]="lowStockFilter()"
@@ -91,7 +88,7 @@
       <ng-template btCell="actions" let-row="row">
         <div class="flex items-center justify-center">
           <div class="relative group">
-            <button
+            <button type="button"
               (click)="onRowDetailClick(row)"
               class="p-2 hover:bg-surface-200 rounded-lg transition-colors text-surface-600 hover:text-surface-900"
               aria-label="Ver detalle">

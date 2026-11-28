@@ -5,6 +5,7 @@ import type { InventoryMovementSummaryDto } from '../../../../../core/models/res
 import { DataTable, type DataTableColumn } from '../../../../../shared/components/data-table/data-table';
 import { BtCellDirective } from '../../../../../shared/components/data-table/data-table-cell.directive';
 import { PageHeader } from '../../../../../shared/components/page-header/page-header';
+import { Button } from '../../../../../shared/components/button/button';
 import { MovementTypeBadge } from '../../../../../shared/components/movement-type-badge/movement-type-badge';
 import { ModalService } from '../../../../../shared/services/modal.service';
 import { ToastService } from '../../../../../shared/services/toast.service';
@@ -17,6 +18,7 @@ import { MovementDetailModalComponent } from '../../components/movement-detail-m
   imports: [
     CommonModule,
     PageHeader,
+    Button,
     DataTable,
     BtCellDirective,
     MovementTypeBadge,

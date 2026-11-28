@@ -11,6 +11,7 @@ import {
 import { CommonModule } from '@angular/common';
 import type { TemplateRef } from '@angular/core';
 import { HttpErrorResponse, HttpEventType } from '@angular/common/http';
+import { finalize } from 'rxjs';
 import { ProductImageService } from '../../../../core/services/product-image.service';
 import { ToastService } from '../../../../shared/services/toast.service';
 import type { ProductImageDto } from '../../../../core/models/responses/product.responses';
@@ -187,7 +188,9 @@ interface ImageUploadItem {
                           <button
                             type="button"
                             (click)="setAsMain(item)"
-                            class="flex h-10 w-10 items-center justify-center rounded-full bg-yellow-400 hover:bg-yellow-500 transition-colors shadow-lg"
+                            [disabled]="settingMainImageUrl() === item.previewUrl"
+                            [attr.aria-busy]="settingMainImageUrl() === item.previewUrl ? 'true' : null"
+                            class="flex h-10 w-10 items-center justify-center rounded-full bg-yellow-400 hover:bg-yellow-500 transition-colors shadow-lg disabled:cursor-wait disabled:opacity-60"
                             title="Marcar como principal"
                           >
                             <svg class="h-5 w-5 text-yellow-900" fill="currentColor" viewBox="0 0 24 24">
@@ -287,6 +290,7 @@ export class ProductImagesModalComponent {
   mainImageUrl = signal<string | null>(null); // URL de la imagen principal del producto
   itemPendingDelete = signal<string | null>(null); // previewUrl del item siendo eliminado
   deletingImageUrl = signal<string | null>(null); // previewUrl del item siendo eliminado (HTTP en curso)
+  settingMainImageUrl = signal<string | null>(null); // previewUrl del item que se marca como principal (HTTP en curso)
   previewItem = signal<ImageUploadItem | null>(null); // item en vista previa
 
   // Computed
@@ -637,6 +641,7 @@ export class ProductImagesModalComponent {
 
     // Si la imagen ya fue confirmada en BD (tiene imageId), eliminarla también del backend
     if (item.imageId) {
+      if (this.deletingImageUrl()) return;
       this.deletingImageUrl.set(item.previewUrl);
       this.imageService.deleteImage(productId, item.imageId).subscribe({
         next: () => {
@@ -693,13 +698,18 @@ export class ProductImagesModalComponent {
       this.toast.error('La imagen aún no ha sido guardada');
       return;
     }
+    if (this.settingMainImageUrl()) return;
 
     const productId = this.productId();
-    this.imageService.setMainImage(productId, item.imageId).subscribe({
+    this.settingMainImageUrl.set(item.previewUrl);
+    this.imageService.setMainImage(productId, item.imageId).pipe(
+      finalize(() => this.settingMainImageUrl.set(null)),
+    ).subscribe({
       next: () => {
         this.uploadItems.update((items) =>
           items.map((i) => ({ ...i, isMain: i.previewUrl === item.previewUrl }))
         );
+        this.toast.success('Imagen principal actualizada');
         this.cdr.detectChanges();
       },
       error: (error) => {

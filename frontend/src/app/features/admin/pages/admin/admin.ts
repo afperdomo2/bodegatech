@@ -1,8 +1,10 @@
 import type { TemplateRef} from '@angular/core';
-import { Component, signal, ViewChild, inject } from '@angular/core';
+import { Component, computed, signal, ViewChild, inject } from '@angular/core';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import type { DataTableColumn } from '../../../../shared/components/data-table/data-table';
 import { DataTable } from '../../../../shared/components/data-table/data-table';
+import { BtCellDirective } from '../../../../shared/components/data-table/data-table-cell.directive';
+import { Button } from '../../../../shared/components/button/button';
 import { Toggle } from '../../../../shared/components/toggle/toggle';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -28,7 +30,7 @@ export interface UserFormModel {
 @Component({
   selector: 'bt-admin',
   standalone: true,
-  imports: [PageHeader, DataTable, Toggle, CommonModule, FormsModule],
+  imports: [PageHeader, DataTable, BtCellDirective, Toggle, Button, CommonModule, FormsModule],
   templateUrl: './admin.html',
   styleUrl: './admin.scss',
 })
@@ -82,6 +84,14 @@ export class AdminComponent {
     },
   ]);
 
+  // Client-side pagination (data is local until the users API exists)
+  readonly pageSize = 10;
+  currentPage = signal(1);
+  paginatedUsers = computed(() => {
+    const start = (this.currentPage() - 1) * this.pageSize;
+    return this.users().slice(start, start + this.pageSize);
+  });
+
   // Form state for user modals
   userFormModel = signal<UserFormModel>({ name: '', email: '', role: 'Editor' });
   selectedUserId = signal<string | null>(null);
@@ -89,7 +99,7 @@ export class AdminComponent {
 
   usersColumns: DataTableColumn[] = [
     { key: 'name', label: 'Usuario', width: 'auto', align: 'left', type: 'text' },
-    { key: 'role', label: 'Rol', width: '120px', align: 'left', type: 'status' },
+    { key: 'role', label: 'Rol', width: '120px', align: 'left', type: 'text' },
     { key: 'status', label: 'Estado', width: '100px', align: 'left', type: 'text' },
     { key: 'lastActive', label: 'Último activo', width: '150px', align: 'left', type: 'text' },
     { key: 'actions', label: 'Acciones', width: '80px', align: 'center', type: 'actions' },
@@ -103,8 +113,7 @@ export class AdminComponent {
 
   // Data table event handlers
   onPageChange(page: number) {
-    console.log('Page changed to:', page);
-    // Server-side pagination would be implemented here
+    this.currentPage.set(page);
   }
 
   onUserEditClick(user: unknown) {
@@ -177,6 +186,7 @@ export class AdminComponent {
         actions: 'more_vert',
       };
       this.users.update(users => [...users, newUser]);
+      this.currentPage.set(1);
       console.log('User created:', newUser);
     } else if (mode === 'edit' && this.selectedUserId()) {
       this.users.update(users =>
@@ -198,10 +208,16 @@ export class AdminComponent {
       this.users.update(users =>
         users.filter(u => u.id !== this.selectedUserId())
       );
+      this.clampCurrentPage();
       console.log('User deleted');
       this.modalService.close();
       this.resetUserForm();
     }
+  }
+
+  private clampCurrentPage(): void {
+    const lastPage = Math.max(1, Math.ceil(this.users().length / this.pageSize));
+    this.currentPage.set(Math.min(this.currentPage(), lastPage));
   }
 
   private resetUserForm() {

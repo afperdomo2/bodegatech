@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'link';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 export type ButtonType = 'button' | 'submit' | 'reset';
 
@@ -55,6 +55,7 @@ export class Button {
         'border border-outline-variant bg-surface-container text-on-surface hover:bg-surface-container-high hover:border-outline',
       ghost: 'text-on-surface-variant hover:bg-surface-container',
       danger: 'bg-error text-on-error hover:bg-error/90',
+      link: 'text-primary hover:bg-primary/10',
     };
 
     const base =

@@ -29,11 +29,7 @@
         <div class="text-center">
           <span class="material-symbols-outlined text-5xl text-on-surface-variant/30 mb-4">inventory_2</span>
           <p class="text-on-surface-variant">No hay productos registrados</p>
-          <button
-            (click)="openCreateModal()"
-            class="mt-4 px-4 py-2 text-sm text-primary font-medium hover:bg-primary/10 rounded-lg transition-colors">
-            Crear el primer producto
-          </button>
+          <bt-button class="mt-4" variant="link" size="sm" (click)="openCreateModal()">Crear el primer producto</bt-button>
         </div>
       </div>
     } @else {
@@ -55,7 +51,7 @@
         <ng-template btCell="actions" let-row="row">
           <div class="flex items-center justify-center gap-2">
             <div class="relative group/images">
-              <button
+              <button type="button"
                 (click)="onImagesClick(row)"
                 class="p-2 hover:bg-primary/10 rounded-lg transition-colors text-primary hover:text-primary/90"
                 aria-label="Imágenes">
@@ -66,7 +62,7 @@
               </span>
             </div>
             <div class="relative group/edit">
-              <button
+              <button type="button"
                 (click)="onEditClick(row)"
                 class="p-2 hover:bg-surface-200 rounded-lg transition-colors text-surface-600 hover:text-surface-900"
                 aria-label="Editar">
@@ -77,7 +73,7 @@
               </span>
             </div>
             <div class="relative group/delete">
-              <button
+              <button type="button"
                 (click)="onDeleteClick(row)"
                 class="p-2 hover:bg-error/10 rounded-lg transition-colors text-error hover:text-error/90"
                 aria-label="Eliminar">
