@@ -89,7 +89,7 @@ export class ProductStateService {
 
   readonly hasError = computed(() => this._generalError() !== null || Object.keys(this._fieldErrors()).length > 0);
   readonly isEmpty = computed(() => this._products().length === 0 && !this._isLoading());
-  readonly isLast = computed(() => this._currentPage() >= this._totalPages() - 1);
+  readonly isLast = computed(() => this._currentPage() >= this._totalPages());
 
   // ========== MÉTODOS PÚBLICOS ==========
 
@@ -101,7 +101,7 @@ export class ProductStateService {
    * @param pageSize tamaño de página (default 10)
    * @param isActive filtro opcional: true=activos, false=inactivos, null=todos (default null)
    */
-  loadProducts(page: number = 0, pageSize: number = 10, isActive: boolean | null = null): void {
+  loadProducts(page: number = 1, pageSize: number = 10, isActive: boolean | null = null): void {
     this._isLoading.set(true);
     this._generalError.set(null);
     this._isActiveFilter.set(isActive);

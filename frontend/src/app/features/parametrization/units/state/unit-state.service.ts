@@ -81,7 +81,7 @@ export class UnitStateService {
     () => this._generalError() !== null || Object.keys(this._fieldErrors()).length > 0
   );
   readonly isEmpty = computed(() => this._units().length === 0 && !this._isLoading());
-  readonly isLast = computed(() => this._currentPage() >= this._totalPages() - 1);
+  readonly isLast = computed(() => this._currentPage() >= this._totalPages());
 
   /**
    * Cargar unidades con paginación y filtro opcional de estado.
@@ -91,7 +91,7 @@ export class UnitStateService {
    * @param pageSize tamaño de página (default 10)
    * @param isActive filtro opcional: true=activos, false=inactivos, null=todos (default null)
    */
-  loadUnits(page: number = 0, pageSize: number = 10, isActive: boolean | null = null): void {
+  loadUnits(page: number = 1, pageSize: number = 10, isActive: boolean | null = null): void {
     this._isLoading.set(true);
     this._generalError.set(null);
     this._isActiveFilter.set(isActive);

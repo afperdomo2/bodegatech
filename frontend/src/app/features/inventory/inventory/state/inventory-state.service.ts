@@ -33,7 +33,7 @@ export class InventoryStateService {
 
   readonly isEmpty = computed(() => this._items().length === 0 && !this._isLoading());
   readonly hasError = computed(() => this._generalError() !== null);
-  readonly isLast = computed(() => this._currentPage() >= this._totalPages() - 1);
+  readonly isLast = computed(() => this._currentPage() >= this._totalPages());
 
   loadInventories(page = 1, pageSize = 10, warehouseId?: string, lowStock?: boolean): void {
     this._isLoading.set(true);

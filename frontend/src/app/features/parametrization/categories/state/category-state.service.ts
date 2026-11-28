@@ -81,7 +81,7 @@ export class CategoryStateService {
   /**
    * Indica si estamos en la última página
    */
-  readonly isLast = computed(() => this._currentPage() >= this._totalPages() - 1);
+  readonly isLast = computed(() => this._currentPage() >= this._totalPages());
 
   // ========== MÉTODOS PÚBLICOS ==========
 
@@ -93,7 +93,7 @@ export class CategoryStateService {
    * @param pageSize tamaño de página (default 10)
    * @param isActive filtro opcional: true=activos, false=inactivos, null=todos (default null)
    */
-  loadCategories(page: number = 0, pageSize: number = 10, isActive: boolean | null = null): void {
+  loadCategories(page: number = 1, pageSize: number = 10, isActive: boolean | null = null): void {
     this._isLoading.set(true);
     this._generalError.set(null);
     this._isActiveFilter.set(isActive);

@@ -1,8 +1,25 @@
 import { CommonModule } from '@angular/common';
-import type { OnInit, OnDestroy } from '@angular/core';
-import { ChangeDetectionStrategy, Component, effect, inject, signal, ViewChild } from '@angular/core';
+import type { OnDestroy } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+  ViewChild,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import type { ProductSummaryDto } from '../../../../../core/models/responses/product.responses';
+import {
+  parsePage,
+  parseStatus,
+  statusToIsActive,
+  updateTableQueryParams,
+} from '../../../../../core/utils/query-params.utils';
 import { DataTable, type DataTableColumn } from '../../../../../shared/components/data-table/data-table';
 import { BtCellDirective } from '../../../../../shared/components/data-table/data-table-cell.directive';
 import { PageHeader } from '../../../../../shared/components/page-header/page-header';
@@ -33,10 +50,13 @@ import { ProductImagesModalComponent } from '../../components/product-images-mod
   templateUrl: './products.html',
   styleUrl: './products.scss',
 })
-export class ProductsComponent implements OnInit, OnDestroy {
+export class ProductsComponent implements OnDestroy {
   protected state = inject(ProductStateService);
   protected modalService = inject(ModalService);
   protected toastService = inject(ToastService);
+
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
 
   private destroy$ = new Subject<void>();
 
@@ -48,7 +68,10 @@ export class ProductsComponent implements OnInit, OnDestroy {
 
   selectedProduct = signal<ProductSummaryDto | null>(null);
   pendingAction = signal<'create' | 'edit' | 'delete' | null>(null);
-  isActiveFilter = signal<'all' | 'active' | 'inactive'>('all');
+
+  private queryParams = toSignal(this.route.queryParamMap, { requireSync: true });
+  readonly isActiveFilter = computed(() => parseStatus(this.queryParams().get('status')));
+  readonly page = computed(() => parsePage(this.queryParams().get('page')));
 
   // Control para el effect de edit modal
   private _editPending = signal(false);
@@ -73,6 +96,13 @@ export class ProductsComponent implements OnInit, OnDestroy {
   ];
 
   constructor() {
+    // Effect: carga el listado desde la URL (página + estado)
+    effect(() => {
+      const page = this.page();
+      const status = this.isActiveFilter();
+      untracked(() => this.state.loadProducts(page, this.state.pageSize(), statusToIsActive(status)));
+    });
+
     // Effect: operación exitosa (create, edit, delete)
     effect(() => {
       if (this.state.operationSuccess() > 0) {
@@ -131,11 +161,6 @@ export class ProductsComponent implements OnInit, OnDestroy {
         });
       }
     });
-  }
-
-  ngOnInit(): void {
-    const filterValue = this.state.isActiveFilter();
-    this.state.loadProducts(1, this.state.pageSize(), filterValue);
   }
 
   ngOnDestroy(): void {
@@ -217,25 +242,17 @@ export class ProductsComponent implements OnInit, OnDestroy {
   // ========== FILTER & PAGINATION ==========
 
   onIsActiveFilterChange(value: string): void {
-    let isActive: boolean | null = null;
-    if (value === 'active') {
-      isActive = true;
-    } else if (value === 'inactive') {
-      isActive = false;
-    }
-    this.isActiveFilter.set(value as 'all' | 'active' | 'inactive');
-    this.state.loadProducts(1, this.state.pageSize(), isActive);
+    const status = parseStatus(value);
+    updateTableQueryParams(this.router, this.route, {
+      status: status === 'all' ? null : status,
+      page: null,
+    });
   }
 
-  onPageChange(newPage: number): void {
-    const filterValue = this.isActiveFilter();
-    let isActive: boolean | null = null;
-    if (filterValue === 'active') {
-      isActive = true;
-    } else if (filterValue === 'inactive') {
-      isActive = false;
-    }
-    this.state.loadProducts(newPage, this.state.pageSize(), isActive);
+  onPageChange(page: number): void {
+    updateTableQueryParams(this.router, this.route, {
+      page: page <= 1 ? null : page,
+    });
   }
 
   // ========== TABLE ACTIONS ==========
@@ -275,17 +292,14 @@ export class ProductsComponent implements OnInit, OnDestroy {
   }
 
   refreshProducts(): void {
-    const filterValue = this.isActiveFilter();
-    let isActive: boolean | null = null;
-    if (filterValue === 'active') {
-      isActive = true;
-    } else if (filterValue === 'inactive') {
-      isActive = false;
-    }
-    this.state.loadProducts(this.state.currentPage(), this.state.pageSize(), isActive);
+    this.state.loadProducts(
+      this.page(),
+      this.state.pageSize(),
+      statusToIsActive(this.isActiveFilter()),
+    );
   }
 
   getCurrentPageForDataTable(): number {
-    return this.state.currentPage();
+    return this.page();
   }
 }

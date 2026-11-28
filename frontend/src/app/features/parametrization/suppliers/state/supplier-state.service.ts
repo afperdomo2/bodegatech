@@ -51,7 +51,7 @@ export class SupplierStateService {
     () => this._generalError() !== null || Object.keys(this._fieldErrors()).length > 0
   );
   readonly isEmpty = computed(() => this._suppliers().length === 0 && !this._isLoading());
-  readonly isLast = computed(() => this._currentPage() >= this._totalPages() - 1);
+  readonly isLast = computed(() => this._currentPage() >= this._totalPages());
 
   loadSuppliers(page = 1, pageSize = 10, isActive: boolean | null = null): void {
     this._isLoading.set(true);
