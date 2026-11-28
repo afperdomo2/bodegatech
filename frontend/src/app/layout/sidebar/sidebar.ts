@@ -1,6 +1,7 @@
 import { Component, input, output } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { CommonModule } from '@angular/common';
+import { LogoMark } from '../../shared/components/logo-mark/logo-mark';
 
 interface MenuItem {
   label: string;
@@ -16,7 +17,7 @@ interface _MenuSection {
 @Component({
   selector: 'bt-sidebar',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, CommonModule],
+  imports: [RouterLink, RouterLinkActive, CommonModule, LogoMark],
   templateUrl: './sidebar.html',
   styleUrl: './sidebar.scss',
 })
