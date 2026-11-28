@@ -45,13 +45,11 @@ export class SuppliersComponent implements OnInit {
   private _editPending = signal(false);
 
   tableColumns: DataTableColumn[] = [
-    { key: 'nit', label: 'NIT', type: 'text', align: 'left' },
-    { key: 'name', label: 'Nombre', type: 'text', align: 'left' },
-    { key: 'contactName', label: 'Contacto', type: 'text', align: 'left' },
-    { key: 'email', label: 'Email', type: 'text', align: 'left' },
-    { key: 'phone', label: 'Teléfono', type: 'text', align: 'center' },
+    { key: 'name', label: 'Proveedor', type: 'stacked', subtitleKey: 'nit', align: 'left', width: '13rem' },
+    { key: 'contactName', label: 'Contacto', type: 'stacked', subtitleKey: 'phone', align: 'left', width: '11rem' },
+    { key: 'email', label: 'Email', type: 'truncate', align: 'left', width: '14rem' },
     { key: 'isActive', label: 'Estado', type: 'badge', align: 'center' },
-    { key: 'createdAt', label: 'Creado', type: 'date', align: 'center' },
+    { key: 'createdAt', label: 'Creado', type: 'date' },
     { key: 'actions', label: 'Acciones', align: 'center' },
   ];
 

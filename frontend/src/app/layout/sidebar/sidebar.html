@@ -33,7 +33,7 @@
       <a
         [routerLink]="item.path"
         routerLinkActive="bg-primary/10 text-primary border-r-4 border-primary font-semibold"
-        [routerLinkActiveOptions]="{ exact: false }"
+        [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
         class="flex items-center gap-3 px-4 py-3 rounded-lg rounded-r-none text-on-surface-variant hover:bg-surface-container transition-all group
         [&.router-link-active]:text-primary [&.router-link-active]:bg-primary/10"
         (click)="closeSidebarOnMobile()">
@@ -54,7 +54,7 @@
       <a
         [routerLink]="item.path"
         routerLinkActive="bg-primary/10 text-primary border-r-4 border-primary font-semibold"
-        [routerLinkActiveOptions]="{ exact: false }"
+        [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
         class="flex items-center gap-3 px-4 py-3 rounded-lg rounded-r-none text-on-surface-variant hover:bg-surface-container transition-all group
         [&.router-link-active]:text-primary [&.router-link-active]:bg-primary/10"
         (click)="closeSidebarOnMobile()">
@@ -75,7 +75,7 @@
       <a
         [routerLink]="item.path"
         routerLinkActive="bg-primary/10 text-primary border-r-4 border-primary font-semibold"
-        [routerLinkActiveOptions]="{ exact: false }"
+        [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
         class="flex items-center gap-3 px-4 py-3 rounded-lg rounded-r-none text-on-surface-variant hover:bg-surface-container transition-all group
         [&.router-link-active]:text-primary [&.router-link-active]:bg-primary/10"
         (click)="closeSidebarOnMobile()">
@@ -94,7 +94,7 @@
       <a
         [routerLink]="item.path"
         routerLinkActive="bg-primary/10 text-primary border-r-4 border-primary font-semibold"
-        [routerLinkActiveOptions]="{ exact: false }"
+        [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
         class="flex items-center gap-3 px-4 py-3 rounded-lg rounded-r-none text-on-surface-variant hover:bg-surface-container transition-all group
         [&.router-link-active]:text-primary [&.router-link-active]:bg-primary/10"
         (click)="closeSidebarOnMobile()">

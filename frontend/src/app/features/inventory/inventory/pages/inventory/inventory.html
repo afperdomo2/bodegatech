@@ -50,19 +50,19 @@
       [loading]="state.isLoading()"
       (pageChange)="onPageChange($event)">
       <ng-template btCell="productName" let-row="row">
-        <div class="flex items-center gap-3 py-1">
+        <div class="flex min-w-0 items-center gap-3 py-1">
           <bt-image-thumbnail [src]="row.mainImageUrl" alt="producto" />
-          <div>
-            <p class="text-sm font-medium text-on-surface leading-tight">{{ row.productName }}</p>
-            <p class="text-xs text-on-surface-variant mt-0.5">{{ row.productSku }}</p>
+          <div class="min-w-0 max-w-[18rem]">
+            <p class="truncate text-sm font-medium text-on-surface leading-tight" [attr.title]="row.productName">{{ row.productName }}</p>
+            <p class="truncate text-xs text-on-surface-variant mt-0.5">{{ row.productSku }}</p>
           </div>
         </div>
       </ng-template>
 
       <ng-template btCell="warehouseName" let-row="row">
-        <div class="py-1">
-          <p class="text-sm text-on-surface leading-tight">{{ row.warehouseName }}</p>
-          <p class="text-xs text-on-surface-variant mt-0.5">{{ row.warehouseCode }}</p>
+        <div class="min-w-0 max-w-[12rem] py-1">
+          <p class="truncate text-sm text-on-surface leading-tight" [attr.title]="row.warehouseName">{{ row.warehouseName }}</p>
+          <p class="truncate text-xs text-on-surface-variant mt-0.5">{{ row.warehouseCode }}</p>
         </div>
       </ng-template>
 

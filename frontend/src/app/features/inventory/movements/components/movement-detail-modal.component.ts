@@ -10,6 +10,10 @@ import type { InventoryMovementDto } from '../../../../core/models/responses/mov
 import { MovementTypeBadge } from '../../../../shared/components/movement-type-badge/movement-type-badge';
 import { ImageThumbnail } from '../../../../shared/components/image-thumbnail/image-thumbnail';
 import { Skeleton } from '../../../../shared/components/skeleton/skeleton';
+import {
+  formatFullDate as formatFullDateValue,
+  formatRelativeDateTime as formatRelativeDateTimeValue,
+} from '../../../../core/utils/date.utils';
 
 @Component({
   selector: 'bt-movement-detail-modal',
@@ -43,7 +47,7 @@ import { Skeleton } from '../../../../shared/components/skeleton/skeleton';
             </div>
             <div class="text-right">
               <p class="text-xs text-on-surface-variant uppercase tracking-wider">Fecha</p>
-              <p class="text-base font-medium text-on-surface">{{ formatDate(detail()!.createdAt) }}</p>
+              <p class="text-base font-medium text-on-surface" [attr.title]="formatFullDate(detail()!.createdAt)">{{ formatRelativeDateTime(detail()!.createdAt) }}</p>
             </div>
           </div>
 
@@ -129,11 +133,11 @@ import { Skeleton } from '../../../../shared/components/skeleton/skeleton';
                   @for (item of detail()!.details; track item.id) {
                     <tr class="hover:bg-gray-100 transition-colors">
                       <td class="px-4 py-3">
-                        <div class="flex items-center gap-3">
+                        <div class="flex min-w-0 items-center gap-3">
                           <bt-image-thumbnail [src]="item.mainImageUrl" alt="producto" [size]="32" />
-                          <div>
-                            <p class="text-sm font-medium text-on-surface leading-tight">{{ item.productName }}</p>
-                            <p class="text-xs text-on-surface-variant mt-0.5 font-mono">{{ item.productSku }}</p>
+                          <div class="min-w-0 max-w-[20rem]">
+                            <p class="truncate text-sm font-medium text-on-surface leading-tight" [attr.title]="item.productName">{{ item.productName }}</p>
+                            <p class="whitespace-nowrap text-xs text-on-surface-variant mt-0.5 font-mono">{{ item.productSku }}</p>
                           </div>
                         </div>
                       </td>
@@ -158,13 +162,12 @@ export class MovementDetailModalComponent {
   detail = input<InventoryMovementDto | null>(null);
   isLoading = input(false);
 
-  formatDate(dateStr: string): string {
-    if (!dateStr) return '—';
-    const date = new Date(dateStr);
-    return new Intl.DateTimeFormat('es-CO', {
-      day: '2-digit', month: 'short', year: 'numeric',
-      hour: '2-digit', minute: '2-digit',
-    }).format(date);
+  formatFullDate(dateStr: string): string {
+    return formatFullDateValue(dateStr);
+  }
+
+  formatRelativeDateTime(dateStr: string): string {
+    return formatRelativeDateTimeValue(dateStr);
   }
 
   formatQuantity(value: number | null): string {

@@ -13,7 +13,7 @@
             <th
               [style.width]="column.width || 'auto'"
               [class]="'px-6 py-3 text-xs uppercase tracking-wide font-semibold text-on-surface-variant ' +
-                       getAlignClass(column.align)">
+                       getColumnAlign(column)">
               {{ column.label }}
             </th>
           }
@@ -38,8 +38,8 @@
               class="border-b border-surface-100 hover:bg-surface-50 transition-colors">
               @for (column of columns(); track column.key) {
                 <td
-                  [class]="'px-6 py-4 text-surface-900 ' +
-                           (column.type === 'number' ? 'font-mono text-right' : getAlignClass(column.align))">
+                  [class]="'px-6 py-4 text-sm text-surface-900 ' +
+                           (column.type === 'number' ? 'font-mono text-right' : getColumnAlign(column))">
                   @if (getCellTemplate(column.key); as tpl) {
                     <ng-container *ngTemplateOutlet="tpl; context: { $implicit: getValue(item, column.key), row: item }"></ng-container>
                   } @else {
@@ -51,7 +51,13 @@
                       {{ getValue(item, column.key) | number }}
                     }
                     @case ('date') {
-                      {{ formatDate(getValue(item, column.key)) }}
+                      <time
+                        [attr.datetime]="getValue(item, column.key)"
+                        [attr.title]="formatFullDate(getValue(item, column.key))"
+                        aria-hidden="true">
+                        {{ formatRelativeDate(getValue(item, column.key)) }}
+                      </time>
+                      <span class="sr-only">{{ formatFullDate(getValue(item, column.key)) }}</span>
                     }
                     @case ('status') {
                       <span
@@ -89,8 +95,40 @@
                         }
                       </div>
                     }
-                     @case ('actions') {
-                       <div class="flex items-center justify-center gap-2">
+                    @case ('stacked') {
+                      <div class="flex min-w-0 items-center gap-3" [style.maxWidth]="column.width || '16rem'">
+                        @if (column.imageKey) {
+                          <bt-image-thumbnail
+                            class="shrink-0"
+                            [src]="getValue(item, column.imageKey || '')"
+                            [alt]="column.imageAlt || column.label" />
+                        }
+                        <div class="flex min-w-0 flex-col leading-tight">
+                          <span
+                            class="break-words text-sm font-medium md:truncate"
+                            [attr.title]="column.formatter ? column.formatter(getValue(item, column.key)) : getValue(item, column.key)">
+                            {{ column.formatter ? column.formatter(getValue(item, column.key)) : getValue(item, column.key) }}
+                          </span>
+                          @if (column.subtitleKey && getValue(item, column.subtitleKey || '')) {
+                            <span
+                              class="break-words text-xs text-on-surface-variant md:truncate"
+                              [attr.title]="column.subtitleFormatter ? column.subtitleFormatter(getValue(item, column.subtitleKey || '')) : getValue(item, column.subtitleKey || '')">
+                              {{ column.subtitleFormatter ? column.subtitleFormatter(getValue(item, column.subtitleKey || '')) : getValue(item, column.subtitleKey || '') }}
+                            </span>
+                          }
+                        </div>
+                      </div>
+                    }
+                    @case ('truncate') {
+                      <span
+                        class="block break-words md:truncate"
+                        [style.maxWidth]="column.width || '16rem'"
+                        [attr.title]="column.formatter ? column.formatter(getValue(item, column.key)) : getValue(item, column.key)">
+                        {{ column.formatter ? column.formatter(getValue(item, column.key)) : getValue(item, column.key) }}
+                      </span>
+                    }
+                    @case ('actions') {
+                      <div class="flex items-center justify-center gap-2">
                          @if (showImagesAction()) {
                            <button
                              type="button"

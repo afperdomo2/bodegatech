@@ -65,7 +65,7 @@ export class UnitsComponent implements OnInit {
       formatter: (value: unknown) => getUnitTypeLabel(value as UnitType),
     },
     { key: 'isActive', label: 'Estado', type: 'badge', align: 'center' },
-    { key: 'createdAt', label: 'Creado', type: 'date', align: 'center' },
+    { key: 'createdAt', label: 'Creado', type: 'date' },
     { key: 'actions', label: 'Acciones', align: 'center' },
   ];
 

@@ -27,9 +27,9 @@
       </ng-template>
 
       <ng-template btCell="warehouseName" let-row="row">
-        <div class="py-1">
-          <p class="text-sm font-medium text-on-surface leading-tight">{{ row.warehouseName }}</p>
-          <p class="text-xs text-on-surface-variant mt-0.5">{{ row.warehouseCode }}</p>
+        <div class="min-w-0 max-w-[12rem] py-1">
+          <p class="truncate text-sm font-medium text-on-surface leading-tight" [attr.title]="row.warehouseName">{{ row.warehouseName }}</p>
+          <p class="truncate text-xs text-on-surface-variant mt-0.5">{{ row.warehouseCode }}</p>
         </div>
       </ng-template>
 
@@ -40,7 +40,12 @@
       </ng-template>
 
       <ng-template btCell="createdAt" let-row="row">
-        <span class="text-sm text-on-surface">{{ formatDate(row.createdAt) }}</span>
+        <time
+          [attr.datetime]="row.createdAt"
+          [attr.title]="formatFullDate(row.createdAt)"
+          aria-hidden="true"
+          class="text-sm text-on-surface">{{ formatRelativeDateTime(row.createdAt) }}</time>
+        <span class="sr-only">{{ formatFullDate(row.createdAt) }}</span>
       </ng-template>
 
       <ng-template btCell="actions" let-row="row">

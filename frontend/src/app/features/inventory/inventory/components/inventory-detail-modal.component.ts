@@ -3,6 +3,11 @@ import { CommonModule } from '@angular/common';
 import type { InventoryDto } from '../../../../core/models/responses/inventory.responses';
 import { ImageThumbnail } from '../../../../shared/components/image-thumbnail/image-thumbnail';
 import { Skeleton } from '../../../../shared/components/skeleton/skeleton';
+import {
+  formatDateTime,
+  formatFullDate as formatFullDateValue,
+  formatRelativeDateTime as formatRelativeDateTimeValue,
+} from '../../../../core/utils/date.utils';
 
 @Component({
   selector: 'bt-inventory-detail-modal',
@@ -130,7 +135,7 @@ import { Skeleton } from '../../../../shared/components/skeleton/skeleton';
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-on-surface-variant">
                 <div>
                   <span class="font-medium text-on-surface">Último movimiento</span>
-                  <p class="mt-0.5">{{ lastMovementAt() }}</p>
+                  <p class="mt-0.5" [attr.title]="lastMovementFullDate()">{{ lastMovementAt() }}</p>
                 </div>
                 <div>
                   <span class="font-medium text-on-surface">Creado</span>
@@ -158,7 +163,12 @@ export class InventoryDetailModalComponent {
   lastMovementAt = computed(() => {
     const d = this.detail();
     if (!d) return '—';
-    return d.lastMovementAt ? this.formatDate(d.lastMovementAt!) : 'Sin movimientos';
+    return d.lastMovementAt ? this.formatRelativeDateTime(d.lastMovementAt!) : 'Sin movimientos';
+  });
+
+  lastMovementFullDate = computed(() => {
+    const lastMovementAt = this.detail()?.lastMovementAt;
+    return lastMovementAt ? this.formatFullDate(lastMovementAt) : '';
   });
 
   formatCurrency(value: number): string {
@@ -166,11 +176,14 @@ export class InventoryDetailModalComponent {
   }
 
   formatDate(dateStr: string): string {
-    if (!dateStr) return '—';
-    const date = new Date(dateStr);
-    return new Intl.DateTimeFormat('es-CO', {
-      day: '2-digit', month: 'short', year: 'numeric',
-      hour: '2-digit', minute: '2-digit',
-    }).format(date);
+    return formatDateTime(dateStr);
+  }
+
+  formatFullDate(dateStr: string): string {
+    return formatFullDateValue(dateStr);
+  }
+
+  formatRelativeDateTime(dateStr: string): string {
+    return formatRelativeDateTimeValue(dateStr);
   }
 }

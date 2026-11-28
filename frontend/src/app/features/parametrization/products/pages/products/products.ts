@@ -14,7 +14,6 @@ import { ProductCreateModalComponent } from '../../components/product-create-mod
 import { ProductEditModalComponent } from '../../components/product-edit-modal.component';
 import { ProductDeleteModalComponent } from '../../components/product-delete-modal.component';
 import { ProductImagesModalComponent } from '../../components/product-images-modal.component';
-import { ImageThumbnail } from '../../../../../shared/components/image-thumbnail/image-thumbnail';
 
 @Component({
   selector: 'bt-products',
@@ -25,7 +24,6 @@ import { ImageThumbnail } from '../../../../../shared/components/image-thumbnail
     Button,
     DataTable,
     BtCellDirective,
-    ImageThumbnail,
     ProductCreateModalComponent,
     ProductEditModalComponent,
     ProductDeleteModalComponent,
@@ -56,12 +54,21 @@ export class ProductsComponent implements OnInit, OnDestroy {
   private _editPending = signal(false);
 
   tableColumns: DataTableColumn[] = [
-    { key: 'name', label: 'Producto', type: 'text', align: 'left' },
-    { key: 'sku', label: 'SKU', type: 'text', align: 'center' },
+    {
+      key: 'name',
+      label: 'Producto',
+      type: 'stacked',
+      subtitleKey: 'sku',
+      subtitleFormatter: (value: unknown) => `SKU: ${value}`,
+      imageKey: 'mainImageUrl',
+      imageAlt: 'producto',
+      align: 'left',
+      width: '18rem',
+    },
     { key: 'salePrice', label: 'Precio de Venta', type: 'number', align: 'right' },
     { key: 'unitName', label: 'Unidad', type: 'text', align: 'center' },
     { key: 'isActive', label: 'Estado', type: 'badge', align: 'center' },
-    { key: 'createdAt', label: 'Creado', type: 'date', align: 'center' },
+    { key: 'createdAt', label: 'Creado', type: 'date' },
     { key: 'actions', label: 'Acciones', align: 'center' },
   ];
 

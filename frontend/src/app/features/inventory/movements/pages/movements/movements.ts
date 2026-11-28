@@ -11,6 +11,10 @@ import { ModalService } from '../../../../../shared/services/modal.service';
 import { ToastService } from '../../../../../shared/services/toast.service';
 import { MovementStateService } from '../../state/movement-state.service';
 import { MovementDetailModalComponent } from '../../components/movement-detail-modal.component';
+import {
+  formatFullDate as formatFullDateValue,
+  formatRelativeDateTime as formatRelativeDateTimeValue,
+} from '../../../../../core/utils/date.utils';
 
 @Component({
   selector: 'bt-movements',
@@ -39,7 +43,7 @@ export class MovementsComponent implements OnInit {
     { key: 'type', label: 'Tipo', align: 'left' },
     { key: 'warehouseName', label: 'Bodega', align: 'left' },
     { key: 'detailCount', label: 'Productos', align: 'center' },
-    { key: 'createdAt', label: 'Fecha', align: 'left' },
+    { key: 'createdAt', label: 'Fecha', type: 'date' },
     { key: 'actions', label: '', align: 'center' },
   ];
 
@@ -96,12 +100,11 @@ export class MovementsComponent implements OnInit {
     return this.state.currentPage() + 1;
   }
 
-  formatDate(dateStr: string): string {
-    if (!dateStr) return '—';
-    const date = new Date(dateStr);
-    return new Intl.DateTimeFormat('es-CO', {
-      day: '2-digit', month: 'short', year: 'numeric',
-      hour: '2-digit', minute: '2-digit',
-    }).format(date);
+  formatFullDate(dateStr: string): string {
+    return formatFullDateValue(dateStr);
+  }
+
+  formatRelativeDateTime(dateStr: string): string {
+    return formatRelativeDateTimeValue(dateStr);
   }
 }

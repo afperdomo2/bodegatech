@@ -71,9 +71,9 @@ export class CategoriesComponent implements OnInit {
 
   tableColumns: DataTableColumn[] = [
     { key: 'name', label: 'Nombre', type: 'text', align: 'left' },
-    { key: 'description', label: 'Descripción', type: 'text', align: 'left' },
+    { key: 'description', label: 'Descripción', type: 'truncate', align: 'left', width: '26rem' },
     { key: 'isActive', label: 'Estado', type: 'badge', align: 'center' },
-    { key: 'createdAt', label: 'Creado', type: 'date', align: 'center' },
+    { key: 'createdAt', label: 'Creado', type: 'date' },
     { key: 'actions', label: 'Acciones', align: 'center' },
   ];
 

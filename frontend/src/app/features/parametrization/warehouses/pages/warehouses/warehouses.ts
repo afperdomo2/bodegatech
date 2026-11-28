@@ -45,12 +45,11 @@ export class WarehousesComponent implements OnInit {
   private _editPending = signal(false);
 
   tableColumns: DataTableColumn[] = [
-    { key: 'code', label: 'Código', type: 'text', align: 'left' },
-    { key: 'name', label: 'Nombre', type: 'text', align: 'left' },
-    { key: 'location', label: 'Ubicación', type: 'text', align: 'left' },
-    { key: 'description', label: 'Descripción', type: 'text', align: 'left' },
+    { key: 'name', label: 'Nombre', type: 'stacked', subtitleKey: 'code', align: 'left', width: '14rem' },
+    { key: 'location', label: 'Ubicación', type: 'truncate', align: 'left', width: '12rem' },
+    { key: 'description', label: 'Descripción', type: 'truncate', align: 'left', width: '18rem' },
     { key: 'isActive', label: 'Estado', type: 'badge', align: 'center' },
-    { key: 'createdAt', label: 'Creado', type: 'date', align: 'center' },
+    { key: 'createdAt', label: 'Creado', type: 'date' },
     { key: 'actions', label: 'Acciones', align: 'center' },
   ];
 

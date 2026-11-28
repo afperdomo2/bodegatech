@@ -3,22 +3,43 @@ import { Component, ContentChildren, computed, input, output } from '@angular/co
 import { CommonModule } from '@angular/common';
 import { BtCellDirective } from './data-table-cell.directive';
 import { Skeleton } from '../skeleton/skeleton';
+import { ImageThumbnail } from '../image-thumbnail/image-thumbnail';
+import {
+  formatFullDate as formatFullDateValue,
+  formatRelativeDate as formatRelativeDateValue,
+} from '../../../core/utils/date.utils';
 
 export interface DataTableColumn {
   key: string;
   label: string;
   width?: string;
   align?: 'left' | 'center' | 'right';
-  type?: 'text' | 'number' | 'status' | 'badge' | 'date' | 'actions' | 'name-with-badge' | 'checkbox-disabled';
+  type?:
+    | 'text'
+    | 'number'
+    | 'status'
+    | 'badge'
+    | 'date'
+    | 'actions'
+    | 'name-with-badge'
+    | 'checkbox-disabled'
+    | 'stacked'
+    | 'truncate';
   formatter?: (value: unknown) => string;
   badgeKey?: string;
   badgeLabel?: string;
+  /** Segunda línea de una celda `stacked` (ej: NIT debajo del nombre). */
+  subtitleKey?: string;
+  subtitleFormatter?: (value: unknown) => string;
+  /** Imagen opcional para una celda `stacked` (ej: thumbnail del producto). */
+  imageKey?: string;
+  imageAlt?: string;
 }
 
 @Component({
   selector: 'bt-data-table',
   standalone: true,
-  imports: [CommonModule, Skeleton],
+  imports: [CommonModule, Skeleton, ImageThumbnail],
   templateUrl: './data-table.html',
   styleUrl: './data-table.scss',
 })
@@ -119,6 +140,11 @@ export class DataTable {
     }
   }
 
+  /** Las columnas de fecha siempre se centran (encabezado y celdas). */
+  getColumnAlign(column: DataTableColumn): string {
+    return this.getAlignClass(column.type === 'date' ? 'center' : column.align);
+  }
+
   getBadgeClass(value: boolean): string {
     return value ? 'bg-success/10 text-success' : 'bg-warning/10 text-warning';
   }
@@ -127,13 +153,12 @@ export class DataTable {
     return value ? 'Activo' : 'Inactivo';
   }
 
-  formatDate(dateString: string): string {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('es-ES', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    });
+  formatFullDate(dateString: string): string {
+    return formatFullDateValue(dateString);
+  }
+
+  formatRelativeDate(dateString: string): string {
+    return formatRelativeDateValue(dateString);
   }
 
   minValue(a: number, b: number) {

@@ -7,6 +7,8 @@ interface MenuItem {
   label: string;
   path: string;
   icon: string;
+  /** Si es `true`, solo se marca activo cuando la URL coincide exactamente (evita marcar el padre en rutas hijas). */
+  exact?: boolean;
 }
 
 interface _MenuSection {
@@ -32,7 +34,7 @@ export class SidebarComponent {
   ];
 
   inventoryMenuItems: MenuItem[] = [
-    { label: 'Inventario', path: '/inventory', icon: 'inventory_2' },
+    { label: 'Inventario', path: '/inventory', icon: 'inventory_2', exact: true },
     { label: 'Movimientos', path: '/inventory/movements', icon: 'swap_vert' },
     { label: 'Registrar Movimiento', path: '/inventory/movements-register', icon: 'swap_horiz' },
   ];
