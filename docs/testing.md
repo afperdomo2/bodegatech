@@ -3,6 +3,9 @@
 > Documento vivo. Es la fuente de verdad versionada del testing del backend:
 > inventario, convenciones, cobertura y deuda conocida. Los reportes de Gradle
 > viven en `build/` (ignorado por Git) y son efímeros.
+>
+> **Frontend:** la suite de Vitest y su cobertura se documentan en
+> [`docs/frontend-testing.md`](frontend-testing.md).
 
 Última actualización: **2026-11-30**
 
@@ -332,8 +335,10 @@ Antes de crear la suite, revisa la **Matriz de decisión**.
   `@JsonProperty("isLast")`; el modelo TypeScript ya coincide.
 - CI de backend: `.github/workflows/backend-ci.yml` ejecuta
   `./gradlew test jacocoTestReport` en push/PR con Java 25 y Docker.
-- No hay umbral de cobertura. Si se añade, fijarlo después de una línea base
-  estable y solo sobre paquetes de negocio.
+- El umbral de cobertura (85% líneas / 75% ramas) se verifica con
+  `jacocoTestCoverageVerification` y aplica **solo al backend**. El frontend
+  tiene su propio umbral en `docs/frontend-testing.md`, fijado sobre las
+  métricas de `@vitest/coverage-v8`.
 - `docs/api-conventions.md` sigue desactualizado en errores y paginación.
 
 ## 8. Mantenimiento de este documento

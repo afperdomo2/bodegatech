@@ -71,6 +71,10 @@ make test                  # backend + frontend
   leer `docs/frontend.md` **COMPLETAMENTE** (sección de skills disponibles) y cargar **OBLIGATORIAMENTE** la(s) skill(s) apropiada(s) según la tarea específica.
   Si la tarea incluye una tabla o listado paginado, leer también **Patrón obligatorio de tablas** y **Estado de tabla en la URL**.
 
+- **Tests del frontend (Vitest, fixtures, mocks, cobertura):**
+  leer `docs/frontend-testing.md` antes de añadir o modificar `*.spec.ts`.
+  Ahí están el inventario, las convenciones, los helpers de `src/testing/` y el umbral.
+
 - **Convenciones REST, DTOs, envelopes, códigos de error:**
   leer `docs/api-conventions.md` antes de crear o modificar cualquier endpoint o DTO. **Pero el código manda:** ese documento está desactualizado en formato de errores y paginación (ver Trampas 13–14).
 
@@ -129,6 +133,8 @@ make test                  # backend + frontend
 - **No crear tests para código generado** (`*MapperImpl`, DTOs, entidades, getters).
   JaCoCo los excluye; los mappers con lógica propia sí se testean.
 - Toda suite nueva o modificada se refleja en `docs/testing.md` (inventario, totales y cobertura).
+- **Frontend:** toda suite nueva o modificada se refleja en `docs/frontend-testing.md`.
+  Componente, state service o servicio nuevo → su `*.spec.ts` co-locado.
 - Estado rápido de cobertura por módulo: `./scripts/check-testing.sh` (advisory).
 - Convenciones y comandos: `docs/testing.md`. No duplicar aquí.
 

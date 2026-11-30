@@ -45,3 +45,7 @@ jobs:
       - name: Tests
         working-directory: ./frontend
         run: pnpm test
+
+      - name: Coverage
+        working-directory: ./frontend
+        run: pnpm test:coverage

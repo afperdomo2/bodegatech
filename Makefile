@@ -146,6 +146,10 @@ test-backend-coverage: ## Tests backend + reporte y umbral de cobertura (85/75)
 test-frontend: ## Corre los tests del frontend (Vitest, sin watch)
 	cd $(FRONTEND) && CI=true $(PNPM) test --watch=false
 
+test-frontend-coverage: ## Tests frontend + reporte y umbral de cobertura
+	cd $(FRONTEND) && CI=true $(PNPM) test:coverage --watch=false
+	@echo "Cobertura: frontend/coverage/index.html"
+
 test-class: ## Un solo test: make test-class TESTS="...Product*"
 	@test -n "$(TESTS)" || { echo 'Falta TESTS="com.afperdomo.bodegatech.module.product.*"'; exit 1; }
 	$(GRADLE) test --tests "$(TESTS)"
