@@ -10,6 +10,7 @@
 - **`pnpm build` ejecuta `ng lint && ng build`** — el lint falla el build si hay errores.
 - **Hay CI de backend y frontend.** Backend: `backend-ci.yml` ejecuta `./gradlew test jacocoTestReport` con Java 25. Frontend: `frontend-ci.yml` ejecuta lint, build y tests.
 - **Las decisiones de arquitectura se registran como ADR.** Si un cambio es difícil de revertir, transversal, añade una dependencia o cambia contrato/datos/seguridad, crea un ADR con `make adr TITLE="..."` y añádelo a `docs/adr/README.md`. Un ADR aceptado no se edita: se reemplaza por otro.
+- **Incidentes y operación: usar `RUNBOOK.md`.** Si un incidente revela un procedimiento o una causa nueva, añádelo a la sección correspondiente y actualiza su fecha de verificación.
 
 ## Stack
 
@@ -66,6 +67,10 @@ make adr TITLE="Caché de catálogo"  # crea docs/adr/0007-....md desde la plant
 - **Decisiones de arquitectura (ADR):**
   leer `docs/adr/README.md` y los ADRs que toquen el área antes de cambiar algo ya decidido.
   Cuando un ADR y otra fuente discrepan sobre el *porqué*, manda el ADR.
+
+- **Operación e incidentes:**
+  consultar `RUNBOOK.md` antes de tocar datos, infraestructura o secretos. Los comandos
+  destructivos están marcados con 🧨.
 
 - **Backend (Spring Boot, servicios, controladores, entidades, JPA, índices, queries):**
   leer `docs/backend.md` + cargar skills `java-springboot` y `postgresql-optimization`.

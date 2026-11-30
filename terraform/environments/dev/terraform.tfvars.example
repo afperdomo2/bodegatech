@@ -3,7 +3,7 @@
 
 # [obligatoria] URL del backend accesible desde AWS; localhost no sirve (usa túnel).
 # Termina en /api: el handler concatena /product-images/... y el controlador es /api/....
-backend_api_url = "https://mi-tunel.trycloudflare.com/api"
+backend_api_url = "https://mi-tunel.trycloudflare.com"
 
 # [obligatoria] Igual a API_KEY del .env del backend (header X-Internal-Api-Key).
 internal_api_key = "dev-internal-api-key"

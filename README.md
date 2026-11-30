@@ -178,7 +178,7 @@ terraform plan -out=dev.tfplan
 terraform apply dev.tfplan
 ```
 
-Completar `terraform.tfvars` (por ejemplo `internal_api_key`, `backend_api_url`) antes del `plan`. Si la Lambda debe llamar al backend local, exponerlo con `ngrok http 8080`. Detalle completo en [`terraform/README.md`](terraform/README.md).
+Completar `terraform.tfvars` (por ejemplo `internal_api_key`, `backend_api_url`) antes del `plan`. Si la Lambda debe llamar al backend local, exponerlo con `make tunnel`. Detalle completo en [`terraform/README.md`](terraform/README.md).
 
 ### Servicios locales
 
@@ -360,6 +360,7 @@ El inventario por suite, las convenciones, la cobertura y la deuda conocida est�
 
 | Documento | Contenido |
 |---|---|
+| [`RUNBOOK.md`](RUNBOOK.md) | Operación e incidentes: diagnóstico y recuperación |
 | [`docs/architecture.md`](docs/architecture.md) | Arquitectura, carpetas, perfiles y migraciones |
 | [`docs/adr/`](docs/adr/README.md) | Decisiones de arquitectura: contexto, alternativas y consecuencias |
 | [`docs/database.md`](docs/database.md) | Modelo entidad-relación, tablas, índices y reglas de datos |

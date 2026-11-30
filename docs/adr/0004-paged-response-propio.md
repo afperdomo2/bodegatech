@@ -38,8 +38,8 @@ la convención de getters de Jackson.
     funciona»).
   - El README y [`../api-conventions.md`](../api-conventions.md) muestran en algún punto
     `content/page/size/last`: está obsoleto, manda el código.
-  - El índice de página es **0-based** (`currentPage`), igual que Spring; el frontend debe
-    respetarlo al sincronizar la URL.
+  - El índice de página es **base 1** (`currentPage`), igual que el parámetro `page` de la API:
+    `PagedResponse` hace `page.getNumber() + 1`. El frontend debe respetarlo al sincronizar la URL.
 - **Neutras:** el tamaño de página y el orden se negocian por query params, no forman parte del
   envelope.
 

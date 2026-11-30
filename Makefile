@@ -126,7 +126,7 @@ tunnel: tunnel-install ## Abre un túnel público al backend local (:8080)
 	@curl -fsS -m 2 http://localhost:$(API_PORT)/actuator/health >/dev/null \
 		|| echo "AVISO: el backend no responde en :$(API_PORT); arranca con make backend."
 	@echo "1) Copia la URL https://*.trycloudflare.com que imprime cloudflared."
-	@echo "2) Ponla en terraform/environments/dev/terraform.tfvars como backend_api_url (+ '/api')."
+	@echo "2) Ponla en terraform/environments/dev/terraform.tfvars como backend_api_url (sin '/api': la Lambda añade /api/product-images/...)."
 	@echo "3) Corre: make tf-plan && make tf-apply"
 	$(CLOUDFLARED) tunnel --url http://localhost:$(API_PORT)
 

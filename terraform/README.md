@@ -233,13 +233,13 @@ SQS Message → Lambda Handler
   2. Genera img-{uuid}-thumb.webp (200x200)
   3. Genera img-{uuid}-medium.webp (800x800)
   4. Sube ambas a S3
-  5. Notifica Backend vía PATCH /product-images/{uuid}/processed
+  5. Notifica Backend vía PATCH /api/product-images/{uuid}/processed
 ```
 
 ### Paso 4: Backend actualiza BD
 
 ```
-PATCH /product-images/{imageId}/processed
+PATCH /api/product-images/{imageId}/processed
 Headers: X-Internal-Api-Key: {internal_api_key}
 Body: {
   "thumbnailKey": "products/123/img-uuid-thumb.webp",
@@ -295,7 +295,7 @@ aws logs filter-log-events \
 **Síntoma**: Error "Task timed out" después de 60 segundos
 
 **Solución**:
-- Aumentar `timeout` en `maint.tf` (máximo 900s)
+- Aumentar `timeout` en `main.tf` (máximo 900s)
 - Reducir `webp_quality` para comprimir más rápido
 - Verificar conexión de red a S3/Backend
 

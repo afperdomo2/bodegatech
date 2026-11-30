@@ -2,7 +2,7 @@
 # terraform init -> terraform plan -out=prod.tfplan -> revisar -> apply.
 
 # [obligatoria] URL pública HTTPS del backend; debe terminar en /api.
-backend_api_url = "https://api.bodegatech.example.com/api"
+backend_api_url = "https://api.bodegatech.example.com"
 
 # [obligatoria] Igual a API_KEY de prod; guárdala en un gestor de secretos.
 internal_api_key = "REEMPLAZAR_POR_SECRETO_DE_PRODUCCION"

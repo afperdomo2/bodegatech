@@ -1,5 +1,8 @@
 # Deployment — BodegaTech
 
+> Si algo está fallando, no empieces aquí: usa [`../RUNBOOK.md`](../RUNBOOK.md). Este documento
+> describe el camino feliz; el runbook cubre los incidentes.
+
 ## Prerequisitos
 
 - Docker y Docker Compose instalados
