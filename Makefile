@@ -17,7 +17,7 @@ CF_ARCH := $(if $(filter aarch64 arm64,$(HOST_ARCH)),arm64,amd64)
 .DEFAULT_GOAL := help
 .PHONY: help setup env up down reset logs psql backend build-backend \
 	test-backend test-backend-coverage test-class health install frontend build-frontend \
-	test-frontend lint format build test clean \
+	test-frontend lint format build test clean adr \
 	tf-fmt tf-validate tf-bootstrap tf-init tf-init-reconfigure tf-plan tf-apply tf-output tf-destroy \
 	tunnel-install tunnel
 
@@ -153,6 +153,12 @@ test-frontend-coverage: ## Tests frontend + reporte y umbral de cobertura
 test-class: ## Un solo test: make test-class TESTS="...Product*"
 	@test -n "$(TESTS)" || { echo 'Falta TESTS="com.afperdomo.bodegatech.module.product.*"'; exit 1; }
 	$(GRADLE) test --tests "$(TESTS)"
+
+# --- Documentación ---
+
+adr: ## Crea un ADR nuevo: make adr TITLE="Título de la decisión"
+	@test -n "$(TITLE)" || { echo 'Falta TITLE="Título de la decisión"'; exit 1; }
+	@./scripts/new-adr.sh "$(TITLE)"
 
 # --- Todo ---
 

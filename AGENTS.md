@@ -9,6 +9,7 @@
 - **Frontend:** todos los comandos npm/pnpm se ejecutan **dentro de `frontend/`**, no desde la raíz.
 - **`pnpm build` ejecuta `ng lint && ng build`** — el lint falla el build si hay errores.
 - **Hay CI de backend y frontend.** Backend: `backend-ci.yml` ejecuta `./gradlew test jacocoTestReport` con Java 25. Frontend: `frontend-ci.yml` ejecuta lint, build y tests.
+- **Las decisiones de arquitectura se registran como ADR.** Si un cambio es difícil de revertir, transversal, añade una dependencia o cambia contrato/datos/seguridad, crea un ADR con `make adr TITLE="..."` y añádelo a `docs/adr/README.md`. Un ADR aceptado no se edita: se reemplaza por otro.
 
 ## Stack
 
@@ -47,6 +48,9 @@ make test-backend          # suite completa del backend (Docker)
 make test-backend-coverage # suite + reporte y umbral JaCoCo (85/75)
 make test-frontend         # Vitest, sin watch
 make test                  # backend + frontend
+
+# Documentación
+make adr TITLE="Caché de catálogo"  # crea docs/adr/0007-....md desde la plantilla
 ```
 
 > Cobertura: `./gradlew test jacocoTestReport jacocoTestCoverageVerification` → `build/reports/jacoco/test/html/index.html`. JaCoCo 0.8.16, umbral 85% líneas / 75% ramas y excluye `*MapperImpl`.
@@ -58,6 +62,10 @@ make test                  # backend + frontend
 
 - **Arquitectura general, estructura de carpetas, perfiles de Spring:**
   leer `docs/architecture.md` antes de crear módulos, paquetes o perfiles nuevos.
+
+- **Decisiones de arquitectura (ADR):**
+  leer `docs/adr/README.md` y los ADRs que toquen el área antes de cambiar algo ya decidido.
+  Cuando un ADR y otra fuente discrepan sobre el *porqué*, manda el ADR.
 
 - **Backend (Spring Boot, servicios, controladores, entidades, JPA, índices, queries):**
   leer `docs/backend.md` + cargar skills `java-springboot` y `postgresql-optimization`.

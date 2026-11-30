@@ -1,0 +1,101 @@
+# 🧾 ADRs — Registro de decisiones de arquitectura
+
+Un **ADR** (*Architecture Decision Record*) es un documento corto que registra una decisión
+técnica importante: el contexto en que se tomó, las alternativas que se consideraron y las
+consecuencias de elegirla. Sirve para que en seis meses alguien (una persona o un agente) sepa
+**por qué** el proyecto es como es, sin tener que reconstruirlo desde el código.
+
+Esta carpeta es el **registro canónico** del porqué. El código y los demás documentos de `docs/`
+describen el qué; cuando un ADR y otra fuente discrepan sobre el motivo de una decisión, manda el
+ADR.
+
+---
+
+## 📚 Índice
+
+| ADR | Decisión | Estado | Fecha |
+|-----|----------|--------|-------|
+| [0001](0001-errores-rfc-9457.md) | Errores con RFC 9457 `ProblemDetail` en vez de envelope | Aceptada | 2026-11-30 |
+| [0002](0002-liquibase-en-vez-de-flyway.md) | Liquibase como motor de migraciones + `ddl-auto: validate` | Aceptada | 2026-11-30 |
+| [0003](0003-presigned-urls-para-subida-de-imagenes.md) | Subida directa a S3 con presigned URLs | Aceptada | 2026-11-30 |
+| [0004](0004-paged-response-propio.md) | `PagedResponse` propio en vez de `Page` de Spring | Aceptada | 2026-11-30 |
+| [0005](0005-prefijo-api-explicito-sin-context-path.md) | Prefijo `/api/**` explícito por controlador, sin `context-path` | Aceptada | 2026-11-30 |
+| [0006](0006-testcontainers-para-tests-de-integracion.md) | Testcontainers con PostgreSQL real para tests de integración | Aceptada | 2026-11-30 |
+
+> Las seis primeras decisiones se tomaron antes de crear este registro y se reconstruyeron a
+> posteriori; por eso todas llevan la misma fecha. A partir de ahora cada ADR se escribe cuando se
+> toma la decisión.
+
+---
+
+## ✅ Cuándo escribir un ADR
+
+Escribe uno si la decisión cumple **al menos uno** de estos criterios:
+
+- Es **difícil o cara de revertir** (base de datos, contrato de API público, infraestructura).
+- Afecta a **más de un módulo** o a backend y frontend a la vez.
+- Introduce una **dependencia, herramienta o servicio** nuevo.
+- Cambia **contrato de API, modelo de datos, seguridad o despliegue**.
+- **Contradice o matiza** una regla de [`AGENTS.md`](../../AGENTS.md) o un ADR anterior.
+
+No escribas un ADR para: nombres de variables, campos de un DTO, estilos, refactors internos sin
+cambio de contrato, decisiones ya cubiertas por un ADR vigente. El registro pierde valor si se
+llena de ruido.
+
+## 🔄 Ciclo de vida
+
+```
+ Propuesta ──► Aceptada ──► Reemplazada por ADR-XXXX
+     │
+     └────────► Rechazada
+```
+
+- **Propuesta:** se está discutiendo; puede cambiar.
+- **Aceptada:** se implementó o se va a implementar; es la referencia vigente.
+- **Rechazada:** se evaluó y se descartó. Se conserva para no repetir el análisis.
+- **Reemplazada por ADR-XXXX:** la decisión cambió. El ADR viejo **no se borra** ni se reescribe:
+  se le cambia el estado y se enlaza al nuevo.
+
+### Reglas de inmutabilidad
+
+1. Una vez **Aceptada**, el cuerpo del ADR no se edita. Solo se permiten correcciones tipográficas
+   y el cambio de estado.
+2. Para cambiar de opinión: **ADR nuevo** que diga `Reemplaza a ADR-000X`, y en el viejo
+   `Reemplazada por ADR-000Y`.
+3. Un ADR por decisión. Si una decisión depende de otra, se enlazan en vez de fusionarse.
+
+## 🔢 Numeración y nombres
+
+- Cuatro dígitos, empezando en `0001`, consecutivos y **sin reutilizar** números.
+- Archivo: `NNNN-titulo-en-kebab-case.md`, en español y sin acentos
+  (`0007-cache-de-catalogo.md`).
+- El título visible dentro del archivo sí lleva acentos y mayúsculas.
+
+## 🛠 Crear un ADR
+
+```bash
+make adr TITLE="Caché de catálogo en Redis"
+# → docs/adr/0007-cache-de-catalogo-en-redis.md
+```
+
+El comando calcula el siguiente número, genera el slug y copia [`template.md`](template.md).
+Después:
+
+1. Rellena contexto, decisión, alternativas y consecuencias.
+2. Añade la fila al [índice](#-índice) de este README.
+3. Si la decisión reemplaza otra, actualiza el estado del ADR anterior.
+4. Revisa el ADR en el mismo PR que el cambio, no en uno posterior.
+
+Sin `make`, se puede copiar `template.md` a mano respetando la numeración.
+
+## 🔗 Relación con el resto de la documentación
+
+| Documento | Qué aporta |
+|-----------|-----------|
+| [`../architecture.md`](../architecture.md) | Vista resumida; su tabla de decisiones enlaza aquí |
+| [`../backend.md`](../backend.md), [`../frontend.md`](../frontend.md) | Cómo se implementa hoy |
+| [`../api-conventions.md`](../api-conventions.md) | Convenciones de API (en errores y paginación manda el código) |
+| [`../../AGENTS.md`](../../AGENTS.md) | Reglas de trabajo; obliga a registrar decisiones aquí |
+
+Los ADRs son **permanentes**. Los planes de `docs/plans/` son efímeros: describen un cambio
+concreto y pueden quedar obsoletos sin problema.

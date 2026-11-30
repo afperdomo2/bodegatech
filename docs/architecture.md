@@ -509,18 +509,20 @@ En `data` viaja un `PagedResponse`:
 
 ## 🧠 Decisiones de arquitectura
 
-| Decisión | Motivo | Consecuencia |
-|----------|--------|--------------|
-| Errores con RFC 9457 y no con el envelope | Estándar, interoperable, extensible por propiedades | El cliente convive con dos formatos: envelope en 2xx, `ProblemDetail` en errores |
-| Liquibase en lugar de Flyway | Spring Boot 4 no auto-configura Flyway; Liquibase corre antes de Hibernate | El esquema se versiona y `ddl-auto: validate` detecta divergencias |
-| `ddl-auto: validate` en todos los perfiles | Evita que Hibernate altere producción | Cualquier cambio de entidad exige migración, o la app no arranca |
-| `@Version` en `BaseEntity` | Detecta ediciones concurrentes | Hoy el conflicto no se mapea a 409 (deuda conocida) |
-| Presigned URLs para subir | El navegador nunca recibe credenciales AWS | Requiere conectividad directa a S3 y CORS en el bucket |
-| Lectura pública de `products/*` | Las imágenes se sirven sin pasar por el backend | El bucket es de solo lectura pública en ese prefijo, nunca de escritura |
-| Callback con API key compartida | Simple para máquina→máquina | Sin identidad por cliente ni rotación automática |
-| `PagedResponse` propio | Payload más pequeño y estable que `Page` de Spring | Los clientes no reciben los campos `content/page/size/last` |
-| Sin `context-path` | Actuator y Swagger en la raíz, API explícita | Cada controlador debe declarar `/api/...` |
-| Testcontainers | Tests contra PostgreSQL real | Docker es requisito para `./gradlew test`; ver [`testing.md`](testing.md) |
+Cada decisión, con su contexto, alternativas y consecuencias, vive como **ADR** en
+[`adr/`](adr/README.md). Esta tabla es solo un resumen: **si hay discrepancia, manda el ADR**.
+
+| Decisión | Consecuencia clave | ADR |
+|----------|--------------------|-----|
+| Errores con RFC 9457 y no con el envelope | 2xx usa envelope; errores en `application/problem+json` | [0001](adr/0001-errores-rfc-9457.md) |
+| `@Version` en `BaseEntity` | Detecta ediciones concurrentes; el conflicto aún termina en 500 | [0001](adr/0001-errores-rfc-9457.md) |
+| Liquibase en lugar de Flyway | El esquema se versiona y Liquibase corre antes de Hibernate | [0002](adr/0002-liquibase-en-vez-de-flyway.md) |
+| `ddl-auto: validate` en todos los perfiles | Cualquier cambio de entidad exige migración, o la app no arranca | [0002](adr/0002-liquibase-en-vez-de-flyway.md) |
+| Presigned URLs para subir y lectura pública de `products/*` | El navegador nunca recibe credenciales; el bucket solo es público en lectura | [0003](adr/0003-presigned-urls-para-subida-de-imagenes.md) |
+| Callback de Lambda con API key compartida | Simple para máquina→máquina; sin identidad por cliente ni rotación | [0003](adr/0003-presigned-urls-para-subida-de-imagenes.md) |
+| `PagedResponse` propio | Contrato mínimo y estable, distinto de `content/page/size/last` | [0004](adr/0004-paged-response-propio.md) |
+| Sin `context-path` | Actuator y Swagger en la raíz; cada controlador declara `/api/...` | [0005](adr/0005-prefijo-api-explicito-sin-context-path.md) |
+| Testcontainers | Docker es requisito para `./gradlew test` | [0006](adr/0006-testcontainers-para-tests-de-integracion.md) |
 
 ---
 
@@ -571,6 +573,7 @@ pnpm ng generate service core/services/{service}
 | Documento | Contenido |
 |-----------|-----------|
 | [`README.md`](../README.md) | Resumen, arranque rápido y stack |
+| [`adr/README.md`](adr/README.md) | Registro de decisiones de arquitectura (contexto, alternativas, consecuencias) |
 | [`database.md`](database.md) | Modelo entidad-relación, tablas, índices y reglas de datos |
 | [`backend.md`](backend.md) | Spring Boot, JPA, servicios, controladores, índices |
 | [`frontend.md`](frontend.md) | Angular, signals, Tailwind, testing y skills |

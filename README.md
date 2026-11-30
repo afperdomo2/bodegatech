@@ -361,6 +361,7 @@ El inventario por suite, las convenciones, la cobertura y la deuda conocida est�
 | Documento | Contenido |
 |---|---|
 | [`docs/architecture.md`](docs/architecture.md) | Arquitectura, carpetas, perfiles y migraciones |
+| [`docs/adr/`](docs/adr/README.md) | Decisiones de arquitectura: contexto, alternativas y consecuencias |
 | [`docs/database.md`](docs/database.md) | Modelo entidad-relación, tablas, índices y reglas de datos |
 | [`docs/backend.md`](docs/backend.md) | Spring Boot, JPA, servicios, controladores, índices |
 | [`docs/testing.md`](docs/testing.md) | Inventario de suites, convenciones, cobertura y deuda conocida |
