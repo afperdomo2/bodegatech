@@ -332,15 +332,19 @@ Los comandos de arranque están en [Cómo iniciar](#-cómo-iniciar); el flujo co
 
 # Un módulo concreto
 ./gradlew test --tests "com.afperdomo.bodegatech.module.product.*"
+
+# Tests + cobertura
+./gradlew test jacocoTestReport
+# → build/reports/jacoco/test/html/index.html
 ```
 
 Los tests de integración usan **Testcontainers**, que levanta un PostgreSQL real en Docker. Docker debe estar corriendo o los tests fallan con error de conexión.
 
-> El proyecto **no** tiene el plugin JaCoCo configurado, por lo que `./gradlew jacocoTestReport` no existe todavía.
+> JaCoCo está configurado (0.8.16) sin umbral mínimo. Cobertura actual: **64.2% de líneas** y **50.2% de ramas**.
 
-Suites actuales: **265 tests definidos, 264 ejecutados, 0 fallos** — 204 unitarios, 28 de contrato HTTP y 32 de integración. `BodegatechApplicationTests` sigue deshabilitado. Docker solo lo necesita la suite de integración, pero `./gradlew test` la incluye, así que el comando completo requiere Docker.
+Suites actuales: **265 tests definidos, 265 ejecutados, 0 fallos** — 204 unitarios, 28 de contrato HTTP, 32 de integración y 1 smoke. Docker solo lo necesita la suite de integración, pero `./gradlew test` la incluye, así que el comando completo requiere Docker.
 
-El inventario por suite, las convenciones y la hoja de ruta (contrato HTTP y persistencia) están en [`docs/testing.md`](docs/testing.md).
+El inventario por suite, las convenciones, la cobertura y la deuda conocida están en [`docs/testing.md`](docs/testing.md).
 
 ---
 

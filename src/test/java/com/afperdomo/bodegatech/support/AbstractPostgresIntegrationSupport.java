@@ -11,12 +11,10 @@ import org.springframework.transaction.annotation.Transactional;
  * <p>El contenedor se declara como bean en {@link TestcontainersConfiguration}
  * y Spring Boot lo comparte entre todas las subclases. Liquibase crea el esquema
  * y Hibernate lo valida; cada test se revierte con {@link Transactional}.
+ *
+ * <p>Las propiedades de test viven en {@code src/test/resources/application-test.yml}.
  */
-@SpringBootTest(properties = {
-        "app.api-key=test-api-key",
-        "app.aws.access-key-id=test",
-        "app.aws.secret-access-key=test"
-})
+@SpringBootTest
 @ActiveProfiles("test")
 @Import(TestcontainersConfiguration.class)
 @Transactional

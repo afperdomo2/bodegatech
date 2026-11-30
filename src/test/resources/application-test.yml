@@ -1,0 +1,27 @@
+# Configuración del perfil `test`.
+# La base de datos la inyecta Testcontainers con @ServiceConnection; no definir
+# spring.datasource aquí.
+
+app:
+  api-key: test-api-key
+  cors:
+    allowed-origins: http://localhost:4200
+    allowed-methods: GET,POST,PUT,PATCH,DELETE,OPTIONS
+    allowed-headers: "*"
+    allow-credentials: true
+    max-age: 3600
+  aws:
+    region: us-east-2
+    access-key-id: test
+    secret-access-key: test
+    s3:
+      bucket-name: bodegatech-test
+      public-url: https://cdn.test
+      presigned-url-expiration-minutes: 15
+
+logging:
+  level:
+    root: WARN
+    com.afperdomo.bodegatech: WARN
+    org.springframework: WARN
+    org.hibernate: WARN

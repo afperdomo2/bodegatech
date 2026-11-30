@@ -1,15 +1,15 @@
 package com.afperdomo.bodegatech;
 
-import org.junit.jupiter.api.Disabled;
+import com.afperdomo.bodegatech.support.AbstractPostgresIntegrationSupport;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
 
-@SpringBootTest
-@Disabled("Requiere PostgreSQL en ejecución. Ejecutar: docker-compose up -d")
-class BodegatechApplicationTests {
+/**
+ * Smoke test: verifica que el contexto de Spring arranca con Liquibase,
+ * Hibernate y el PostgreSQL de Testcontainers.
+ */
+class BodegatechApplicationTests extends AbstractPostgresIntegrationSupport {
 
-	@Test
-	void contextLoads() {
-	}
-
+    @Test
+    void contextLoads() {
+    }
 }

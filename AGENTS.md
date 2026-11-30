@@ -43,7 +43,7 @@ pnpm ng generate component features/{feature}/pages/{page} --standalone --skip-t
 pnpm ng generate service core/services/{service}
 ```
 
-> `./gradlew jacocoTestReport` **no existe**: `build.gradle` no aplica el plugin JaCoCo. Los comandos del README y de `docs/*.md` que lo usan fallan. Para cobertura, agregar el plugin primero.
+> Cobertura: `./gradlew test jacocoTestReport` → `build/reports/jacoco/test/html/index.html`. JaCoCo 0.8.16, sin umbral mínimo.
 
 ## Documentación obligatoria — leer ANTES de planificar
 
