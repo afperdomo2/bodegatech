@@ -134,5 +134,16 @@ Se activa automáticamente en:
 **Implicación para agentes:**
 - Si cambias `frontend/package.json`, **debes actualizar `frontend/pnpm-lock.yaml`** o el CI falla en step 3
 - El lint falla el build (`pnpm build = ng lint && ng build`) — no hay segunda oportunidad
-- No hay CI de backend — tests de backend solo corren localmente con `./gradlew test`
+
+### Backend CI (`backend-ci.yml`)
+
+Se activa en push/PR a `main` y `develop` cuando cambian `src/main/**`, `src/test/**`, `build.gradle`, `settings.gradle`, `gradle/**` o el propio workflow.
+
+**Pasos del workflow:**
+1. Checkout del código
+2. Setup Java 25 (Temurin) con caché de Gradle
+3. `./gradlew test jacocoTestReport --no-daemon`
+4. Subida de reportes de tests y JaCoCo como artefacto
+
+Testcontainers usa el Docker del runner de GitHub Actions; no hace falta `docker compose`.
 

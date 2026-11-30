@@ -1,8 +1,8 @@
 package com.afperdomo.bodegatech.common.response;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.springframework.data.domain.Page;
 
@@ -13,7 +13,6 @@ import java.util.List;
  * Envuelve datos paginados con metadatos de paginación optimizados.
  * Elimina metadatos innecesarios de Spring Page para reducir el tamaño de la respuesta.
  */
-@Getter
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
@@ -25,6 +24,31 @@ public class PagedResponse<T> {
     private int currentPage;
     private int pageSize;
     private boolean isLast;
+
+    public List<T> getItems() {
+        return items;
+    }
+
+    public long getTotalElements() {
+        return totalElements;
+    }
+
+    public int getTotalPages() {
+        return totalPages;
+    }
+
+    public int getCurrentPage() {
+        return currentPage;
+    }
+
+    public int getPageSize() {
+        return pageSize;
+    }
+
+    @JsonProperty("isLast")
+    public boolean isLast() {
+        return isLast;
+    }
 
     /**
      * Constructor a partir de un Page de Spring.

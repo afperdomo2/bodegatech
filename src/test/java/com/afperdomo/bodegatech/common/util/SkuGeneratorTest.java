@@ -7,6 +7,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -19,12 +22,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class SkuGeneratorTest {
 
     private static final String SKU_FORMAT = "^[A-Z0-9]{1,3}-[A-Z0-9]{1,3}-[0-9A-F]{4}$";
+    private static final Clock FIXED_CLOCK =
+            Clock.fixed(Instant.ofEpochMilli(0x12345678L), ZoneOffset.UTC);
 
     private SkuGenerator skuGenerator;
 
     @BeforeEach
     void setUp() {
-        skuGenerator = new SkuGenerator();
+        skuGenerator = new SkuGenerator(FIXED_CLOCK);
     }
 
     @ParameterizedTest
@@ -80,6 +85,21 @@ class SkuGeneratorTest {
     @Test
     void generateSkuAlwaysMatchesFormat() {
         assertThat(skuGenerator.generateSku("Laptop Dell", "Electrónica")).matches(SKU_FORMAT);
+    }
+
+    @Test
+    void generateSkuUsesInjectedClock() {
+        assertThat(skuGenerator.generateSku("Laptop Dell", "Electrónica"))
+                .isEqualTo("LAP-ELE-5678");
+    }
+
+    @Test
+    void generateSkuPadsShortTimestamp() {
+        SkuGenerator epochGenerator = new SkuGenerator(
+                Clock.fixed(Instant.ofEpochMilli(0), ZoneOffset.UTC));
+
+        assertThat(epochGenerator.generateSku("Laptop", "Electrónica"))
+                .isEqualTo("LAP-ELE-0000");
     }
 
     @Test

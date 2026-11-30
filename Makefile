@@ -59,13 +59,6 @@ backend: ## Arranca el backend en :8080
 build-backend: ## Compila el backend sin tests
 	$(GRADLE) clean build -x test
 
-test-backend: ## Corre todos los tests del backend (requiere Docker)
-	$(GRADLE) test
-
-test-class: ## Un solo test: make test-class TESTS="...Product*"
-	@test -n "$(TESTS)" || { echo 'Falta TESTS="com.afperdomo.bodegatech.module.product.*"'; exit 1; }
-	$(GRADLE) test --tests "$(TESTS)"
-
 health: ## Consulta el health check del backend
 	@curl -fsS http://localhost:8080/actuator/health && echo
 
@@ -79,9 +72,6 @@ frontend: ## Arranca el frontend en :4200
 
 build-frontend: ## Lint + build del frontend
 	cd $(FRONTEND) && $(PNPM) build
-
-test-frontend: ## Corre los tests del frontend (Vitest)
-	cd $(FRONTEND) && $(PNPM) test
 
 lint: ## ESLint del frontend (sin corregir)
 	cd $(FRONTEND) && $(PNPM) lint
@@ -140,10 +130,24 @@ tunnel: tunnel-install ## Abre un túnel público al backend local (:8080)
 	@echo "3) Corre: make tf-plan && make tf-apply"
 	$(CLOUDFLARED) tunnel --url http://localhost:$(API_PORT)
 
+# --- Tests ---
+
+test: test-backend test-frontend ## Tests de backend y frontend
+
+test-backend: ## Corre todos los tests del backend (requiere Docker)
+	@docker info >/dev/null 2>&1 || { echo 'Docker no está corriendo; los tests de repositorio lo necesitan.'; exit 1; }
+	$(GRADLE) test
+
+test-frontend: ## Corre los tests del frontend (Vitest, sin watch)
+	cd $(FRONTEND) && CI=true $(PNPM) test --watch=false
+
+test-class: ## Un solo test: make test-class TESTS="...Product*"
+	@test -n "$(TESTS)" || { echo 'Falta TESTS="com.afperdomo.bodegatech.module.product.*"'; exit 1; }
+	$(GRADLE) test --tests "$(TESTS)"
+
 # --- Todo ---
 
 build: build-backend build-frontend ## Compila backend y frontend
-test: test-backend test-frontend ## Tests de backend y frontend
 
 clean: ## Limpia los artefactos de build
 	$(GRADLE) clean

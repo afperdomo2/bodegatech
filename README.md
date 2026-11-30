@@ -327,6 +327,11 @@ Los comandos de arranque están en [Cómo iniciar](#-cómo-iniciar); el flujo co
 ## 🧪 Testing
 
 ```bash
+# Atajos con Make (desde la raíz)
+make test-backend     # suite completa del backend (Docker)
+make test-frontend    # Vitest, sin watch
+make test             # backend + frontend
+
 # Todos los tests del backend
 ./gradlew test
 
@@ -340,9 +345,11 @@ Los comandos de arranque están en [Cómo iniciar](#-cómo-iniciar); el flujo co
 
 Los tests de integración usan **Testcontainers**, que levanta un PostgreSQL real en Docker. Docker debe estar corriendo o los tests fallan con error de conexión.
 
-> JaCoCo está configurado (0.8.16) sin umbral mínimo. Cobertura actual: **64.2% de líneas** y **50.2% de ramas**.
+> JaCoCo está configurado (0.8.16) sin umbral mínimo. Cobertura actual: **69.3% de líneas** y **59.8% de ramas**.
 
-Suites actuales: **265 tests definidos, 265 ejecutados, 0 fallos** — 204 unitarios, 28 de contrato HTTP, 32 de integración y 1 smoke. Docker solo lo necesita la suite de integración, pero `./gradlew test` la incluye, así que el comando completo requiere Docker.
+Suites actuales: **281 tests definidos, 281 ejecutados, 0 fallos** — 220 unitarios, 28 de contrato HTTP, 32 de integración y 1 smoke. Docker solo lo necesita la suite de integración, pero `./gradlew test` la incluye, así que el comando completo requiere Docker.
+
+CI de backend: [`.github/workflows/backend-ci.yml`](.github/workflows/backend-ci.yml) ejecuta tests y cobertura en cada push/PR que toque el backend.
 
 El inventario por suite, las convenciones, la cobertura y la deuda conocida están en [`docs/testing.md`](docs/testing.md).
 

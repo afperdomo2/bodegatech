@@ -6,6 +6,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.text.Normalizer;
+import java.time.Clock;
+import java.time.Instant;
 import java.util.Locale;
 
 /**
@@ -26,6 +28,12 @@ public class SkuGenerator {
     private static final int SKU_PART_LENGTH = 3;
     private static final int TIMESTAMP_HEX_LENGTH = 4;
     private static final String DEFAULT_CATEGORY = "GEN";
+
+    private final Clock clock;
+
+    public SkuGenerator(Clock clock) {
+        this.clock = clock;
+    }
 
     /**
      * Genera un SKU único basado en nombre y categoría.
@@ -110,7 +118,7 @@ public class SkuGenerator {
      * @return string hexadecimal de 4 caracteres en mayúsculas
      */
     private String generateTimestampHex() {
-        long timestamp = System.currentTimeMillis();
+        long timestamp = Instant.now(clock).toEpochMilli();
         String hex = Long.toHexString(timestamp);
 
         // Tomar los últimos 4 caracteres del hex y convertir a mayúsculas

@@ -8,7 +8,7 @@
 - **BD requerida antes de `bootRun`, `build` con tests o `test`:** `docker compose -f compose.dev.yml up -d`. El compose solo levanta PostgreSQL; backend y frontend corren en local.
 - **Frontend:** todos los comandos npm/pnpm se ejecutan **dentro de `frontend/`**, no desde la raíz.
 - **`pnpm build` ejecuta `ng lint && ng build`** — el lint falla el build si hay errores.
-- **No hay CI de backend.** El único workflow es `frontend-ci.yml`; los tests Java solo corren localmente.
+- **Hay CI de backend y frontend.** Backend: `backend-ci.yml` ejecuta `./gradlew test jacocoTestReport` con Java 25. Frontend: `frontend-ci.yml` ejecuta lint, build y tests.
 
 ## Stack
 
@@ -41,6 +41,11 @@ pnpm test --include=src/app/app.spec.ts   # un solo spec; OJO: sin `--`
 pnpm lint:fix
 pnpm ng generate component features/{feature}/pages/{page} --standalone --skip-tests
 pnpm ng generate service core/services/{service}
+
+# Tests (desde la raíz)
+make test-backend     # suite completa del backend (Docker)
+make test-frontend    # Vitest, sin watch
+make test             # backend + frontend
 ```
 
 > Cobertura: `./gradlew test jacocoTestReport` → `build/reports/jacoco/test/html/index.html`. JaCoCo 0.8.16, sin umbral mínimo.
@@ -127,6 +132,8 @@ pnpm ng generate service core/services/{service}
 ## CI
 
 `.github/workflows/frontend-ci.yml` corre en push/PR a `main` y `develop` solo si cambia `frontend/**`: setup pnpm + Node 22 → `pnpm install --frozen-lockfile` → `pnpm lint` → `pnpm build` → `pnpm test`. Si cambias `frontend/package.json`, actualiza `frontend/pnpm-lock.yaml` o el CI falla. `frontend/angular.json` declara `cli.packageManager: "npm"` aunque el proyecto use pnpm: tras `ng add`/`ng update`, revisa que el lockfile de pnpm siga sincronizado.
+
+`.github/workflows/backend-ci.yml` corre en push/PR a `main` y `develop` cuando cambian `src/main/**`, `src/test/**`, `build.gradle`, `settings.gradle` o `gradle/**`: setup Java 25 (Temurin) → `./gradlew test jacocoTestReport --no-daemon`. Testcontainers usa el Docker del runner; los reportes de tests y JaCoCo se suben como artefacto.
 
 ## Terraform (infra AWS)
 

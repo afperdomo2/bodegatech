@@ -10,38 +10,38 @@
 
 | Métrica | Valor |
 |---|---|
-| Archivos de test | 31 |
-| Tests definidos | 265 |
-| Tests ejecutados | 265 |
+| Archivos de test | 33 |
+| Tests definidos | 281 |
+| Tests ejecutados | 281 |
 | Tests omitidos | 0 |
 | Fallos | 0 |
-| Tests unitarios | 204 |
+| Tests unitarios | 220 |
 | Tests de contrato HTTP | 28 |
 | Tests de integración | 32 |
 | Smoke | 1 |
-| Cobertura de líneas (JaCoCo) | 64.2% |
-| Cobertura de ramas (JaCoCo) | 50.2% |
+| Cobertura de líneas (JaCoCo) | 69.3% |
+| Cobertura de ramas (JaCoCo) | 59.8% |
 
 Verificado con `./gradlew test jacocoTestReport` (Docker en ejecución).
-Duración aproximada: **35 s** solo tests, **46 s** incluyendo el reporte.
+Duración aproximada: **36 s** solo tests, **42 s** incluyendo el reporte.
 
 ### Distribución por técnica
 
 | Técnica | Tests | Dónde |
 |---|---|---|
-| Unitarios sin Mockito | 31 | SKU, paginación, errores, API key |
-| Unitarios con Mockito | 173 | Servicios, controlador de producto e imágenes |
+| Unitarios sin Mockito | 47 | SKU, paginación, errores, API key y mappers |
+| Unitarios con Mockito | 173 | Servicios, controladores e imágenes |
 | Contrato HTTP (`@WebMvcTest`) | 28 | Todos los controladores |
 | Integración con Testcontainers | 32 | Repositorios, Specifications y Actuator |
 | Smoke | 1 | Arranque del contexto completo |
 
 ## 2. Inventario de suites
 
-### Unitarios (204)
+### Unitarios (220)
 
 | Archivo | Tests | Qué cubre |
 |---|---|---|
-| `common/util/SkuGeneratorTest` | 13 | Normalización, formato, reintentos y colisiones |
+| `common/util/SkuGeneratorTest` | 15 | Normalización, formato, reintentos, colisiones y reloj inyectado |
 | `common/util/PaginationTest` | 3 | Página 1-based de la API a 0-based de Spring Data |
 | `common/util/S3PresignedUrlGeneratorTest` | 6 | `fileKey`, extensión, expiración, DTO |
 | `common/exception/GlobalExceptionHandlerTest` | 10 | `ProblemDetail`: 400/404/409/500, `errors`, `timestamp` |
@@ -55,6 +55,8 @@ Duración aproximada: **35 s** solo tests, **46 s** incluyendo el reporte.
 | `module/inventory/InventoryServiceTest` | 7 | Filtros, `lowStock`, cantidad disponible |
 | `module/inventorymovement/InventoryMovementServiceTest` | 21 | Entradas/salidas, stock insuficiente, detalles |
 | `module/unit/MeasurementUnitServiceTest` | 34 | Unidad base/derivada, inmutabilidad, conversiones |
+| `module/inventory/mapper/InventoryMapperTest` | 7 | Cantidad disponible, stock bajo, URL pública y nulls |
+| `module/inventorymovement/mapper/InventoryMovementMapperTest` | 7 | Resumen, detalles, URLs y nulls |
 
 ### Contrato HTTP (28)
 
@@ -99,7 +101,7 @@ Duración aproximada: **35 s** solo tests, **46 s** incluyendo el reporte.
 | Manejo de errores | ✅ | `GlobalExceptionHandler` completo |
 | Controladores | ✅ Todos | Contrato HTTP de todos los endpoints |
 | Repositorios / Specifications | ✅ Todos | Queries propias contra PostgreSQL real |
-| Mappers MapStruct | ⚠️ Indirecta | Se validan a través de servicios y contrato |
+| Mappers MapStruct | ⚠️ Parcial | Inventory e InventoryMovement con tests propios; el resto se valida indirectamente |
 | Entidades / getters | ⚠️ Indirecta | Sin lógica propia |
 
 ### JaCoCo
@@ -112,11 +114,11 @@ Duración aproximada: **35 s** solo tests, **46 s** incluyendo el reporte.
 
 | Contador | Cobertura |
 |---|---|
-| Líneas | 64.2% (965/1503) |
-| Ramas | 50.2% (246/490) |
-| Instrucciones | 67.7% |
-| Métodos | 72.8% |
-| Clases | 100% (59/59) |
+| Líneas | 69.3% (1049/1513) |
+| Ramas | 59.8% (293/490) |
+| Instrucciones | 72.2% |
+| Métodos | 75.7% |
+| Clases | 100% (60/60) |
 
 No hay umbral mínimo. La cobertura es un **detector de zonas sin probar**, no una
 meta: 100% no implica comportamiento correcto.
@@ -140,8 +142,9 @@ meta: 100% no implica comportamiento correcto.
 - Integración: extender `AbstractPostgresIntegrationSupport`; el contenedor vive
   en `TestcontainersConfiguration` como `@Bean @ServiceConnection`. No declarar
   `@Container` estático por clase.
-- No afirmar el SKU completo: `SkuGenerator` usa `System.currentTimeMillis()`;
-  afirmar formato y prefijo (`^LAP-ELE-[0-9A-F]{4}$`).
+- No afirmar el SKU completo: `SkuGenerator` usa un `Clock` inyectado;
+  afirmar formato y prefijo (`^LAP-ELE-[0-9A-F]{4}$`) o usar `Clock.fixed` para
+  un valor exacto.
 
 ### Definición de terminado (DoD)
 
@@ -166,37 +169,127 @@ Un módulo, endpoint o corrección **no se considera terminado** si falta alguno
 
 ## 5. Comandos
 
+### Atajos con Make
+
 ```bash
-# Compilar tests sin ejecutarlos
-./gradlew testClasses
-
-# Una clase o paquete (sin Docker)
-./gradlew test --tests "com.afperdomo.bodegatech.module.category.*"
-./gradlew test --tests "com.afperdomo.bodegatech.common.util.SkuGeneratorTest"
-
-# Varios paquetes a la vez (sin Docker; excluye common.observability)
-./gradlew test \
-  --tests "com.afperdomo.bodegatech.common.util.*" \
-  --tests "com.afperdomo.bodegatech.common.exception.*" \
-  --tests "com.afperdomo.bodegatech.config.*" \
-  --tests "com.afperdomo.bodegatech.module.*"
-
-# Suite completa (Docker por Testcontainers)
-./gradlew test
-
-# Suite + cobertura
-./gradlew test jacocoTestReport
-# → build/reports/jacoco/test/html/index.html
-
-# Reporte advisory de suites por módulo
-./scripts/check-testing.sh
-./scripts/check-testing.sh --strict   # falla si un servicio no tiene *ServiceTest
+make test-backend    # suite completa del backend (verifica Docker)
+make test-frontend   # Vitest, una sola pasada (sin watch)
+make test            # backend + frontend
 ```
 
-Prerequisito de la suite completa:
+### Cómo saber qué test estás ejecutando
+
+| Si el archivo termina en… | Tipo | ¿Docker? |
+|---|---|---|
+| `*ServiceTest`, `*ControllerTest`, `*MapperTest` | Unitario | No |
+| `SkuGeneratorTest`, `PaginationTest`, `GlobalExceptionHandlerTest`, `ApiKeyInterceptorTest`, `S3PresignedUrlGeneratorTest` | Unitario | No |
+| `*ApiContractTest`, `*SecurityTest` | Contrato HTTP | No |
+| `*RepositoryTest`, `SpecificationsTest` | Integración (repositorio) | Sí |
+| `*IntegrationTest` | Integración (Actuator) | Sí |
+| `*ApplicationTests` | Smoke | Sí |
+
+> Los patrones de `--tests` se combinan con **OR** y van entre comillas. Para
+> separar por tipo usa **el sufijo**, no el paquete: `module.product.*` mezcla
+> unitarios, contrato y repositorio.
+
+### Unitarios — 220 tests, sin Docker
 
 ```bash
-docker compose -f compose.dev.yml up -d
+./gradlew test \
+  --tests "*ServiceTest" \
+  --tests "*ControllerTest" \
+  --tests "*MapperTest" \
+  --tests "com.afperdomo.bodegatech.common.util.*" \
+  --tests "com.afperdomo.bodegatech.common.exception.*" \
+  --tests "com.afperdomo.bodegatech.config.*"
+```
+
+`*ServiceTest` también incluye `ProductImageServiceTest`.
+
+### Contrato HTTP — 28 tests, sin Docker
+
+```bash
+./gradlew test \
+  --tests "*ApiContractTest" \
+  --tests "*SecurityTest"
+```
+
+### Repositorios y Specifications — 28 tests, con Docker
+
+```bash
+./gradlew test \
+  --tests "*RepositoryTest" \
+  --tests "*SpecificationsTest"
+```
+
+### Actuator — 4 tests, con Docker
+
+```bash
+./gradlew test --tests "*IntegrationTest"
+```
+
+### Smoke — 1 test, con Docker
+
+```bash
+./gradlew test --tests "*ApplicationTests"
+```
+
+### Suite completa — 281 tests, con Docker
+
+```bash
+./gradlew test
+```
+
+### Un solo archivo o método
+
+```bash
+# Una clase
+./gradlew test --tests "com.afperdomo.bodegatech.module.product.ProductServiceTest"
+
+# Un método
+./gradlew test --tests "com.afperdomo.bodegatech.module.product.ProductServiceTest.deleteProductNotFoundThrows"
+
+# Compilar tests sin ejecutarlos
+./gradlew testClasses
+```
+
+### Cobertura
+
+```bash
+# Suite completa + cobertura
+./gradlew test jacocoTestReport
+
+# Cobertura de un subconjunto (ej. solo unitarios)
+./gradlew test jacocoTestReport --tests "*ServiceTest"
+```
+
+Reportes:
+
+| Reporte | Ruta |
+|---|---|
+| Tests (HTML) | `build/reports/tests/test/index.html` |
+| Tests (XML) | `build/test-results/test/` |
+| Cobertura (HTML) | `build/reports/jacoco/test/html/index.html` |
+| Cobertura (XML) | `build/reports/jacoco/test/jacocoTestReport.xml` |
+
+Si Gradle responde `UP-TO-DATE` y quieres forzar la ejecución:
+
+```bash
+./gradlew test jacocoTestReport --rerun-tasks
+```
+
+### Docker
+
+Solo los tests marcados con “Sí” necesitan Docker. Basta con que el **daemon**
+esté corriendo: Testcontainers levanta su propio PostgreSQL efímero. No hace
+falta `docker compose -f compose.dev.yml up -d`; ese compose es para `bootRun`,
+no para tests.
+
+### Reporte advisory de suites
+
+```bash
+./scripts/check-testing.sh
+./scripts/check-testing.sh --strict   # falla si un servicio no tiene *ServiceTest
 ```
 
 ## 6. Cómo añadir una suite
@@ -214,9 +307,9 @@ Antes de crear la suite, revisa la **Matriz de decisión**.
 
 ## 7. Observaciones y deuda conocida
 
-- `SkuGenerator` usa `System.currentTimeMillis()`: dos colisiones en el mismo
-  milisegundo generan el mismo candidato. Los tests validan el contrato actual
-  (3 intentos), no la unicidad temporal.
+- `SkuGenerator` usa un `Clock` inyectado; los tests son deterministas. La
+  colisión en el mismo milisegundo sigue siendo posible si el reloj no avanza,
+  pero ya no depende del reloj del sistema.
 - `GlobalExceptionHandler.handleUnexpected` declara `throws Exception`; los
   tests deben declararlo.
 - `ProductServiceTest` mezcla aserciones JUnit y Mockito; no se reescribió.
@@ -225,12 +318,10 @@ Antes de crear la suite, revisa la **Matriz de decisión**.
   el método no tenía usos en producción.
 - `ProductImageRepository.setAllImagesNotMain` es `@Modifying` sin
   `clearAutomatically`; tras invocarlo hay que `flush()` + `clear()`.
-- `PagedResponse.isLast` se serializa como `last` (el getter `isLast()` pierde el
-  prefijo `is`). El modelo TypeScript declara `isLast` pero calcula el valor por
-  su cuenta, así que hoy no rompe. Si se quiere alinear, añadir
-  `@JsonProperty("isLast")` al campo y actualizar el contrato.
-- No hay CI de backend: `.github/workflows/frontend-ci.yml` solo cubre `frontend/`.
-  El estado de las pruebas se verifica localmente.
+- `PagedResponse.isLast` se expone como `isLast` mediante
+  `@JsonProperty("isLast")`; el modelo TypeScript ya coincide.
+- CI de backend: `.github/workflows/backend-ci.yml` ejecuta
+  `./gradlew test jacocoTestReport` en push/PR con Java 25 y Docker.
 - No hay umbral de cobertura. Si se añade, fijarlo después de una línea base
   estable y solo sobre paquetes de negocio.
 - `docs/api-conventions.md` sigue desactualizado en errores y paginación.

@@ -79,8 +79,9 @@ class ProductApiContractTest {
                 .andExpect(jsonPath("$.data.pageSize").value(10))
                 .andExpect(jsonPath("$.data.totalElements").value(1))
                 .andExpect(jsonPath("$.data.totalPages").value(1))
-                // Jackson serializa el getter isLast() como "last", no "isLast".
-                .andExpect(jsonPath("$.data.last").value(true));
+                // El contrato expone isLast explícitamente (no "last").
+                .andExpect(jsonPath("$.data.isLast").value(true))
+                .andExpect(jsonPath("$.data.last").doesNotExist());
     }
 
     @Test
