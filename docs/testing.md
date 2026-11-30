@@ -10,18 +10,18 @@
 
 | Métrica | Valor |
 |---|---|
-| Archivos de test | 25 |
-| Tests definidos | 237 |
-| Tests ejecutados | 236 |
+| Archivos de test | 31 |
+| Tests definidos | 265 |
+| Tests ejecutados | 264 |
 | Tests omitidos | 1 (`BodegatechApplicationTests`, `@Disabled`) |
 | Fallos | 0 |
 | Tests unitarios | 204 |
 | Tests de contrato HTTP | 28 |
-| Tests de integración | 4 (`ActuatorHealthIntegrationTest`) |
+| Tests de integración | 32 (`ActuatorHealthIntegrationTest` + repositorios + specifications) |
 | Módulos con tests unitarios | 7 de 7 |
 
 Verificado con `./gradlew test` (Docker en ejecución, Testcontainers incluido).
-Duración aproximada: **7 s** solo unitarios, **28 s** la suite completa.
+Duración aproximada: **7 s** solo unitarios, **35 s** la suite completa.
 
 ### Distribución por técnica
 
@@ -30,7 +30,7 @@ Duración aproximada: **7 s** solo unitarios, **28 s** la suite completa.
 | Unitarios sin Mockito | 31 | `SkuGeneratorTest`, `GlobalExceptionHandlerTest`, `ApiKeyInterceptorTest`, `PaginationTest` |
 | Unitarios con Mockito | 173 | Servicios de todos los módulos, controladores e imágenes de producto |
 | Contrato HTTP (`@WebMvcTest`) | 28 | Todos los controladores: producto, categoría, proveedor, bodega, unidad, inventario, movimientos, imágenes y callback interno |
-| Integración con Testcontainers | 4 | Actuator + PostgreSQL 16 |
+| Integración con Testcontainers | 32 | Actuator + repositorios + specifications |
 | Smoke | 1 (deshabilitado) | `BodegatechApplicationTests` |
 
 ## 2. Inventario de suites
@@ -60,6 +60,12 @@ Duración aproximada: **7 s** solo unitarios, **28 s** la suite completa.
 | `module/inventory/InventoryApiContractTest` | Contrato HTTP | 2 | list 200 con filtros, detalle 404 |
 | `module/inventorymovement/InventoryMovementApiContractTest` | Contrato HTTP | 2 | create 201, stock insuficiente 409 |
 | `module/product/ProductImageApiContractTest` | Contrato HTTP | 3 | presigned 201, confirm 200, set-main 204 |
+| `module/product/ProductRepositoryTest` | Integración | 6 | `findAllActive/Inactive`, `findByIdActive`, barcode, `skuExists` |
+| `module/category/CategoryRepositoryTest` | Integración | 4 | `findByNameIgnoreCase`, `findByIdActive`, `countByCategoryId` |
+| `module/unit/MeasurementUnitRepositoryTest` | Integración | 6 | `allExistAndActive`, unidad base por tipo, orden por factor |
+| `module/inventory/InventoryRepositoryTest` | Integración | 4 | Búsqueda producto-bodega, existencia, `findByIdRaw` |
+| `module/product/ProductImageRepositoryTest` | Integración | 3 | `existsBy...`, listado por estado, `setAllImagesNotMain` |
+| `module/inventory/SpecificationsTest` | Integración | 5 | `lowStock`, filtros de inventario, categoría y unidad |
 | `common/observability/ActuatorHealthIntegrationTest` | Integración | 4 | Health, liveness, readiness y Swagger |
 | `BodegatechApplicationTests` | Smoke | 1 (skip) | `contextLoads` — deshabilitado |
 
@@ -71,7 +77,7 @@ Duración aproximada: **7 s** solo unitarios, **28 s** la suite completa.
 | Utilidades | ✅ SKU, S3, API key | Sin dependencias de Spring |
 | Manejo de errores | ✅ | `GlobalExceptionHandler` completo |
 | Controladores | ✅ Todos | Contrato HTTP de todos los controladores (iteración 2b) |
-| Repositorios / Specifications | ❌ | Sin tests de queries reales |
+| Repositorios / Specifications | ✅ Todos | Queries propias y Specifications cubiertas con PostgreSQL real |
 | Mappers MapStruct | ❌ | Se validan indirectamente |
 | Entidades / getters | ❌ | Sin lógica propia |
 
@@ -94,6 +100,9 @@ Duración aproximada: **7 s** solo unitarios, **28 s** la suite completa.
 - Contrato HTTP con `@WebMvcTest(controllers = ..., properties = "app.api-key=...")`,
   `MockMvc` y `@MockitoBean`. No usa base de datos ni servidor real; no sustituir
   por `@SpringBootTest` salvo que se quiera probar la pila completa.
+- Integración: extender `AbstractPostgresIntegrationSupport`; el contenedor vive
+  en `TestcontainersConfiguration` como `@Bean @ServiceConnection`. No declarar
+  `@Container` estático por clase.
 - No afirmar el SKU completo: `SkuGenerator` usa `System.currentTimeMillis()`;
   afirmar formato y prefijo (`^LAP-ELE-[0-9A-F]{4}$`).
 
@@ -163,7 +172,8 @@ docker compose -f compose.dev.yml up -d
 | 1 | Unitarios puros + mocks | Unitario | 161 | 11 nuevos + 1 ampliado | No | No | ✅ Completada |
 | 2 | Contrato HTTP | `@WebMvcTest` | 12 | 3 | Sí (añadida) | No | ✅ Completada |
 | 2b | Contrato HTTP restante | `@WebMvcTest` | 16 | 6 | No | No | ✅ Completada |
-| 3 | Persistencia | Testcontainers | 28 | 6 | No | Sí | ⬜ Pendiente |
+| 3a | Persistencia (product, category, unit) | Testcontainers | 16 | 3 | No | Sí | ✅ Completada |
+| 3b | Persistencia (inventory, images, specs) | Testcontainers | 12 | 3 | No | Sí | ✅ Completada |
 | 4 | Infra de testing | Build/docs | 0 | 3–4 mod | No | No | ⬜ Pendiente |
 
 ### Iteración 2 — Contrato HTTP (12 tests) — ✅ Completada
@@ -201,13 +211,18 @@ dependencias nuevas ni Docker.
 Se pueden agrupar varios controladores en un mismo `@WebMvcTest` para compartir
 contexto, a costa de un archivo con más responsabilidades.
 
-### Iteración 3 — Persistencia (28 tests)
+### Iteración 3a — Persistencia (16 tests) — ✅ Completada
 
 | Archivo | Tests | Qué aporta |
 |---|---|---|
 | `module/product/ProductRepositoryTest` | 6 | `findAllActive/Inactive`, `findByIdActive`, barcode, `skuExists` |
 | `module/category/CategoryRepositoryTest` | 4 | `findByNameIgnoreCase`, `findByIdActive`, `countByCategoryId` |
 | `module/unit/MeasurementUnitRepositoryTest` | 6 | `allExistAndActive`, unidad base por tipo, orden por factor |
+
+### Iteración 3b — Persistencia restante (12 tests) — ✅ Completada
+
+| Archivo | Tests | Qué aporta |
+|---|---|---|
 | `module/inventory/InventoryRepositoryTest` | 4 | Búsqueda producto-bodega, existencia, `findByIdRaw` |
 | `module/product/ProductImageRepositoryTest` | 3 | `existsBy...`, listado por estado, `setAllImagesNotMain` |
 | `module/inventory/SpecificationsTest` | 5 | `lowStock`, filtros y specifications de categoría/unidad |
@@ -216,14 +231,17 @@ Requisitos:
 
 - Sin dependencias nuevas: ya están `testcontainers-postgresql`,
   `testcontainers-junit-jupiter` y `spring-boot-testcontainers`.
-- Patrón: clase base `AbstractPostgresIntegrationTest` con `@SpringBootTest`,
-  `@ActiveProfiles("test")`, `@Testcontainers`, contenedor estático
-  `postgres:16-alpine` y `@Transactional` para rollback.
+- Patrón: extender `AbstractPostgresIntegrationSupport`. El contenedor es un
+  `@Bean @ServiceConnection` en `TestcontainersConfiguration`, compartido por el
+  contexto y gestionado por Spring Boot.
+- No declarar `@Container` estático por clase: cada clase arrancaría un puerto
+  distinto y el contexto cacheado apuntaría a un contenedor ya detenido.
+- `@Transactional` en la base para revertir cada test.
+- `ProductImageRepository.setAllImagesNotMain` es un bulk update: hacer
+  `entityManager.flush()` + `clear()` antes de releer el estado.
 - No usar `@DataJpaTest` sin más: ese slice no importa Liquibase en Boot 4 y el
   esquema no existiría. Si se prefiere, añadir `spring-boot-data-jpa-test` +
   `@ImportAutoConfiguration(LiquibaseAutoConfiguration.class)`.
-- Se puede dividir en 3a (`product`, `category`, `unit`) y 3b (`inventory`,
-  `productimage`, `specifications`).
 
 ### Iteración 4 — Infraestructura de testing
 
@@ -242,8 +260,6 @@ hasta medir una línea base.
 
 | Gap | Riesgo actual | Iteración |
 |---|---|---|
-| Queries JPA y Specifications | Un `@Query` o `Specification` mal escrito solo falla en runtime | 3 |
-| Migraciones Liquibase | Se validan de forma implícita en Actuator, no con datos | 3 |
 | Cobertura medible | No hay número objetivo ni reporte | 4 |
 | Perfil de test dedicado | `@ActiveProfiles("test")` no tiene archivo propio | 4 |
 | Smoke test | `contextLoads` nunca corre | 4 |
@@ -256,6 +272,12 @@ hasta medir una línea base.
 - `GlobalExceptionHandler.handleUnexpected` declara `throws Exception`; los
   tests deben declararlo.
 - `ProductServiceTest` mezcla aserciones JUnit y Mockito; no se reescribió.
+- `MeasurementUnitRepository.allExistAndActive` solo comprobaba que existiera al
+  menos una unidad activa. Corregido en 3a con `countActiveByIdIn` + método
+  default; el método no tenía usos en producción.
+- `ProductImageRepository.setAllImagesNotMain` es `@Modifying` sin
+  `clearAutomatically`; tras invocarlo hay que `flush()` + `clear()` para leer el
+  estado real. Documentado en 3b.
 - `PagedResponse.isLast` se serializa como `last` (el getter `isLast()` pierde el
   prefijo `is`). El modelo TypeScript declara `isLast` pero calcula el valor por
   su cuenta, así que hoy no rompe. Si se quiere alinear, añadir
@@ -274,7 +296,9 @@ Antes de crear la suite, revisa la **Matriz de decisión** de la sección 3.
    colaboradores externos.
 3. Cubrir camino feliz, límites y cada rama de error (`assertThatThrownBy`).
 4. Ejecutar `./gradlew test --tests "...<Clase>Test"` antes de la suite completa.
-5. Actualizar la tabla de la sección 2 y la hoja de ruta de la sección 5.
+5. Para persistencia, extender `AbstractPostgresIntegrationSupport`; no declarar
+   contenedor propio.
+6. Actualizar la tabla de la sección 2 y la hoja de ruta de la sección 5.
 
 ## 9. Mantenimiento de este documento
 

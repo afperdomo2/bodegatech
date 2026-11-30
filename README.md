@@ -338,7 +338,7 @@ Los tests de integración usan **Testcontainers**, que levanta un PostgreSQL rea
 
 > El proyecto **no** tiene el plugin JaCoCo configurado, por lo que `./gradlew jacocoTestReport` no existe todavía.
 
-Suites actuales: **237 tests definidos, 236 ejecutados, 0 fallos** — 204 unitarios, 28 de contrato HTTP y 4 de integración. `BodegatechApplicationTests` sigue deshabilitado. Docker solo lo necesita la suite de integración, pero `./gradlew test` la incluye, así que el comando completo requiere Docker.
+Suites actuales: **265 tests definidos, 264 ejecutados, 0 fallos** — 204 unitarios, 28 de contrato HTTP y 32 de integración. `BodegatechApplicationTests` sigue deshabilitado. Docker solo lo necesita la suite de integración, pero `./gradlew test` la incluye, así que el comando completo requiere Docker.
 
 El inventario por suite, las convenciones y la hoja de ruta (contrato HTTP y persistencia) están en [`docs/testing.md`](docs/testing.md).
 

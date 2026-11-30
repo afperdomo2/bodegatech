@@ -22,8 +22,18 @@ public interface MeasurementUnitRepository extends JpaRepository<MeasurementUnit
 
     Optional<MeasurementUnit> findByAbbreviationIgnoreCase(String abbreviation);
 
-    @Query("SELECT CASE WHEN COUNT(u) > 0 THEN true ELSE false END FROM MeasurementUnit u WHERE u.id IN :ids AND u.isActive = true")
-    boolean allExistAndActive(@Param("ids") Iterable<UUID> ids);
+    @Query("SELECT COUNT(u) FROM MeasurementUnit u WHERE u.id IN :ids AND u.isActive = true")
+    long countActiveByIdIn(@Param("ids") Iterable<UUID> ids);
+
+    /**
+     * Verifica que todos los IDs existan y estén activos.
+     * Compara la cantidad de unidades activas contra el tamaño de la lista recibida.
+     */
+    default boolean allExistAndActive(Iterable<UUID> ids) {
+        java.util.List<UUID> idList = new java.util.ArrayList<>();
+        ids.forEach(idList::add);
+        return !idList.isEmpty() && countActiveByIdIn(idList) == idList.size();
+    }
 
     /**
      * Encuentra la unidad base de un tipo específico.
