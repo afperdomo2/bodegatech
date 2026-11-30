@@ -399,8 +399,8 @@ npx skills ls   # verificar
 ## 🤝 Contribuir
 
 Las reglas de ramas, commits, tests y Pull Requests están en [`CONTRIBUTING.md`](CONTRIBUTING.md).
-En resumen: rama corta desde `main`, Conventional Commits, tests obligatorios para lógica nueva y PR
-con el CI en verde.
+En resumen: rama corta desde `develop`, PR a `develop`, y solo `develop` promueve a `main` con el CI
+en verde.
 
 ## 📄 Licencia
 

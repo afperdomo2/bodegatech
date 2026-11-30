@@ -1,0 +1,24 @@
+name: Branch guard
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  only-from-develop:
+    name: only-from-develop
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verificar rama de origen
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          if [ "$HEAD_REF" != "develop" ]; then
+            echo "::error::Los PR a main deben venir de develop. Origen: $HEAD_REF"
+            echo "Abre el PR contra develop y, cuando esté listo, promueve develop a main."
+            exit 1
+          fi
+          echo "OK: el PR viene de develop."
