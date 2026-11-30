@@ -16,6 +16,7 @@ import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -94,5 +95,22 @@ class InventoryMovementApiContractTest {
                 .andExpect(jsonPath("$.type").value("https://bodegatech.com/errors/conflict"))
                 .andExpect(jsonPath("$.detail").value(
                         org.hamcrest.Matchers.containsString("Stock insuficiente")));
+    }
+
+    @Test
+    void getMovementReturnsDetail() throws Exception {
+        UUID movementId = UUID.randomUUID();
+        InventoryMovementDto dto = InventoryMovementDto.builder()
+                .id(movementId)
+                .type("PURCHASE_ENTRY")
+                .detailCount(0)
+                .details(List.of())
+                .build();
+        when(movementService.findById(movementId)).thenReturn(dto);
+
+        mockMvc.perform(get(BASE_PATH + "/{id}", movementId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.id").value(movementId.toString()))
+                .andExpect(jsonPath("$.data.type").value("PURCHASE_ENTRY"));
     }
 }

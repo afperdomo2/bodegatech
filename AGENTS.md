@@ -43,12 +43,13 @@ pnpm ng generate component features/{feature}/pages/{page} --standalone --skip-t
 pnpm ng generate service core/services/{service}
 
 # Tests (desde la raíz)
-make test-backend     # suite completa del backend (Docker)
-make test-frontend    # Vitest, sin watch
-make test             # backend + frontend
+make test-backend          # suite completa del backend (Docker)
+make test-backend-coverage # suite + reporte y umbral JaCoCo (85/75)
+make test-frontend         # Vitest, sin watch
+make test                  # backend + frontend
 ```
 
-> Cobertura: `./gradlew test jacocoTestReport` → `build/reports/jacoco/test/html/index.html`. JaCoCo 0.8.16, sin umbral mínimo.
+> Cobertura: `./gradlew test jacocoTestReport jacocoTestCoverageVerification` → `build/reports/jacoco/test/html/index.html`. JaCoCo 0.8.16, umbral 85% líneas / 75% ramas y excluye `*MapperImpl`.
 
 ## Documentación obligatoria — leer ANTES de planificar
 
@@ -64,7 +65,7 @@ make test             # backend + frontend
 
 - **Tests del backend (unitarios, contrato HTTP, persistencia):**
   leer `docs/testing.md` antes de crear o modificar módulos, servicios, endpoints,
-  repositorios o queries. Ahí están el inventario, las convenciones y la hoja de ruta.
+  repositorios o queries. Ahí están el inventario, las convenciones, la cobertura y la deuda conocida.
 
 - **Frontend (componentes, signals, routing, DI, forms, HTTP, UI, Tailwind, directivas, testing, etc.):**
   leer `docs/frontend.md` **COMPLETAMENTE** (sección de skills disponibles) y cargar **OBLIGATORIAMENTE** la(s) skill(s) apropiada(s) según la tarea específica.
@@ -125,7 +126,9 @@ make test             # backend + frontend
 
 - No se considera terminado un cambio con lógica nueva si no trae su test.
 - Un cambio solo de documentación o configuración sin lógica no requiere test.
-- Toda suite nueva o modificada se refleja en `docs/testing.md` (inventario, totales y hoja de ruta).
+- **No crear tests para código generado** (`*MapperImpl`, DTOs, entidades, getters).
+  JaCoCo los excluye; los mappers con lógica propia sí se testean.
+- Toda suite nueva o modificada se refleja en `docs/testing.md` (inventario, totales y cobertura).
 - Estado rápido de cobertura por módulo: `./scripts/check-testing.sh` (advisory).
 - Convenciones y comandos: `docs/testing.md`. No duplicar aquí.
 
@@ -158,7 +161,7 @@ make test             # backend + frontend
 13. **Errores = RFC 9457 `ProblemDetail`** (`application/problem+json`): validación 400 expone `errors`, negocio 409. En la práctica `ApiResponse` se usa solo para éxitos. `docs/api-conventions.md` aún muestra `success:false` y 422: está obsoleto.
 14. **`PagedResponse` real:** `items`, `currentPage`, `pageSize`, `totalElements`, `totalPages`, `isLast`. El README muestra `content/page/size/last` (obsoleto).
 15. **ESLint del frontend:** `@typescript-eslint/no-explicit-any` y `consistent-type-imports` son `error`; `pnpm build` corre lint antes del build.
-16. **Módulo nuevo sin tests o `docs/testing.md` desactualizado.** Todo módulo nuevo actualiza el inventario, los totales y la hoja de ruta de `docs/testing.md`. Ver **Tests obligatorios por cambio**.
+16. **Módulo nuevo sin tests o `docs/testing.md` desactualizado.** Todo módulo nuevo actualiza el inventario, los totales y la cobertura de `docs/testing.md`. Ver **Tests obligatorios por cambio**.
 
 ## Planes y resúmenes de cambios
 

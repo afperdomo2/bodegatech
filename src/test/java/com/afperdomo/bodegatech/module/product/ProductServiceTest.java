@@ -637,4 +637,52 @@ class ProductServiceTest {
         verify(skuGenerator, never()).generateUniqueSku(anyString(), anyString(), any());
         assertEquals("LAP-ELE-4F2A", product.getSku());
     }
+
+    @Test
+    void updateProductWithMissingNewCategoryThrows() {
+        UUID newCategoryId = UUID.randomUUID();
+        updateRequest = UpdateProductRequest.builder().categoryId(newCategoryId).build();
+
+        when(productRepository.findById(productId)).thenReturn(Optional.of(product));
+        when(categoryRepository.findByIdActive(newCategoryId)).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class, () -> productService.updateProduct(productId, updateRequest));
+        verify(productRepository, never()).save(any());
+    }
+
+    @Test
+    void updateProductWithMaxStockBelowCurrentMinStockThrows() {
+        updateRequest = UpdateProductRequest.builder().maxStock(new BigDecimal("5.00")).build();
+
+        when(productRepository.findById(productId)).thenReturn(Optional.of(product));
+
+        assertThrows(IllegalArgumentException.class, () -> productService.updateProduct(productId, updateRequest));
+        verify(productRepository, never()).save(any());
+    }
+
+    @Test
+    void updateProductWithSameUnitSkipsLookup() {
+        updateRequest = UpdateProductRequest.builder().unitId(unitId).build();
+
+        when(productRepository.findById(productId)).thenReturn(Optional.of(product));
+        when(productRepository.save(any(Product.class))).thenReturn(product);
+        when(productMapper.toDto(product)).thenReturn(productDto);
+
+        productService.updateProduct(productId, updateRequest);
+
+        verify(measurementUnitRepository, never()).findByIdActive(any());
+    }
+
+    @Test
+    void updateProductWithSameSupplierSkipsLookup() {
+        updateRequest = UpdateProductRequest.builder().supplierId(supplierId).build();
+
+        when(productRepository.findById(productId)).thenReturn(Optional.of(product));
+        when(productRepository.save(any(Product.class))).thenReturn(product);
+        when(productMapper.toDto(product)).thenReturn(productDto);
+
+        productService.updateProduct(productId, updateRequest);
+
+        verify(supplierRepository, never()).findByIdAndIsActiveTrue(any());
+    }
 }

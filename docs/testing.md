@@ -10,17 +10,17 @@
 
 | Métrica | Valor |
 |---|---|
-| Archivos de test | 33 |
-| Tests definidos | 281 |
-| Tests ejecutados | 281 |
+| Archivos de test | 34 |
+| Tests definidos | 322 |
+| Tests ejecutados | 322 |
 | Tests omitidos | 0 |
 | Fallos | 0 |
-| Tests unitarios | 220 |
-| Tests de contrato HTTP | 28 |
+| Tests unitarios | 245 |
+| Tests de contrato HTTP | 44 |
 | Tests de integración | 32 |
 | Smoke | 1 |
-| Cobertura de líneas (JaCoCo) | 69.3% |
-| Cobertura de ramas (JaCoCo) | 59.8% |
+| Cobertura de líneas (JaCoCo) | 93.7% |
+| Cobertura de ramas (JaCoCo) | 88.7% |
 
 Verificado con `./gradlew test jacocoTestReport` (Docker en ejecución).
 Duración aproximada: **36 s** solo tests, **42 s** incluyendo el reporte.
@@ -29,24 +29,24 @@ Duración aproximada: **36 s** solo tests, **42 s** incluyendo el reporte.
 
 | Técnica | Tests | Dónde |
 |---|---|---|
-| Unitarios sin Mockito | 47 | SKU, paginación, errores, API key y mappers |
-| Unitarios con Mockito | 173 | Servicios, controladores e imágenes |
-| Contrato HTTP (`@WebMvcTest`) | 28 | Todos los controladores |
+| Unitarios sin Mockito | 68 | SKU, paginación, errores, API key y mappers |
+| Unitarios con Mockito | 177 | Servicios, controladores e imágenes |
+| Contrato HTTP (`@WebMvcTest`) | 44 | Todos los controladores |
 | Integración con Testcontainers | 32 | Repositorios, Specifications y Actuator |
 | Smoke | 1 | Arranque del contexto completo |
 
 ## 2. Inventario de suites
 
-### Unitarios (220)
+### Unitarios (245)
 
 | Archivo | Tests | Qué cubre |
 |---|---|---|
 | `common/util/SkuGeneratorTest` | 15 | Normalización, formato, reintentos, colisiones y reloj inyectado |
 | `common/util/PaginationTest` | 3 | Página 1-based de la API a 0-based de Spring Data |
 | `common/util/S3PresignedUrlGeneratorTest` | 6 | `fileKey`, extensión, expiración, DTO |
-| `common/exception/GlobalExceptionHandlerTest` | 10 | `ProblemDetail`: 400/404/409/500, `errors`, `timestamp` |
+| `common/exception/GlobalExceptionHandlerTest` | 23 | `ProblemDetail`, traducción de tipos y ramas de SpringDoc |
 | `config/ApiKeyInterceptorTest` | 5 | Header `X-Internal-Api-Key` |
-| `module/product/ProductServiceTest` | 29 | Reglas de producto: SKU, barcode, stock, unidad, proveedor, estado |
+| `module/product/ProductServiceTest` | 33 | Reglas de producto: SKU, barcode, stock, unidad, proveedor, estado |
 | `module/product/ProductControllerTest` | 13 | Delegación, envelope y ordenamiento |
 | `module/product/ProductImageServiceTest` | 22 | Presigned, confirmación, principal, borrado S3, estados |
 | `module/category/CategoryServiceTest` | 13 | Unicidad, 404, categoría en uso |
@@ -57,20 +57,21 @@ Duración aproximada: **36 s** solo tests, **42 s** incluyendo el reporte.
 | `module/unit/MeasurementUnitServiceTest` | 34 | Unidad base/derivada, inmutabilidad, conversiones |
 | `module/inventory/mapper/InventoryMapperTest` | 7 | Cantidad disponible, stock bajo, URL pública y nulls |
 | `module/inventorymovement/mapper/InventoryMovementMapperTest` | 7 | Resumen, detalles, URLs y nulls |
+| `module/product/mapper/ProductMapperTest` | 8 | Relaciones, imágenes READY, URLs y nulls |
 
-### Contrato HTTP (28)
+### Contrato HTTP (44)
 
 | Archivo | Tests | Qué cubre |
 |---|---|---|
-| `module/product/ProductApiContractTest` | 6 | Envelope, 201/204, 400 con `errors`, 404, JSON inválido |
-| `module/category/CategoryApiContractTest` | 3 | 409 duplicado, 409 en uso, 404 |
+| `module/product/ProductApiContractTest` | 9 | Envelope, 201/204, 400 con `errors`, 404, JSON inválido, get/update/stats |
+| `module/category/CategoryApiContractTest` | 9 | 409 duplicado, 409 en uso, 404 y caminos de éxito (list/get/create/update/delete/stats) |
 | `module/product/InternalEndpointSecurityTest` | 3 | 403 sin/con API key errónea, 204 con la correcta |
-| `module/supplier/SupplierApiContractTest` | 3 | list 200, create 201, NIT duplicado 409 |
-| `module/warehouse/WarehouseApiContractTest` | 3 | list 200, create 201, código duplicado 409 |
-| `module/unit/MeasurementUnitApiContractTest` | 3 | list 200, create 201, `/{id}/related` 200 |
-| `module/inventory/InventoryApiContractTest` | 2 | list 200 con filtros, detalle 404 |
-| `module/inventorymovement/InventoryMovementApiContractTest` | 2 | create 201, stock insuficiente 409 |
-| `module/product/ProductImageApiContractTest` | 3 | presigned 201, confirm 200, set-main 204 |
+| `module/supplier/SupplierApiContractTest` | 4 | list/create/get y NIT duplicado |
+| `module/warehouse/WarehouseApiContractTest` | 4 | list/create/get y código duplicado |
+| `module/unit/MeasurementUnitApiContractTest` | 4 | list/create/get/related |
+| `module/inventory/InventoryApiContractTest` | 3 | list con filtros, get y 404 |
+| `module/inventorymovement/InventoryMovementApiContractTest` | 3 | create, get y stock insuficiente |
+| `module/product/ProductImageApiContractTest` | 5 | presigned, confirm, set-main, get y delete |
 
 ### Integración (32)
 
@@ -99,29 +100,34 @@ Duración aproximada: **36 s** solo tests, **42 s** incluyendo el reporte.
 | Servicios | ✅ Todos | Reglas de negocio y ramas de error |
 | Utilidades | ✅ SKU, paginación, S3, API key | Sin dependencias de Spring |
 | Manejo de errores | ✅ | `GlobalExceptionHandler` completo |
-| Controladores | ✅ Todos | Contrato HTTP de todos los endpoints |
+| Controladores | ✅ 80% | Todos con contrato HTTP; faltan update/delete/stats en algunos |
 | Repositorios / Specifications | ✅ Todos | Queries propias contra PostgreSQL real |
-| Mappers MapStruct | ⚠️ Parcial | Inventory e InventoryMovement con tests propios; el resto se valida indirectamente |
+| Mappers MapStruct | ✅ Product, Inventory, InventoryMovement | `*MapperImpl` generado excluido de JaCoCo |
 | Entidades / getters | ⚠️ Indirecta | Sin lógica propia |
 
 ### JaCoCo
 
 ```bash
-./gradlew test jacocoTestReport
+./gradlew test jacocoTestReport jacocoTestCoverageVerification
 # → build/reports/jacoco/test/html/index.html
 # → build/reports/jacoco/test/jacocoTestReport.xml
 ```
 
 | Contador | Cobertura |
 |---|---|
-| Líneas | 69.3% (1049/1513) |
-| Ramas | 59.8% (293/490) |
-| Instrucciones | 72.2% |
-| Métodos | 75.7% |
-| Clases | 100% (60/60) |
+| Líneas | 93.7% (1112/1187) |
+| Ramas | 88.7% (337/380) |
+| Instrucciones | 95.0% |
+| Métodos | 90.7% |
+| Clases | 100% (53/53) |
 
-No hay umbral mínimo. La cobertura es un **detector de zonas sin probar**, no una
-meta: 100% no implica comportamiento correcto.
+El reporte excluye `**/*MapperImpl*.class` (código generado por MapStruct). Los
+mappers con lógica propia (`ProductMapper`, `InventoryMapper`,
+`InventoryMovementMapper`) sí se testean y sí cuentan.
+
+**Umbral:** 85% de líneas y 75% de ramas, verificado por
+`jacocoTestCoverageVerification` (también en CI). No es una meta de 100%; la
+cobertura es un detector de zonas sin probar, no una garantía de corrección.
 
 ## 4. Convenciones
 
@@ -145,6 +151,9 @@ meta: 100% no implica comportamiento correcto.
 - No afirmar el SKU completo: `SkuGenerator` usa un `Clock` inyectado;
   afirmar formato y prefijo (`^LAP-ELE-[0-9A-F]{4}$`) o usar `Clock.fixed` para
   un valor exacto.
+- **No testear código generado**: `*MapperImpl`, DTOs, entidades y getters.
+  JaCoCo excluye `**/*MapperImpl*.class`. Los mappers con lógica propia
+  (`InventoryMapper`, `InventoryMovementMapper`) sí se testean.
 
 ### Definición de terminado (DoD)
 
@@ -172,9 +181,10 @@ Un módulo, endpoint o corrección **no se considera terminado** si falta alguno
 ### Atajos con Make
 
 ```bash
-make test-backend    # suite completa del backend (verifica Docker)
-make test-frontend   # Vitest, una sola pasada (sin watch)
-make test            # backend + frontend
+make test-backend          # suite completa del backend (verifica Docker)
+make test-backend-coverage # suite + reporte y umbral JaCoCo (85/75)
+make test-frontend         # Vitest, una sola pasada (sin watch)
+make test                  # backend + frontend
 ```
 
 ### Cómo saber qué test estás ejecutando
@@ -192,7 +202,7 @@ make test            # backend + frontend
 > separar por tipo usa **el sufijo**, no el paquete: `module.product.*` mezcla
 > unitarios, contrato y repositorio.
 
-### Unitarios — 220 tests, sin Docker
+### Unitarios — 245 tests, sin Docker
 
 ```bash
 ./gradlew test \
@@ -206,7 +216,7 @@ make test            # backend + frontend
 
 `*ServiceTest` también incluye `ProductImageServiceTest`.
 
-### Contrato HTTP — 28 tests, sin Docker
+### Contrato HTTP — 44 tests, sin Docker
 
 ```bash
 ./gradlew test \
@@ -234,7 +244,7 @@ make test            # backend + frontend
 ./gradlew test --tests "*ApplicationTests"
 ```
 
-### Suite completa — 281 tests, con Docker
+### Suite completa — 322 tests, con Docker
 
 ```bash
 ./gradlew test
@@ -256,8 +266,8 @@ make test            # backend + frontend
 ### Cobertura
 
 ```bash
-# Suite completa + cobertura
-./gradlew test jacocoTestReport
+# Suite completa + cobertura + umbral
+./gradlew test jacocoTestReport jacocoTestCoverageVerification
 
 # Cobertura de un subconjunto (ej. solo unitarios)
 ./gradlew test jacocoTestReport --tests "*ServiceTest"

@@ -1,7 +1,9 @@
 package com.afperdomo.bodegatech.module.product;
 
 import com.afperdomo.bodegatech.common.exception.ResourceNotFoundException;
+import com.afperdomo.bodegatech.common.response.StatusStatsDto;
 import com.afperdomo.bodegatech.module.product.controller.ProductController;
+import com.afperdomo.bodegatech.module.product.dto.response.ProductDetail;
 import com.afperdomo.bodegatech.module.product.dto.response.ProductDto;
 import com.afperdomo.bodegatech.module.product.dto.response.ProductSummaryDto;
 import com.afperdomo.bodegatech.module.product.service.ProductService;
@@ -24,6 +26,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -180,5 +183,62 @@ class ProductApiContractTest {
                 .andExpect(content().string(""));
 
         verify(productService).deleteProduct(productId);
+    }
+
+    @Test
+    void getProductReturnsDetail() throws Exception {
+        UUID productId = UUID.randomUUID();
+        ProductDetail detail = ProductDetail.builder()
+                .id(productId)
+                .name("Laptop Dell")
+                .sku("LAP-ELE-4F2A")
+                .salePrice(new BigDecimal("1500.00"))
+                .isActive(true)
+                .images(List.of())
+                .build();
+        when(productService.findProductById(productId)).thenReturn(detail);
+
+        mockMvc.perform(get(BASE_PATH + "/{id}", productId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.id").value(productId.toString()))
+                .andExpect(jsonPath("$.data.name").value("Laptop Dell"))
+                .andExpect(jsonPath("$.data.sku").value("LAP-ELE-4F2A"));
+    }
+
+    @Test
+    void updateProductReturnsUpdatedProduct() throws Exception {
+        UUID productId = UUID.randomUUID();
+        ProductDto updated = ProductDto.builder()
+                .id(productId)
+                .name("Laptop Dell Pro")
+                .sku("LAP-ELE-7C4D")
+                .salePrice(new BigDecimal("1800.00"))
+                .isActive(true)
+                .build();
+        when(productService.updateProduct(eq(productId), any())).thenReturn(updated);
+
+        mockMvc.perform(patch(BASE_PATH + "/{id}", productId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name": "Laptop Dell Pro", "salePrice": 1800.00}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value("Producto actualizado exitosamente"))
+                .andExpect(jsonPath("$.data.name").value("Laptop Dell Pro"));
+    }
+
+    @Test
+    void getProductStatsReturnsCounts() throws Exception {
+        when(productService.getStats()).thenReturn(StatusStatsDto.builder()
+                .total(10)
+                .active(8)
+                .inactive(2)
+                .build());
+
+        mockMvc.perform(get(BASE_PATH + "/stats"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.total").value(10))
+                .andExpect(jsonPath("$.data.active").value(8))
+                .andExpect(jsonPath("$.data.inactive").value(2));
     }
 }

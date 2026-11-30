@@ -2,6 +2,7 @@ package com.afperdomo.bodegatech.module.inventory;
 
 import com.afperdomo.bodegatech.common.exception.ResourceNotFoundException;
 import com.afperdomo.bodegatech.module.inventory.controller.InventoryController;
+import com.afperdomo.bodegatech.module.inventory.dto.response.InventoryDto;
 import com.afperdomo.bodegatech.module.inventory.dto.response.InventorySummaryDto;
 import com.afperdomo.bodegatech.module.inventory.service.InventoryService;
 import org.junit.jupiter.api.Test;
@@ -80,5 +81,22 @@ class InventoryApiContractTest {
                 .andExpect(jsonPath("$.type").value("https://bodegatech.com/errors/not-found"))
                 .andExpect(jsonPath("$.detail").value(
                         "Inventario con ID '" + inventoryId + "' no fue encontrado"));
+    }
+
+    @Test
+    void getInventoryReturnsDetail() throws Exception {
+        UUID inventoryId = UUID.randomUUID();
+        InventoryDto dto = InventoryDto.builder()
+                .id(inventoryId)
+                .quantity(new BigDecimal("10.0000"))
+                .reservedQuantity(new BigDecimal("3.0000"))
+                .availableQuantity(new BigDecimal("7.0000"))
+                .build();
+        when(inventoryService.findById(inventoryId)).thenReturn(dto);
+
+        mockMvc.perform(get(BASE_PATH + "/{id}", inventoryId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.id").value(inventoryId.toString()))
+                .andExpect(jsonPath("$.data.availableQuantity").value(7.0));
     }
 }

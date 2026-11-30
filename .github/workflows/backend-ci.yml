@@ -43,7 +43,7 @@ jobs:
         run: chmod +x gradlew
 
       - name: Tests + coverage
-        run: ./gradlew test jacocoTestReport --no-daemon --stacktrace
+        run: ./gradlew test jacocoTestReport jacocoTestCoverageVerification --no-daemon --stacktrace
 
       - name: Upload test reports
         if: always()

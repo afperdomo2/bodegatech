@@ -115,4 +115,20 @@ class SupplierApiContractTest {
                 .andExpect(jsonPath("$.type").value("https://bodegatech.com/errors/conflict"))
                 .andExpect(jsonPath("$.detail").value("El NIT 900123456 ya está registrado"));
     }
+
+    @Test
+    void getSupplierReturnsOk() throws Exception {
+        UUID supplierId = UUID.randomUUID();
+        SupplierDto dto = SupplierDto.builder()
+                .id(supplierId)
+                .name("Proveedor ABC")
+                .nit("900123456")
+                .build();
+        when(supplierService.findSupplierById(supplierId)).thenReturn(dto);
+
+        mockMvc.perform(get(BASE_PATH + "/{id}", supplierId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.id").value(supplierId.toString()))
+                .andExpect(jsonPath("$.data.nit").value("900123456"));
+    }
 }

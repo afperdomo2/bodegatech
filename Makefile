@@ -16,14 +16,14 @@ CF_ARCH := $(if $(filter aarch64 arm64,$(HOST_ARCH)),arm64,amd64)
 
 .DEFAULT_GOAL := help
 .PHONY: help setup env up down reset logs psql backend build-backend \
-	test-backend test-class health install frontend build-frontend \
+	test-backend test-backend-coverage test-class health install frontend build-frontend \
 	test-frontend lint format build test clean \
 	tf-fmt tf-validate tf-bootstrap tf-init tf-init-reconfigure tf-plan tf-apply tf-output tf-destroy \
 	tunnel-install tunnel
 
 help: ## Lista los comandos disponibles
 	@grep -hE '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) \
-		| awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
+		| awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-24s\033[0m %s\n", $$1, $$2}'
 
 # --- Entorno ---
 
@@ -137,6 +137,11 @@ test: test-backend test-frontend ## Tests de backend y frontend
 test-backend: ## Corre todos los tests del backend (requiere Docker)
 	@docker info >/dev/null 2>&1 || { echo 'Docker no está corriendo; los tests de repositorio lo necesitan.'; exit 1; }
 	$(GRADLE) test
+
+test-backend-coverage: ## Tests backend + reporte y umbral de cobertura (85/75)
+	@docker info >/dev/null 2>&1 || { echo 'Docker no está corriendo; los tests de repositorio lo necesitan.'; exit 1; }
+	$(GRADLE) test jacocoTestReport jacocoTestCoverageVerification
+	@echo "Cobertura: build/reports/jacoco/test/html/index.html"
 
 test-frontend: ## Corre los tests del frontend (Vitest, sin watch)
 	cd $(FRONTEND) && CI=true $(PNPM) test --watch=false

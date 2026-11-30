@@ -72,4 +72,35 @@ tasks.named('jacocoTestReport') {
 		xml.required = true
 		html.required = true
 	}
+	// El código generado por MapStruct no se testea: excluirlo evita que
+	// distorsione la métrica de cobertura. Los mappers con lógica propia
+	// (Product, Inventory, InventoryMovement) sí se testean.
+	classDirectories.setFrom(files(classDirectories.files.collect {
+		fileTree(dir: it, exclude: ['**/*MapperImpl*.class'])
+	}))
+}
+
+tasks.named('jacocoTestCoverageVerification', JacocoCoverageVerification) {
+	dependsOn tasks.named('test')
+	classDirectories.setFrom(files(sourceSets.main.output.classesDirs.files.collect {
+		fileTree(dir: it, exclude: ['**/*MapperImpl*.class'])
+	}))
+	executionData.setFrom(tasks.named('test').get()
+			.extensions.getByType(org.gradle.testing.jacoco.plugins.JacocoTaskExtension)
+			.destinationFile)
+	violationRules {
+		rule {
+			element = 'BUNDLE'
+			limit {
+				counter = 'LINE'
+				value = 'COVEREDRATIO'
+				minimum = 0.85
+			}
+			limit {
+				counter = 'BRANCH'
+				value = 'COVEREDRATIO'
+				minimum = 0.75
+			}
+		}
+	}
 }

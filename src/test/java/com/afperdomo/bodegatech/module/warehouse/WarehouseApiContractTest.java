@@ -111,4 +111,20 @@ class WarehouseApiContractTest {
                 .andExpect(jsonPath("$.type").value("https://bodegatech.com/errors/conflict"))
                 .andExpect(jsonPath("$.detail").value("El código de bodega BDG-001 ya está registrado"));
     }
+
+    @Test
+    void getWarehouseReturnsOk() throws Exception {
+        UUID warehouseId = UUID.randomUUID();
+        WarehouseDto dto = WarehouseDto.builder()
+                .id(warehouseId)
+                .name("Bodega Principal")
+                .code("BDG-001")
+                .build();
+        when(warehouseService.findWarehouseById(warehouseId)).thenReturn(dto);
+
+        mockMvc.perform(get(BASE_PATH + "/{id}", warehouseId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.id").value(warehouseId.toString()))
+                .andExpect(jsonPath("$.data.code").value("BDG-001"));
+    }
 }

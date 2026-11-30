@@ -19,6 +19,8 @@ import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -105,5 +107,34 @@ class ProductImageApiContractTest {
                 .andExpect(content().string(""));
 
         verify(productImageService).setMainImage(productId, imageId);
+    }
+
+    @Test
+    void getProductImagesReturnsList() throws Exception {
+        UUID productId = UUID.randomUUID();
+        UUID imageId = UUID.randomUUID();
+        ProductImageDto dto = ProductImageDto.builder()
+                .id(imageId)
+                .url("https://cdn.test/key.jpg")
+                .isMain(true)
+                .build();
+        when(productImageService.getProductImages(productId)).thenReturn(List.of(dto));
+
+        mockMvc.perform(get(BASE_PATH, productId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].id").value(imageId.toString()))
+                .andExpect(jsonPath("$.data[0].url").value("https://cdn.test/key.jpg"));
+    }
+
+    @Test
+    void deleteImageReturnsNoContent() throws Exception {
+        UUID productId = UUID.randomUUID();
+        UUID imageId = UUID.randomUUID();
+
+        mockMvc.perform(delete(BASE_PATH + "/{imageId}", productId, imageId))
+                .andExpect(status().isNoContent())
+                .andExpect(content().string(""));
+
+        verify(productImageService).deleteImage(productId, imageId);
     }
 }

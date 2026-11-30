@@ -328,9 +328,10 @@ Los comandos de arranque están en [Cómo iniciar](#-cómo-iniciar); el flujo co
 
 ```bash
 # Atajos con Make (desde la raíz)
-make test-backend     # suite completa del backend (Docker)
-make test-frontend    # Vitest, sin watch
-make test             # backend + frontend
+make test-backend          # suite completa del backend (Docker)
+make test-backend-coverage # suite + reporte y umbral JaCoCo (85/75)
+make test-frontend         # Vitest, sin watch
+make test                  # backend + frontend
 
 # Todos los tests del backend
 ./gradlew test
@@ -345,9 +346,9 @@ make test             # backend + frontend
 
 Los tests de integración usan **Testcontainers**, que levanta un PostgreSQL real en Docker. Docker debe estar corriendo o los tests fallan con error de conexión.
 
-> JaCoCo está configurado (0.8.16) sin umbral mínimo. Cobertura actual: **69.3% de líneas** y **59.8% de ramas**.
+> JaCoCo está configurado (0.8.16) con umbral **85% líneas / 75% ramas** y excluye `*MapperImpl` (código generado). Cobertura actual: **93.7% de líneas** y **88.7% de ramas**.
 
-Suites actuales: **281 tests definidos, 281 ejecutados, 0 fallos** — 220 unitarios, 28 de contrato HTTP, 32 de integración y 1 smoke. Docker solo lo necesita la suite de integración, pero `./gradlew test` la incluye, así que el comando completo requiere Docker.
+Suites actuales: **322 tests definidos, 322 ejecutados, 0 fallos** — 245 unitarios, 44 de contrato HTTP, 32 de integración y 1 smoke. Docker solo lo necesita la suite de integración, pero `./gradlew test` la incluye, así que el comando completo requiere Docker.
 
 CI de backend: [`.github/workflows/backend-ci.yml`](.github/workflows/backend-ci.yml) ejecuta tests y cobertura en cada push/PR que toque el backend.
 
@@ -362,7 +363,7 @@ El inventario por suite, las convenciones, la cobertura y la deuda conocida est�
 | [`docs/architecture.md`](docs/architecture.md) | Arquitectura, carpetas, perfiles y migraciones |
 | [`docs/database.md`](docs/database.md) | Modelo entidad-relación, tablas, índices y reglas de datos |
 | [`docs/backend.md`](docs/backend.md) | Spring Boot, JPA, servicios, controladores, índices |
-| [`docs/testing.md`](docs/testing.md) | Inventario de suites, convenciones y hoja de ruta de pruebas |
+| [`docs/testing.md`](docs/testing.md) | Inventario de suites, convenciones, cobertura y deuda conocida |
 | [`docs/frontend.md`](docs/frontend.md) | Angular, signals, Tailwind, testing y skills |
 | [`docs/api-conventions.md`](docs/api-conventions.md) | Convenciones REST (en errores y paginación manda el código actual) |
 | [`docs/deployment.md`](docs/deployment.md) | Build, Docker, variables de producción y CI |

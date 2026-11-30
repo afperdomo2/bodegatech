@@ -1,7 +1,14 @@
 package com.afperdomo.bodegatech.common.exception;
 
+import com.afperdomo.bodegatech.module.unit.enums.UnitType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springdoc.api.OpenApiResourceNotFoundException;
+import org.springdoc.ui.SpringDocUIException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
@@ -12,13 +19,21 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.core.MethodParameter;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.exc.InvalidFormatException;
 
 import java.lang.reflect.Method;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 /**
  * Tests unitarios de {@link GlobalExceptionHandler}.
@@ -154,10 +169,60 @@ class GlobalExceptionHandlerTest {
                 .doesNotContain("sensible");
     }
 
+    @ParameterizedTest
+    @MethodSource("invalidTargetTypes")
+    void jsonParseErrorTranslatesTargetType(Class<?> targetType, String expectedMessage) {
+        InvalidFormatException cause = InvalidFormatException.from(
+                new ObjectMapper().createParser("\"X\""), "bad", "X", targetType);
+        HttpMessageNotReadableException ex = new HttpMessageNotReadableException(
+                "bad", cause, new MockHttpInputMessage(new byte[0]));
+
+        ResponseEntity<ProblemDetail> response = handler.handleJsonParseError(ex, request);
+
+        assertThat(response.getBody()).isNotNull();
+        @SuppressWarnings("unchecked")
+        Map<String, String> errors = (Map<String, String>) response.getBody().getProperties().get("errors");
+        assertThat(errors).containsEntry("type", "Valor 'X' inválido. " + expectedMessage);
+    }
+
+    static Stream<Arguments> invalidTargetTypes() {
+        return Stream.of(
+                arguments(Integer.class, "un número entero"),
+                arguments(Long.class, "un número entero"),
+                arguments(BigDecimal.class, "un número decimal"),
+                arguments(Double.class, "un número decimal"),
+                arguments(Boolean.class, "un valor true o false"),
+                arguments(LocalDateTime.class, "una fecha con formato yyyy-MM-ddTHH:mm:ss"),
+                arguments(UnitType.class, "uno de: " + Arrays.stream(UnitType.values())
+                        .map(Enum::name)
+                        .collect(Collectors.joining(", "))),
+                arguments(String.class, "un valor de tipo String"));
+    }
+
     @Test
-    void springDocEndpointsRethrowOriginalException() {
+    void springDocExceptionIsRethrown() {
+        SpringDocUIException ex = new SpringDocUIException("boom", new RuntimeException("root"));
+
+        assertThatThrownBy(() -> handler.handleUnexpected(ex, request)).isSameAs(ex);
+    }
+
+    @Test
+    void springDocCauseIsRethrown() {
+        RuntimeException ex = new RuntimeException("wrapper", new OpenApiResourceNotFoundException("x"));
+
+        assertThatThrownBy(() -> handler.handleUnexpected(ex, request)).isSameAs(ex);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "/docs",
+            "/swagger-ui/index.html",
+            "/swagger-resources/configuration/ui",
+            "/webjars/swagger-ui/index.html"
+    })
+    void springDocEndpointsRethrowOriginalException(String path) {
         MockHttpServletRequest springDocRequest = new MockHttpServletRequest();
-        springDocRequest.setRequestURI("/docs");
+        springDocRequest.setRequestURI(path);
 
         assertThatThrownBy(() -> handler.handleUnexpected(new IllegalStateException("swagger"), springDocRequest))
                 .isInstanceOf(IllegalStateException.class)

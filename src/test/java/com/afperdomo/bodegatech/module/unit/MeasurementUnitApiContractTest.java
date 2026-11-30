@@ -1,6 +1,7 @@
 package com.afperdomo.bodegatech.module.unit;
 
 import com.afperdomo.bodegatech.module.unit.controller.MeasurementUnitController;
+import com.afperdomo.bodegatech.module.unit.dto.response.MeasurementUnitDetail;
 import com.afperdomo.bodegatech.module.unit.dto.response.MeasurementUnitDto;
 import com.afperdomo.bodegatech.module.unit.dto.response.MeasurementUnitRelatedDto;
 import com.afperdomo.bodegatech.module.unit.dto.response.MeasurementUnitSummaryDto;
@@ -115,5 +116,25 @@ class MeasurementUnitApiContractTest {
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data[0].name").value("Gramo"))
                 .andExpect(jsonPath("$.data[0].conversionFactor").value(0.001));
+    }
+
+    @Test
+    void getUnitReturnsDetail() throws Exception {
+        UUID unitId = UUID.randomUUID();
+        MeasurementUnitDetail detail = MeasurementUnitDetail.builder()
+                .id(unitId)
+                .name("Kilogramo")
+                .abbreviation("kg")
+                .type(UnitType.MASS)
+                .isActive(true)
+                .isBaseUnit(true)
+                .build();
+        when(unitService.findUnitById(unitId)).thenReturn(detail);
+
+        mockMvc.perform(get(BASE_PATH + "/{id}", unitId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.id").value(unitId.toString()))
+                .andExpect(jsonPath("$.data.name").value("Kilogramo"))
+                .andExpect(jsonPath("$.data.type").value("MASS"));
     }
 }

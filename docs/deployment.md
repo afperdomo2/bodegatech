@@ -142,7 +142,7 @@ Se activa en push/PR a `main` y `develop` cuando cambian `src/main/**`, `src/tes
 **Pasos del workflow:**
 1. Checkout del código
 2. Setup Java 25 (Temurin) con caché de Gradle
-3. `./gradlew test jacocoTestReport --no-daemon`
+3. `./gradlew test jacocoTestReport jacocoTestCoverageVerification --no-daemon`
 4. Subida de reportes de tests y JaCoCo como artefacto
 
 Testcontainers usa el Docker del runner de GitHub Actions; no hace falta `docker compose`.
