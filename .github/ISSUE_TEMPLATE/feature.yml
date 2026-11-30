@@ -1,0 +1,60 @@
+name: Propuesta
+description: Proponer una funcionalidad o una mejora
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe primero el **problema**; la solución es más fácil de discutir cuando el problema
+        está claro.
+
+  - type: textarea
+    id: problema
+    attributes:
+      label: Problema o necesidad
+      description: ¿Qué no se puede hacer hoy y a quién le afecta?
+    validations:
+      required: true
+
+  - type: textarea
+    id: propuesta
+    attributes:
+      label: Propuesta
+      description: Qué te gustaría que pasara.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternativas
+    attributes:
+      label: Alternativas consideradas
+      description: Otras formas de resolverlo y por qué no las prefieres.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área
+      options:
+        - Backend
+        - Frontend
+        - Base de datos / migraciones
+        - AWS / Terraform
+        - CI / build
+        - Documentación
+    validations:
+      required: true
+
+  - type: textarea
+    id: alcance
+    attributes:
+      label: Alcance y riesgos
+      description: Qué cambia en la API, en los datos o en la infraestructura, y qué podría romperse.
+
+  - type: checkboxes
+    id: aportar
+    attributes:
+      label: Contribución
+      options:
+        - label: Puedo implementarlo y abrir un PR.
+        - label: Puedo ayudar con tests o documentación.

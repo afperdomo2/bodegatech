@@ -1,0 +1,82 @@
+name: Bug
+description: Reportar un fallo reproducible
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Antes de abrir el issue, revisa [`RUNBOOK.md`](https://github.com/afperdomo2/bodegatech/blob/main/RUNBOOK.md):
+        puede que el fallo ya tenga diagnóstico y solución.
+
+  - type: textarea
+    id: descripcion
+    attributes:
+      label: Descripción
+      description: Qué ocurre y a quién afecta.
+    validations:
+      required: true
+
+  - type: textarea
+    id: pasos
+    attributes:
+      label: Pasos para reproducir
+      placeholder: |
+        1. Ir a ...
+        2. Hacer clic en ...
+        3. Ver el error ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: esperado
+    attributes:
+      label: Resultado esperado
+    validations:
+      required: true
+
+  - type: textarea
+    id: real
+    attributes:
+      label: Resultado real
+      description: Incluye el mensaje de error o el `ProblemDetail` si lo hay.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área
+      options:
+        - Backend
+        - Frontend
+        - Base de datos / migraciones
+        - AWS / Terraform
+        - CI / build
+        - Documentación
+    validations:
+      required: true
+
+  - type: input
+    id: entorno
+    attributes:
+      label: Entorno
+      description: SO, versión de Java/Node, Docker, navegador y si es local o AWS dev.
+      placeholder: "Ubuntu 24.04 · Java 25 · Node 22 · Docker 27 · Chrome 130"
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs o capturas
+      description: Pega solo lo relevante. Nunca incluyas claves, tokens ni datos personales.
+      render: shell
+
+  - type: checkboxes
+    id: confirmaciones
+    attributes:
+      label: Confirmaciones
+      options:
+        - label: Revisé que no haya un issue abierto con el mismo problema.
+          required: true
+        - label: No incluí secretos en este reporte.
+          required: true

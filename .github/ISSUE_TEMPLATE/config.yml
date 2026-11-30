@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentación del proyecto
+    url: https://github.com/afperdomo2/bodegatech/blob/main/README.md
+    about: Arranque, arquitectura, testing y despliegue.
+  - name: Runbook de incidentes
+    url: https://github.com/afperdomo2/bodegatech/blob/main/RUNBOOK.md
+    about: Diagnóstico y recuperación antes de abrir un bug.

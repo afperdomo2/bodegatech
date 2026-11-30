@@ -24,7 +24,9 @@ BodegaTech es una plataforma para gestionar bodega y almacén: **API REST** con 
 10. [Terraform — Infraestructura AWS](#-terraform--infraestructura-aws)
 11. [Testing](#-testing)
 12. [Documentación interna](#-documentación-interna)
-13. [Autor](#-autor)
+13. [Contribuir](#-contribuir)
+14. [Licencia](#-licencia)
+15. [Autor](#-autor)
 
 ---
 
@@ -361,6 +363,8 @@ El inventario por suite, las convenciones, la cobertura y la deuda conocida est�
 | Documento | Contenido |
 |---|---|
 | [`RUNBOOK.md`](RUNBOOK.md) | Operación e incidentes: diagnóstico y recuperación |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Ramas, commits, tests y proceso de PR |
+| [`LICENSE.md`](LICENSE.md) | Licencia PolyForm Noncommercial 1.0.0 |
 | [`docs/architecture.md`](docs/architecture.md) | Arquitectura, carpetas, perfiles y migraciones |
 | [`docs/adr/`](docs/adr/README.md) | Decisiones de arquitectura: contexto, alternativas y consecuencias |
 | [`docs/database.md`](docs/database.md) | Modelo entidad-relación, tablas, índices y reglas de datos |
@@ -370,7 +374,7 @@ El inventario por suite, las convenciones, la cobertura y la deuda conocida est�
 | [`docs/api-conventions.md`](docs/api-conventions.md) | Convenciones REST (en errores y paginación manda el código actual) |
 | [`docs/deployment.md`](docs/deployment.md) | Build, Docker, variables de producción y CI |
 | [`terraform/README.md`](terraform/README.md) | Infraestructura AWS en detalle |
-| [`AGENTS.md`](AGENTS.md) | Reglas de trabajo para colaboradores y agentes |
+| [`AGENTS.md`](AGENTS.md) | Reglas de trabajo para agentes y contexto del proyecto |
 
 ### Skills del agente (OpenCode)
 
@@ -389,6 +393,23 @@ npx skills ls   # verificar
 | Utilidades | `find-skills` |
 
 > Al agregar o actualizar una skill, usar `npx skills add …` / `npx skills update` y versionar el `skills-lock.json` resultante.
+
+---
+
+## 🤝 Contribuir
+
+Las reglas de ramas, commits, tests y Pull Requests están en [`CONTRIBUTING.md`](CONTRIBUTING.md).
+En resumen: rama corta desde `main`, Conventional Commits, tests obligatorios para lógica nueva y PR
+con el CI en verde.
+
+## 📄 Licencia
+
+Distribuido bajo **PolyForm Noncommercial 1.0.0** (ver [`LICENSE.md`](LICENSE.md)): puedes clonarlo,
+usarlo, modificarlo y compartirlo con fines **no comerciales**. El uso comercial requiere una
+licencia aparte; contacta a [@afperdomo2](https://github.com/afperdomo2).
+
+> Es una licencia *source-available*, no OSI open source: el código es público, pero su uso
+> comercial no está permitido.
 
 ---
 

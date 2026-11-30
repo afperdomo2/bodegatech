@@ -123,8 +123,11 @@ Los tests de integración del backend usan Testcontainers (PostgreSQL). Requiere
 ### Frontend CI (`frontend-ci.yml`)
 
 Se activa automáticamente en:
-- **Push** a ramas `main`, `develop` (si hay cambios en `frontend/`)
-- **Pull Request** a ramas `main`, `develop` (si hay cambios en `frontend/`)
+- **Push** a `main` (si hay cambios en `frontend/`)
+- **Pull Request** a `main` (si hay cambios en `frontend/`)
+
+El flujo de trabajo es de ramas cortas (`feat/…`, `fix/…`) con PR a `main`; ver
+[`../CONTRIBUTING.md`](../CONTRIBUTING.md).
 
 **Pasos del workflow:**
 1. Checkout del código
@@ -140,7 +143,7 @@ Se activa automáticamente en:
 
 ### Backend CI (`backend-ci.yml`)
 
-Se activa en push/PR a `main` y `develop` cuando cambian `src/main/**`, `src/test/**`, `build.gradle`, `settings.gradle`, `gradle/**` o el propio workflow.
+Se activa en push/PR a `main` cuando cambian `src/main/**`, `src/test/**`, `build.gradle`, `settings.gradle`, `gradle/**` o el propio workflow.
 
 **Pasos del workflow:**
 1. Checkout del código

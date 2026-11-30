@@ -60,6 +60,9 @@ make adr TITLE="Caché de catálogo"  # crea docs/adr/0007-....md desde la plant
 
 > ⚠️ Leer el archivo correspondiente COMPLETO antes de planificar o escribir código.
 > No asumir — la documentación tiene reglas y trampas que no son evidentes.
+>
+> Para contribuir como persona, la guía es [`CONTRIBUTING.md`](CONTRIBUTING.md); este archivo
+> gobierna a los agentes.
 
 - **Arquitectura general, estructura de carpetas, perfiles de Spring:**
   leer `docs/architecture.md` antes de crear módulos, paquetes o perfiles nuevos.
@@ -153,9 +156,9 @@ make adr TITLE="Caché de catálogo"  # crea docs/adr/0007-....md desde la plant
 
 ## CI
 
-`.github/workflows/frontend-ci.yml` corre en push/PR a `main` y `develop` solo si cambia `frontend/**`: setup pnpm + Node 22 → `pnpm install --frozen-lockfile` → `pnpm lint` → `pnpm build` → `pnpm test`. Si cambias `frontend/package.json`, actualiza `frontend/pnpm-lock.yaml` o el CI falla. `frontend/angular.json` declara `cli.packageManager: "npm"` aunque el proyecto use pnpm: tras `ng add`/`ng update`, revisa que el lockfile de pnpm siga sincronizado.
+`.github/workflows/frontend-ci.yml` corre en push/PR a `main` solo si cambia `frontend/**`: setup pnpm + Node 22 → `pnpm install --frozen-lockfile` → `pnpm lint` → `pnpm build` → `pnpm test`. Si cambias `frontend/package.json`, actualiza `frontend/pnpm-lock.yaml` o el CI falla. `frontend/angular.json` declara `cli.packageManager: "npm"` aunque el proyecto use pnpm: tras `ng add`/`ng update`, revisa que el lockfile de pnpm siga sincronizado.
 
-`.github/workflows/backend-ci.yml` corre en push/PR a `main` y `develop` cuando cambian `src/main/**`, `src/test/**`, `build.gradle`, `settings.gradle` o `gradle/**`: setup Java 25 (Temurin) → `./gradlew test jacocoTestReport --no-daemon`. Testcontainers usa el Docker del runner; los reportes de tests y JaCoCo se suben como artefacto.
+`.github/workflows/backend-ci.yml` corre en push/PR a `main` cuando cambian `src/main/**`, `src/test/**`, `build.gradle`, `settings.gradle` o `gradle/**`: setup Java 25 (Temurin) → `./gradlew test jacocoTestReport --no-daemon`. Testcontainers usa el Docker del runner; los reportes de tests y JaCoCo se suben como artefacto.
 
 ## Terraform (infra AWS)
 
