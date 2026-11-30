@@ -22,6 +22,7 @@ ADR.
 | [0005](0005-prefijo-api-explicito-sin-context-path.md) | Prefijo `/api/**` explícito por controlador, sin `context-path` | Aceptada | 2026-11-30 |
 | [0006](0006-testcontainers-para-tests-de-integracion.md) | Testcontainers con PostgreSQL real para tests de integración | Aceptada | 2026-11-30 |
 | [0007](0007-licencia-polyform-noncommercial.md) | Licencia PolyForm Noncommercial 1.0.0 (uso no comercial) | Aceptada | 2026-11-30 |
+| [0008](0008-flujo-de-ramas-develop-y-main.md) | Flujo de ramas `develop` → `main` con PR y checks obligatorios | Aceptada | 2026-11-30 |
 
 > Las seis primeras decisiones se tomaron antes de crear este registro y se reconstruyeron a
 > posteriori; por eso todas llevan la misma fecha. A partir de ahora cada ADR se escribe cuando se

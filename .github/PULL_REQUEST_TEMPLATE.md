@@ -2,6 +2,8 @@
 
 <!-- Qué cambia y por qué. Enlaza el issue si existe: Closes #123 -->
 
+> Si este PR va a `main`, su rama de origen debe ser `develop`. El check `only-from-develop` lo exige.
+
 ## Tipo de cambio
 
 - [ ] `feat` — funcionalidad nueva
@@ -21,6 +23,7 @@
 ## Checklist
 
 - [ ] `make test` en verde (o explico por qué no aplica).
+- [ ] Si este PR va a `main`, viene de `develop`.
 - [ ] La lógica nueva trae su test.
 - [ ] Hay migración Liquibase si cambió una entidad.
 - [ ] Actualicé `docs/testing.md` / `docs/frontend-testing.md` si cambió el inventario.

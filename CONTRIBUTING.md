@@ -42,8 +42,22 @@ Si algo falla al arrancar, está en [`RUNBOOK.md`](RUNBOOK.md), no en esta guía
 
 ## 🌿 Ramas y Pull Requests
 
-- `main` es la única rama permanente y debe quedar siempre verde.
-- Crea una rama corta **desde `main`**, con prefijo por tipo de cambio:
+Hay dos ramas permanentes:
+
+```
+feature/* ──PR (squash)──► develop ──PR (merge commit)──► main
+hotfix/*  ──PR (squash)──►    ▲                            │
+                              └── push directo (mantenedor)
+```
+
+| Rama | Recibe cambios | Protección |
+|---|---|---|
+| `main` | Solo PR desde `develop` | Push directo bloqueado; checks obligatorios |
+| `develop` | PR o push directo del mantenedor | Sin force push ni borrado |
+
+### Ramas de trabajo
+
+Crea una rama corta **desde `develop`**, con prefijo por tipo de cambio:
 
 | Prefijo | Uso |
 |---|---|
@@ -55,14 +69,70 @@ Si algo falla al arrancar, está en [`RUNBOOK.md`](RUNBOOK.md), no en esta guía
 | `refactor/` | Cambio interno sin cambiar comportamiento |
 
 ```bash
-git switch main
+git switch develop
 git pull
 git switch -c feat/descripcion-corta
 ```
 
 - Un PR por cambio coherente. Evita mezclar refactor + feature + formateo.
-- No hagas commit directo a `main`; abre un PR aunque seas el único mantenedor.
-- Si eres el único revisor: revisa tu propio diff y no mergees con el CI en rojo.
+- `feature → develop`: PR y **squash merge**.
+- `develop → main`: PR y **merge commit** (no squash).
+- No hagas push directo a `main`: lo bloquea el guard `only-from-develop`.
+- **Hotfix:** `hotfix/… → develop → main`. No hay excepciones en el guard.
+- Tras mergear `develop → main`, sincroniza para evitar divergencia:
+
+```bash
+git switch develop
+git merge main
+git push origin develop
+```
+
+### Checks obligatorios en `main`
+
+| Check | Qué valida |
+|---|---|
+| `backend-tests` | Tests + cobertura JaCoCo (incluye Testcontainers) |
+| `frontend-tests` | Lint, build, tests y cobertura |
+| `only-from-develop` | El PR viene de `develop` |
+
+El merge queda bloqueado hasta que los tres estén en verde. Todos los PR ejecutan la CI completa,
+aunque solo cambien documentación.
+
+### Configuración del repositorio (mantenedor)
+
+La protección vive en GitHub, no en Git. Para recrearla:
+
+```bash
+# main: PR obligatorio, admin incluido, sin force push ni borrado
+gh api --method PUT repos/afperdomo2/bodegatech/branches/main/protection --input - <<'JSON'
+{
+  "required_status_checks": {
+    "strict": false,
+    "contexts": ["backend-tests", "frontend-tests", "only-from-develop"]
+  },
+  "enforce_admins": true,
+  "required_pull_request_reviews": { "required_approving_review_count": 0 },
+  "restrictions": null,
+  "allow_force_pushes": false,
+  "allow_deletions": false
+}
+JSON
+
+# develop: push directo permitido; sin force push ni borrado
+gh api --method PUT repos/afperdomo2/bodegatech/branches/develop/protection --input - <<'JSON'
+{
+  "required_status_checks": null,
+  "enforce_admins": true,
+  "required_pull_request_reviews": null,
+  "restrictions": null,
+  "allow_force_pushes": false,
+  "allow_deletions": false
+}
+JSON
+```
+
+> `required_approving_review_count: 0` es deliberado: GitHub no permite autoaprobar, así que exigir
+> una aprobación bloquearía al mantenedor único.
 
 ## 📝 Commits
 

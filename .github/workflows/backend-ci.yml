@@ -2,7 +2,7 @@ name: Backend CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
     paths:
       - 'src/main/**'
       - 'src/test/**'
@@ -13,19 +13,11 @@ on:
       - 'gradlew.bat'
       - '.github/workflows/backend-ci.yml'
   pull_request:
-    branches: [main]
-    paths:
-      - 'src/main/**'
-      - 'src/test/**'
-      - 'build.gradle'
-      - 'settings.gradle'
-      - 'gradle/**'
-      - 'gradlew'
-      - 'gradlew.bat'
-      - '.github/workflows/backend-ci.yml'
+    branches: [main, develop]
 
 jobs:
-  test:
+  backend-tests:
+    name: backend-tests
     runs-on: ubuntu-latest
     timeout-minutes: 30
 

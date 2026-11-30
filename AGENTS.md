@@ -11,6 +11,7 @@
 - **Hay CI de backend y frontend.** Backend: `backend-ci.yml` ejecuta `./gradlew test jacocoTestReport` con Java 25. Frontend: `frontend-ci.yml` ejecuta lint, build y tests.
 - **Las decisiones de arquitectura se registran como ADR.** Si un cambio es difícil de revertir, transversal, añade una dependencia o cambia contrato/datos/seguridad, crea un ADR con `make adr TITLE="..."` y añádelo a `docs/adr/README.md`. Un ADR aceptado no se edita: se reemplaza por otro.
 - **Incidentes y operación: usar `RUNBOOK.md`.** Si un incidente revela un procedimiento o una causa nueva, añádelo a la sección correspondiente y actualiza su fecha de verificación.
+- **Nunca push directo a `main`.** Solo entra por PR desde `develop` (guard `only-from-develop` + branch protection). `develop` sí acepta push directo del mantenedor. Ver [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## Stack
 
@@ -156,9 +157,9 @@ make adr TITLE="Caché de catálogo"  # crea docs/adr/0007-....md desde la plant
 
 ## CI
 
-`.github/workflows/frontend-ci.yml` corre en push/PR a `main` solo si cambia `frontend/**`: setup pnpm + Node 22 → `pnpm install --frozen-lockfile` → `pnpm lint` → `pnpm build` → `pnpm test`. Si cambias `frontend/package.json`, actualiza `frontend/pnpm-lock.yaml` o el CI falla. `frontend/angular.json` declara `cli.packageManager: "npm"` aunque el proyecto use pnpm: tras `ng add`/`ng update`, revisa que el lockfile de pnpm siga sincronizado.
+`.github/workflows/frontend-ci.yml` corre en push a `main` y `develop` solo si cambia `frontend/**`, y en pull requests a `main` y `develop` siempre: setup pnpm + Node 22 → `pnpm install --frozen-lockfile` → `pnpm lint` → `pnpm build` → `pnpm test`. Si cambias `frontend/package.json`, actualiza `frontend/pnpm-lock.yaml` o el CI falla. `frontend/angular.json` declara `cli.packageManager: "npm"` aunque el proyecto use pnpm: tras `ng add`/`ng update`, revisa que el lockfile de pnpm siga sincronizado.
 
-`.github/workflows/backend-ci.yml` corre en push/PR a `main` cuando cambian `src/main/**`, `src/test/**`, `build.gradle`, `settings.gradle` o `gradle/**`: setup Java 25 (Temurin) → `./gradlew test jacocoTestReport --no-daemon`. Testcontainers usa el Docker del runner; los reportes de tests y JaCoCo se suben como artefacto.
+`.github/workflows/backend-ci.yml` corre en push a `main` y `develop` cuando cambian `src/main/**`, `src/test/**`, `build.gradle`, `settings.gradle` o `gradle/**`, y en pull requests a `main` y `develop` siempre: setup Java 25 (Temurin) → `./gradlew test jacocoTestReport --no-daemon`. Testcontainers usa el Docker del runner; los reportes de tests y JaCoCo se suben como artefacto.
 
 ## Terraform (infra AWS)
 

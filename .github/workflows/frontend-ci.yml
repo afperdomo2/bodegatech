@@ -2,17 +2,16 @@ name: Frontend CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
     paths:
       - 'frontend/**'
       - '.github/workflows/frontend-ci.yml'
   pull_request:
-    branches: [main]
-    paths:
-      - 'frontend/**'
+    branches: [main, develop]
 
 jobs:
-  lint-and-build:
+  frontend-tests:
+    name: frontend-tests
     runs-on: ubuntu-latest
 
     steps:
