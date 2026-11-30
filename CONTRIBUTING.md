@@ -111,10 +111,15 @@ gh api --method PUT repos/afperdomo2/bodegatech/branches/main/protection --input
     "contexts": ["backend-tests", "frontend-tests", "only-from-develop"]
   },
   "enforce_admins": true,
-  "required_pull_request_reviews": { "required_approving_review_count": 0 },
+  "required_pull_request_reviews": {
+    "dismiss_stale_reviews": false,
+    "require_code_owner_reviews": false,
+    "required_approving_review_count": 0
+  },
   "restrictions": null,
   "allow_force_pushes": false,
-  "allow_deletions": false
+  "allow_deletions": false,
+  "required_conversation_resolution": false
 }
 JSON
 
@@ -126,7 +131,8 @@ gh api --method PUT repos/afperdomo2/bodegatech/branches/develop/protection --in
   "required_pull_request_reviews": null,
   "restrictions": null,
   "allow_force_pushes": false,
-  "allow_deletions": false
+  "allow_deletions": false,
+  "required_conversation_resolution": false
 }
 JSON
 ```
