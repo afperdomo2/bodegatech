@@ -10,18 +10,18 @@
 
 | Métrica | Valor |
 |---|---|
-| Archivos de test | 19 |
-| Tests definidos | 221 |
-| Tests ejecutados | 220 |
+| Archivos de test | 25 |
+| Tests definidos | 237 |
+| Tests ejecutados | 236 |
 | Tests omitidos | 1 (`BodegatechApplicationTests`, `@Disabled`) |
 | Fallos | 0 |
 | Tests unitarios | 204 |
-| Tests de contrato HTTP | 12 |
+| Tests de contrato HTTP | 28 |
 | Tests de integración | 4 (`ActuatorHealthIntegrationTest`) |
 | Módulos con tests unitarios | 7 de 7 |
 
 Verificado con `./gradlew test` (Docker en ejecución, Testcontainers incluido).
-Duración aproximada: **7 s** solo unitarios, **25 s** la suite completa.
+Duración aproximada: **7 s** solo unitarios, **28 s** la suite completa.
 
 ### Distribución por técnica
 
@@ -29,7 +29,7 @@ Duración aproximada: **7 s** solo unitarios, **25 s** la suite completa.
 |---|---|---|
 | Unitarios sin Mockito | 31 | `SkuGeneratorTest`, `GlobalExceptionHandlerTest`, `ApiKeyInterceptorTest`, `PaginationTest` |
 | Unitarios con Mockito | 173 | Servicios de todos los módulos, controladores e imágenes de producto |
-| Contrato HTTP (`@WebMvcTest`) | 12 | `ProductApiContractTest`, `CategoryApiContractTest`, `InternalEndpointSecurityTest` |
+| Contrato HTTP (`@WebMvcTest`) | 28 | Todos los controladores: producto, categoría, proveedor, bodega, unidad, inventario, movimientos, imágenes y callback interno |
 | Integración con Testcontainers | 4 | Actuator + PostgreSQL 16 |
 | Smoke | 1 (deshabilitado) | `BodegatechApplicationTests` |
 
@@ -54,6 +54,12 @@ Duración aproximada: **7 s** solo unitarios, **25 s** la suite completa.
 | `module/product/ProductApiContractTest` | Contrato HTTP | 6 | Envelope, 201/204, 400 con `errors`, 404, JSON inválido |
 | `module/category/CategoryApiContractTest` | Contrato HTTP | 3 | 409 duplicado, 409 en uso con propiedades, 404 |
 | `module/product/InternalEndpointSecurityTest` | Contrato HTTP | 3 | 403 sin/con API key errónea, 204 con la correcta |
+| `module/supplier/SupplierApiContractTest` | Contrato HTTP | 3 | list 200, create 201, NIT duplicado 409 |
+| `module/warehouse/WarehouseApiContractTest` | Contrato HTTP | 3 | list 200, create 201, código duplicado 409 |
+| `module/unit/MeasurementUnitApiContractTest` | Contrato HTTP | 3 | list 200, create 201, `/{id}/related` 200 |
+| `module/inventory/InventoryApiContractTest` | Contrato HTTP | 2 | list 200 con filtros, detalle 404 |
+| `module/inventorymovement/InventoryMovementApiContractTest` | Contrato HTTP | 2 | create 201, stock insuficiente 409 |
+| `module/product/ProductImageApiContractTest` | Contrato HTTP | 3 | presigned 201, confirm 200, set-main 204 |
 | `common/observability/ActuatorHealthIntegrationTest` | Integración | 4 | Health, liveness, readiness y Swagger |
 | `BodegatechApplicationTests` | Smoke | 1 (skip) | `contextLoads` — deshabilitado |
 
@@ -64,7 +70,7 @@ Duración aproximada: **7 s** solo unitarios, **25 s** la suite completa.
 | Servicios | ✅ Todos | Reglas de negocio y ramas de error |
 | Utilidades | ✅ SKU, S3, API key | Sin dependencias de Spring |
 | Manejo de errores | ✅ | `GlobalExceptionHandler` completo |
-| Controladores | ⚠️ Parcial | Contrato HTTP de `ProductController`, `CategoryController` y callback interno; faltan los demás |
+| Controladores | ✅ Todos | Contrato HTTP de todos los controladores (iteración 2b) |
 | Repositorios / Specifications | ❌ | Sin tests de queries reales |
 | Mappers MapStruct | ❌ | Se validan indirectamente |
 | Entidades / getters | ❌ | Sin lógica propia |
@@ -156,7 +162,7 @@ docker compose -f compose.dev.yml up -d
 |---|---|---|---|---|---|---|---|
 | 1 | Unitarios puros + mocks | Unitario | 161 | 11 nuevos + 1 ampliado | No | No | ✅ Completada |
 | 2 | Contrato HTTP | `@WebMvcTest` | 12 | 3 | Sí (añadida) | No | ✅ Completada |
-| 2b | Contrato HTTP restante | `@WebMvcTest` | 16 | 6 | No | No | ⬜ Pendiente |
+| 2b | Contrato HTTP restante | `@WebMvcTest` | 16 | 6 | No | No | ✅ Completada |
 | 3 | Persistencia | Testcontainers | 28 | 6 | No | Sí | ⬜ Pendiente |
 | 4 | Infra de testing | Build/docs | 0 | 3–4 mod | No | No | ⬜ Pendiente |
 
@@ -178,18 +184,18 @@ Requisitos:
 - Paquete del slice: `org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest`.
 - Incluye `WebConfig` + `ApiKeyInterceptor` reales; definir `app.api-key`.
 
-### Iteración 2b — Contrato HTTP restante (16 tests)
+### Iteración 2b — Contrato HTTP restante (16 tests) — ✅ Completada
 
-Cubre los controladores que hoy solo tienen unitarios de servicio. No requiere
+Cubre los controladores que solo tenían unitarios de servicio. No requiere
 dependencias nuevas ni Docker.
 
 | Archivo | Tests | Casos |
 |---|---|---|
 | `module/supplier/SupplierApiContractTest` | 3 | list 200, create 201, NIT duplicado 409 |
 | `module/warehouse/WarehouseApiContractTest` | 3 | list 200, create 201, código duplicado 409 |
-| `module/unit/UnitApiContractTest` | 3 | list 200, create 201, `/{id}/related` 200 |
+| `module/unit/MeasurementUnitApiContractTest` | 3 | list 200, create 201, `/{id}/related` 200 |
 | `module/inventory/InventoryApiContractTest` | 2 | list 200 con filtros, detalle 404 |
-| `module/inventorymovement/MovementApiContractTest` | 2 | create 201, stock insuficiente 409 |
+| `module/inventorymovement/InventoryMovementApiContractTest` | 2 | create 201, stock insuficiente 409 |
 | `module/product/ProductImageApiContractTest` | 3 | presigned 201, confirm 200, set-main 204 |
 
 Se pueden agrupar varios controladores en un mismo `@WebMvcTest` para compartir
@@ -236,7 +242,6 @@ hasta medir una línea base.
 
 | Gap | Riesgo actual | Iteración |
 |---|---|---|
-| Contrato HTTP de controladores restantes | supplier, warehouse, unit, inventory, movement y product-images solo tienen unitarios de servicio | 2b |
 | Queries JPA y Specifications | Un `@Query` o `Specification` mal escrito solo falla en runtime | 3 |
 | Migraciones Liquibase | Se validan de forma implícita en Actuator, no con datos | 3 |
 | Cobertura medible | No hay número objetivo ni reporte | 4 |
