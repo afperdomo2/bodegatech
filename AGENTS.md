@@ -57,6 +57,10 @@ pnpm ng generate service core/services/{service}
   leer `docs/backend.md` + cargar skills `java-springboot` y `postgresql-optimization`.
   Todo listado paginado nuevo sigue la sección **Listados paginados** de `docs/backend.md`.
 
+- **Tests del backend (unitarios, contrato HTTP, persistencia):**
+  leer `docs/testing.md` antes de crear o modificar módulos, servicios, endpoints,
+  repositorios o queries. Ahí están el inventario, las convenciones y la hoja de ruta.
+
 - **Frontend (componentes, signals, routing, DI, forms, HTTP, UI, Tailwind, directivas, testing, etc.):**
   leer `docs/frontend.md` **COMPLETAMENTE** (sección de skills disponibles) y cargar **OBLIGATORIAMENTE** la(s) skill(s) apropiada(s) según la tarea específica.
   Si la tarea incluye una tabla o listado paginado, leer también **Patrón obligatorio de tablas** y **Estado de tabla en la URL**.
@@ -104,6 +108,22 @@ pnpm ng generate service core/services/{service}
 
 > `.agents/skills/` está gitignored; las skills se declaran en `skills-lock.json`. Si faltan, restaurar con `npx -y skills@latest experimental_install`.
 
+## Tests obligatorios por cambio
+
+| Cambio | Test obligatorio |
+|---|---|
+| Servicio o regla de negocio | `*ServiceTest` unitario con Mockito |
+| Endpoint o controlador | `*ApiContractTest` con `@WebMvcTest`: camino feliz + error principal |
+| `@Query`, repositorio o `Specification` | `*RepositoryTest` / `SpecificationsTest` con Testcontainers |
+| Corrección de bug | Test de regresión en la suite que corresponda |
+| Módulo nuevo | Las tres capas según apliquen + fila en `docs/testing.md` |
+
+- No se considera terminado un cambio con lógica nueva si no trae su test.
+- Un cambio solo de documentación o configuración sin lógica no requiere test.
+- Toda suite nueva o modificada se refleja en `docs/testing.md` (inventario, totales y hoja de ruta).
+- Estado rápido de cobertura por módulo: `./scripts/check-testing.sh` (advisory).
+- Convenciones y comandos: `docs/testing.md`. No duplicar aquí.
+
 ## CI
 
 `.github/workflows/frontend-ci.yml` corre en push/PR a `main` y `develop` solo si cambia `frontend/**`: setup pnpm + Node 22 → `pnpm install --frozen-lockfile` → `pnpm lint` → `pnpm build` → `pnpm test`. Si cambias `frontend/package.json`, actualiza `frontend/pnpm-lock.yaml` o el CI falla. `frontend/angular.json` declara `cli.packageManager: "npm"` aunque el proyecto use pnpm: tras `ng add`/`ng update`, revisa que el lockfile de pnpm siga sincronizado.
@@ -131,6 +151,7 @@ pnpm ng generate service core/services/{service}
 13. **Errores = RFC 9457 `ProblemDetail`** (`application/problem+json`): validación 400 expone `errors`, negocio 409. En la práctica `ApiResponse` se usa solo para éxitos. `docs/api-conventions.md` aún muestra `success:false` y 422: está obsoleto.
 14. **`PagedResponse` real:** `items`, `currentPage`, `pageSize`, `totalElements`, `totalPages`, `isLast`. El README muestra `content/page/size/last` (obsoleto).
 15. **ESLint del frontend:** `@typescript-eslint/no-explicit-any` y `consistent-type-imports` son `error`; `pnpm build` corre lint antes del build.
+16. **Módulo nuevo sin tests o `docs/testing.md` desactualizado.** Todo módulo nuevo actualiza el inventario, los totales y la hoja de ruta de `docs/testing.md`. Ver **Tests obligatorios por cambio**.
 
 ## Planes y resúmenes de cambios
 
@@ -146,7 +167,7 @@ Incluye solo las secciones que apliquen al cambio:
 4. **Datos y contratos**: esquema de datos antes/después; endpoints o interfaces nuevas con entrada y salida.
 5. **Archivos**: tabla `archivo | qué cambia | por qué`. Explica el efecto del cambio, no solo el nombre del archivo.
 6. **Decisiones y riesgos**: si hay dos o más formas razonables, preséntalas con pros y contras y espera mi decisión. Señala qué podría romperse.
-7. **Verificación**: cómo comprobar que funciona (pruebas, pasos manuales).
+7. **Verificación**: cómo comprobar que funciona (pruebas, pasos manuales). Indica qué archivos de test se añaden o actualizan y el comando exacto.
 
 ### Reglas para los diagramas
 - Usa ASCII (máximo 80 columnas). No uses Mermaid en la terminal.
@@ -155,4 +176,4 @@ Incluye solo las secciones que apliquen al cambio:
 - Si el plan es grande, guárdalo también en `docs/plans/<nombre>.md` con diagramas Mermaid y dime la ruta.
 
 ### Al terminar
-Resume lo hecho con un diagrama del flujo resultante, qué cambió en la UI o en los datos, las diferencias respecto al plan y lo que falta por verificar.
+Resume lo hecho con un diagrama del flujo resultante, qué cambió en la UI o en los datos, las diferencias respecto al plan y lo que falta por verificar. Si cambió el inventario o los totales de tests, actualiza `docs/testing.md`.

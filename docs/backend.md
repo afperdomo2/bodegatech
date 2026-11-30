@@ -135,6 +135,7 @@ Si hay diferencia de nombres entre entidad y DTO (ej: `isBase` → `isBaseUnit`)
 
 - Tests de integración usan Testcontainers PostgreSQL — requieren Docker corriendo.
 - Para correr un test individual: `./gradlew test --tests "com.afperdomo.bodegatech.module.X*"`
+- Inventario de suites, convenciones y pendientes: [`testing.md`](testing.md).
 
 ## Migraciones — Liquibase
 

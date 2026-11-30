@@ -145,6 +145,11 @@ sueltas. Los controladores hablan solo con su `service` y nunca importan `entity
 de otro para validar referencias (por ejemplo `ProductService` valida categoría, proveedor y
 unidad); lo que no se hace es inyectar el `service` de otro módulo.
 
+Todo módulo nuevo incluye sus tests en el espejo de `src/test/java`: `*ServiceTest` para las
+reglas de negocio, `*ApiContractTest` para los endpoints y `*RepositoryTest` si agrega queries
+o `Specification`. La definición de terminado y la matriz de decisión están en
+[`testing.md`](testing.md).
+
 | Módulo | Base | Endpoints |
 |--------|------|-----------|
 | `product` | `/api/products` | `GET`, `GET /{id}`, `POST`, `PATCH /{id}`, `DELETE /{id}` |
@@ -515,7 +520,7 @@ En `data` viaja un `PagedResponse`:
 | Callback con API key compartida | Simple para máquina→máquina | Sin identidad por cliente ni rotación automática |
 | `PagedResponse` propio | Payload más pequeño y estable que `Page` de Spring | Los clientes no reciben los campos `content/page/size/last` |
 | Sin `context-path` | Actuator y Swagger en la raíz, API explícita | Cada controlador debe declarar `/api/...` |
-| Testcontainers | Tests contra PostgreSQL real | Docker es requisito para `./gradlew test` |
+| Testcontainers | Tests contra PostgreSQL real | Docker es requisito para `./gradlew test`; ver [`testing.md`](testing.md) |
 
 ---
 
@@ -523,7 +528,7 @@ En `data` viaja un `PagedResponse`:
 
 | Quiero… | Tocar |
 |---------|-------|
-| Un módulo CRUD nuevo | `module/{nuevo}/` con las 6 capas + `include` de migración + prefijo `/api/...` |
+| Un módulo CRUD nuevo | `module/{nuevo}/` con las 6 capas + `include` de migración + prefijo `/api/...` + tests de service, contrato y persistencia (ver [`testing.md`](testing.md)) |
 | Un campo en una entidad | Migración nueva (nunca editar la aplicada) → entidad → DTO de request/response → mapper |
 | Un endpoint de solo lectura | Controller del módulo existente, `@GetMapping`, delegando en el service |
 | Un error de negocio nuevo | Excepción en `common/exception/` que extienda `BusinessException` (ya responde 409); si necesita `type` propio, añadir su `@ExceptionHandler` |

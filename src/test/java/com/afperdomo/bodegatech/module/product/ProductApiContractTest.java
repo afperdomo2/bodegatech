@@ -1,0 +1,183 @@
+package com.afperdomo.bodegatech.module.product;
+
+import com.afperdomo.bodegatech.common.exception.ResourceNotFoundException;
+import com.afperdomo.bodegatech.module.product.controller.ProductController;
+import com.afperdomo.bodegatech.module.product.dto.response.ProductDto;
+import com.afperdomo.bodegatech.module.product.dto.response.ProductSummaryDto;
+import com.afperdomo.bodegatech.module.product.service.ProductService;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.UUID;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * Tests de contrato HTTP de {@link ProductController}.
+ * Slice web con MockMvc: valida rutas, status, JSON, validación y ProblemDetail
+ * sin base de datos ni servidor real.
+ */
+@WebMvcTest(controllers = ProductController.class, properties = "app.api-key=test-api-key")
+class ProductApiContractTest {
+
+    private static final String BASE_PATH = "/api/products";
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockitoBean
+    private ProductService productService;
+
+    @Test
+    void listProductsReturnsPagedEnvelope() throws Exception {
+        UUID productId = UUID.randomUUID();
+        UUID categoryId = UUID.randomUUID();
+        UUID unitId = UUID.randomUUID();
+
+        ProductSummaryDto summary = ProductSummaryDto.builder()
+                .id(productId)
+                .name("Laptop Dell")
+                .salePrice(new BigDecimal("1500.00"))
+                .sku("LAP-ELE-4F2A")
+                .categoryId(categoryId)
+                .categoryName("Electrónica")
+                .unitId(unitId)
+                .isActive(true)
+                .build();
+
+        PageRequest pageable = PageRequest.of(0, 10);
+        when(productService.findAllProducts(any(), eq(true)))
+                .thenReturn(new PageImpl<>(List.of(summary), pageable, 1));
+
+        mockMvc.perform(get(BASE_PATH)
+                        .param("page", "1")
+                        .param("size", "10")
+                        .param("isActive", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.message").value("Productos obtenidos exitosamente"))
+                .andExpect(jsonPath("$.data.items[0].name").value("Laptop Dell"))
+                .andExpect(jsonPath("$.data.currentPage").value(1))
+                .andExpect(jsonPath("$.data.pageSize").value(10))
+                .andExpect(jsonPath("$.data.totalElements").value(1))
+                .andExpect(jsonPath("$.data.totalPages").value(1))
+                // Jackson serializa el getter isLast() como "last", no "isLast".
+                .andExpect(jsonPath("$.data.last").value(true));
+    }
+
+    @Test
+    void createProductReturnsCreatedEnvelope() throws Exception {
+        UUID productId = UUID.randomUUID();
+        UUID categoryId = UUID.randomUUID();
+        UUID unitId = UUID.randomUUID();
+
+        ProductDto created = ProductDto.builder()
+                .id(productId)
+                .name("Laptop Dell")
+                .salePrice(new BigDecimal("1500.00"))
+                .sku("LAP-ELE-4F2A")
+                .categoryId(categoryId)
+                .unitId(unitId)
+                .isActive(true)
+                .build();
+        when(productService.createProduct(any())).thenReturn(created);
+
+        String body = """
+                {
+                  "name": "Laptop Dell",
+                  "salePrice": 1500.00,
+                  "costPrice": 800.00,
+                  "categoryId": "%s",
+                  "unitId": "%s"
+                }
+                """.formatted(categoryId, unitId);
+
+        mockMvc.perform(post(BASE_PATH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isCreated())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.message").value("Producto creado exitosamente"))
+                .andExpect(jsonPath("$.data.id").value(productId.toString()))
+                .andExpect(jsonPath("$.data.sku").value("LAP-ELE-4F2A"));
+    }
+
+    @Test
+    void createProductWithInvalidBodyReturnsProblemDetail() throws Exception {
+        mockMvc.perform(post(BASE_PATH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type").value("https://bodegatech.com/errors/validation-error"))
+                .andExpect(jsonPath("$.title").value("Errores de validación"))
+                .andExpect(jsonPath("$.errors.name").exists())
+                .andExpect(jsonPath("$.errors.salePrice").exists())
+                .andExpect(jsonPath("$.errors.categoryId").exists());
+    }
+
+    @Test
+    void createProductWithWrongJsonTypeReturnsTypedError() throws Exception {
+        String body = """
+                {
+                  "name": "Laptop Dell",
+                  "salePrice": "no-es-un-numero",
+                  "costPrice": 800.00,
+                  "categoryId": "%s",
+                  "unitId": "%s"
+                }
+                """.formatted(UUID.randomUUID(), UUID.randomUUID());
+
+        mockMvc.perform(post(BASE_PATH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errors.type").value("Valor 'no-es-un-numero' inválido. un número decimal"));
+    }
+
+    @Test
+    void getProductByIdWithUnknownIdReturnsNotFound() throws Exception {
+        UUID productId = UUID.randomUUID();
+        when(productService.findProductById(productId))
+                .thenThrow(new ResourceNotFoundException("Producto", productId));
+
+        mockMvc.perform(get(BASE_PATH + "/{id}", productId))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type").value("https://bodegatech.com/errors/not-found"))
+                .andExpect(jsonPath("$.title").value("Recurso no encontrado"))
+                .andExpect(jsonPath("$.instance").value(BASE_PATH + "/" + productId))
+                .andExpect(jsonPath("$.timestamp").exists());
+    }
+
+    @Test
+    void deleteProductReturnsNoContent() throws Exception {
+        UUID productId = UUID.randomUUID();
+
+        mockMvc.perform(delete(BASE_PATH + "/{id}", productId))
+                .andExpect(status().isNoContent())
+                .andExpect(content().string(""));
+
+        verify(productService).deleteProduct(productId);
+    }
+}

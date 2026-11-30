@@ -338,7 +338,9 @@ Los tests de integración usan **Testcontainers**, que levanta un PostgreSQL rea
 
 > El proyecto **no** tiene el plugin JaCoCo configurado, por lo que `./gradlew jacocoTestReport` no existe todavía.
 
-Suites actuales: `ProductServiceTest` y `ProductControllerTest` (unitarios con JUnit 5 + Mockito) y `ActuatorHealthIntegrationTest` (integración con Testcontainers). `BodegatechApplicationTests` está deshabilitado. Docker solo lo necesita la suite de integración, pero `./gradlew test` la incluye, así que el comando completo requiere Docker.
+Suites actuales: **221 tests definidos, 220 ejecutados, 0 fallos** — 204 unitarios, 12 de contrato HTTP y 4 de integración. `BodegatechApplicationTests` sigue deshabilitado. Docker solo lo necesita la suite de integración, pero `./gradlew test` la incluye, así que el comando completo requiere Docker.
+
+El inventario por suite, las convenciones y la hoja de ruta (contrato HTTP y persistencia) están en [`docs/testing.md`](docs/testing.md).
 
 ---
 
@@ -349,6 +351,7 @@ Suites actuales: `ProductServiceTest` y `ProductControllerTest` (unitarios con J
 | [`docs/architecture.md`](docs/architecture.md) | Arquitectura, carpetas, perfiles y migraciones |
 | [`docs/database.md`](docs/database.md) | Modelo entidad-relación, tablas, índices y reglas de datos |
 | [`docs/backend.md`](docs/backend.md) | Spring Boot, JPA, servicios, controladores, índices |
+| [`docs/testing.md`](docs/testing.md) | Inventario de suites, convenciones y hoja de ruta de pruebas |
 | [`docs/frontend.md`](docs/frontend.md) | Angular, signals, Tailwind, testing y skills |
 | [`docs/api-conventions.md`](docs/api-conventions.md) | Convenciones REST (en errores y paginación manda el código actual) |
 | [`docs/deployment.md`](docs/deployment.md) | Build, Docker, variables de producción y CI |
