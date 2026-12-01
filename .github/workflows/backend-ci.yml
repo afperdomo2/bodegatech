@@ -20,6 +20,9 @@ jobs:
     name: backend-tests
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
 
     steps:
       - uses: actions/checkout@v4
@@ -38,6 +41,15 @@ jobs:
 
       - name: Tests + coverage
         run: ./gradlew test jacocoTestReport jacocoTestCoverageVerification --no-daemon --stacktrace
+
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v7
+        with:
+          files: build/reports/jacoco/test/jacocoTestReport.xml
+          flags: backend
+          name: backend
+          use_oidc: true
+          fail_ci_if_error: false
 
       - name: Upload test reports
         if: always()

@@ -1,5 +1,13 @@
 # 🏪 BodegaTech
 
+[![Backend CI](https://github.com/afperdomo2/bodegatech/actions/workflows/backend-ci.yml/badge.svg)](https://github.com/afperdomo2/bodegatech/actions/workflows/backend-ci.yml)
+[![Frontend CI](https://github.com/afperdomo2/bodegatech/actions/workflows/frontend-ci.yml/badge.svg)](https://github.com/afperdomo2/bodegatech/actions/workflows/frontend-ci.yml)
+[![Secret scan](https://github.com/afperdomo2/bodegatech/actions/workflows/secrets.yml/badge.svg)](https://github.com/afperdomo2/bodegatech/actions/workflows/secrets.yml)
+[![Cobertura backend](https://codecov.io/gh/afperdomo2/bodegatech/graph/badge.svg?flag=backend)](https://app.codecov.io/gh/afperdomo2/bodegatech)
+[![Cobertura frontend](https://codecov.io/gh/afperdomo2/bodegatech/graph/badge.svg?flag=frontend)](https://app.codecov.io/gh/afperdomo2/bodegatech)
+[![Release](https://img.shields.io/github/v/release/afperdomo2/bodegatech?display_name=tag&sort=semver)](https://github.com/afperdomo2/bodegatech/releases)
+[![Licencia](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)](LICENSE.md)
+
 BodegaTech es una plataforma para gestionar bodega y almacén: **API REST** con Spring Boot 4 y Java 25, más una **SPA** con Angular 21.2 y Tailwind CSS v4.
 
 - 📦 CRUD de productos, categorías, proveedores, bodegas y unidades de medida.
@@ -364,6 +372,8 @@ Los tests de integración usan **Testcontainers**, que levanta un PostgreSQL rea
 Suites actuales: **322 tests definidos, 322 ejecutados, 0 fallos** — 245 unitarios, 44 de contrato HTTP, 32 de integración y 1 smoke. Docker solo lo necesita la suite de integración, pero `./gradlew test` la incluye, así que el comando completo requiere Docker.
 
 CI de backend: [`.github/workflows/backend-ci.yml`](.github/workflows/backend-ci.yml) ejecuta tests y cobertura en cada push/PR que toque el backend.
+
+La cobertura de ambas capas se publica en [Codecov](https://app.codecov.io/gh/afperdomo2/bodegatech) con OIDC (sin secretos). Los badges de cobertura del README reflejan la rama `main`.
 
 El inventario por suite, las convenciones, la cobertura y la deuda conocida están en [`docs/testing.md`](docs/testing.md).
 

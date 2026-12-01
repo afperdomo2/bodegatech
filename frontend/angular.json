@@ -88,7 +88,7 @@
                 "src/main.ts",
                 "src/environments/**"
               ],
-              "coverageReporters": ["text-summary", "html", "json-summary"],
+              "coverageReporters": ["text-summary", "html", "json-summary", "lcov"],
               "coverageThresholds": {
                 "statements": 80,
                 "branches": 75,

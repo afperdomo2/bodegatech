@@ -13,6 +13,9 @@ jobs:
   frontend-tests:
     name: frontend-tests
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
 
     steps:
       - uses: actions/checkout@v4
@@ -45,10 +48,15 @@ jobs:
         working-directory: ./frontend
         run: pnpm build
 
-      - name: Tests
-        working-directory: ./frontend
-        run: pnpm test
-
-      - name: Coverage
+      - name: Tests + coverage
         working-directory: ./frontend
         run: pnpm test:coverage
+
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v7
+        with:
+          files: frontend/coverage/bodegatech-ui/lcov.info
+          flags: frontend
+          name: frontend
+          use_oidc: true
+          fail_ci_if_error: false

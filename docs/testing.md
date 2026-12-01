@@ -362,7 +362,11 @@ Antes de crear la suite, revisa la **Matriz de decisión**.
 - `PagedResponse.isLast` se expone como `isLast` mediante
   `@JsonProperty("isLast")`; el modelo TypeScript ya coincide.
 - CI de backend: `.github/workflows/backend-ci.yml` ejecuta
-  `./gradlew test jacocoTestReport` en push/PR con Java 25 y Docker.
+  `./gradlew test jacocoTestReport jacocoTestCoverageVerification` en push/PR con Java 25 y Docker,
+  y publica la cobertura en Codecov con OIDC (flag `backend`).
+- CI de frontend: `.github/workflows/frontend-ci.yml` ejecuta `pnpm test:coverage` (tests + umbral)
+  y publica la cobertura en Codecov con OIDC (flag `frontend`). Los badges del README muestran la
+  rama `main`; ver [`adr/0017`](adr/0017-publicacion-de-cobertura-en-codecov.md).
 - El umbral de cobertura (85% líneas / 75% ramas) se verifica con
   `jacocoTestCoverageVerification` y aplica **solo al backend**. El frontend
   tiene su propio umbral en `docs/frontend-testing.md`, fijado sobre las

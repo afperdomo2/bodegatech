@@ -32,6 +32,7 @@ ADR.
 | [0015](0015-datos-semilla-solo-en-desarrollo.md) | Datos semilla solo en el entorno de desarrollo | Aceptada | 2026-12-01 |
 | [0015](0015-endurecimiento-de-la-configuracion-de-arranque.md) | Perfil explícito, `API_KEY` no vacía y credenciales AWS por cadena por defecto | Aceptada | 2026-12-01 |
 | [0016](0016-configuracion-runtime-del-frontend-y-validacion-estricta-en-prod.md) | Configuración runtime del frontend y validación estricta en producción | Aceptada | 2026-12-01 |
+| [0017](0017-publicacion-de-cobertura-en-codecov.md) | Publicación de cobertura en Codecov con OIDC | Aceptada | 2026-12-01 |
 
 > Las seis primeras decisiones se tomaron antes de crear este registro y se reconstruyeron a
 > posteriori; por eso todas llevan la misma fecha. A partir de ahora cada ADR se escribe cuando se

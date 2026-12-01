@@ -226,8 +226,10 @@ promueve a `main` mediante PR; ver [`../CONTRIBUTING.md`](../CONTRIBUTING.md).
 2. Setup pnpm 10.30.3 + Node.js 22
 3. `pnpm install --frozen-lockfile` — descarga dependencias (lockfile es inmutable en CI)
 4. `pnpm lint` — ESLint
-5. `pnpm build` — lint + build producción (mismo orden que local)
-6. `pnpm test` — tests unitarios
+5. `pnpm format:check` — Prettier
+6. `pnpm build` — lint + build producción (mismo orden que local)
+7. `pnpm test:coverage` — tests unitarios + cobertura y umbral de Vitest
+8. Upload a Codecov (OIDC, flag `frontend`)
 
 **Implicación para agentes:**
 - Si cambias `frontend/package.json`, **debes actualizar `frontend/pnpm-lock.yaml`** o el CI falla en step 3
@@ -241,7 +243,11 @@ Se activa en push/PR a `main` y `develop` cuando cambian `src/main/**`, `src/tes
 1. Checkout del código
 2. Setup Java 25 (Temurin) con caché de Gradle
 3. `./gradlew test jacocoTestReport jacocoTestCoverageVerification --no-daemon`
-4. Subida de reportes de tests y JaCoCo como artefacto
+4. Upload a Codecov (OIDC, flag `backend`, `jacocoTestReport.xml`)
+5. Subida de reportes de tests y JaCoCo como artefacto
+
+La cobertura se publica en Codecov con OIDC (`id-token: write`), sin `CODECOV_TOKEN`. El
+repositorio debe tener instalada la GitHub App de Codecov; ver [`adr/0017`](adr/0017-publicacion-de-cobertura-en-codecov.md).
 
 Testcontainers usa el Docker del runner de GitHub Actions; no hace falta `docker compose`.
 
