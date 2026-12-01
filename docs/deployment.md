@@ -43,6 +43,20 @@ pnpm build
 # Artefacto → frontend/dist/bodegatech-ui/
 ```
 
+## Releases y versión
+
+La versión del backend se deriva del último tag de Git (`git describe --tags --abbrev=0`); si no
+hay tags, usa `0.0.0-SNAPSHOT`. El CI hace checkout con `fetch-depth: 0` para que los tags estén
+disponibles.
+
+Al mergear `develop` en `main`, `.github/workflows/release.yml` ejecuta semantic-release y crea:
+
+- el tag `vX.Y.Z` según los Conventional Commits;
+- la GitHub Release con las notas generadas.
+
+No se edita la versión a mano. El proceso está en
+[`CONTRIBUTING.md` → Releases](../CONTRIBUTING.md#-releases).
+
 ## Variables de entorno — perfil `prod`
 
 El perfil `prod` usa `ddl-auto: validate` (Hibernate solo valida, no modifica). Liquibase gestiona el esquema. Requiere estas variables:

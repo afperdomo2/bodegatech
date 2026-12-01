@@ -24,9 +24,10 @@ BodegaTech es una plataforma para gestionar bodega y almacén: **API REST** con 
 10. [Terraform — Infraestructura AWS](#-terraform--infraestructura-aws)
 11. [Testing](#-testing)
 12. [Documentación interna](#-documentación-interna)
-13. [Contribuir](#-contribuir)
-14. [Licencia](#-licencia)
-15. [Autor](#-autor)
+13. [Versiones y releases](#-versiones-y-releases)
+14. [Contribuir](#-contribuir)
+15. [Licencia](#-licencia)
+16. [Autor](#-autor)
 
 ---
 
@@ -395,6 +396,22 @@ npx skills ls   # verificar
 > Al agregar o actualizar una skill, usar `npx skills add …` / `npx skills update` y versionar el `skills-lock.json` resultante.
 
 ---
+
+## 🚀 Versiones y releases
+
+El proyecto usa **Semantic Versioning** (`vX.Y.Z`) y releases automáticas con **semantic-release**
+al mergear `develop` en `main`.
+
+| Commits | Versión |
+|---|---|
+| `fix` | PATCH |
+| `feat` | MINOR |
+| `feat!` / `BREAKING CHANGE` | MAJOR |
+| `docs`, `test`, `ci`, `chore` | Sin release |
+
+Cada release queda en [GitHub Releases](https://github.com/afperdomo2/bodegatech/releases) y la
+versión de la aplicación se toma del último tag. Detalles y hooks en
+[`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## 🤝 Contribuir
 

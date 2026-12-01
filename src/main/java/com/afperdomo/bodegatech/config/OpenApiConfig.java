@@ -15,6 +15,8 @@ import io.swagger.v3.oas.models.responses.ApiResponses;
 import io.swagger.v3.oas.models.servers.Server;
 import io.swagger.v3.oas.models.tags.Tag;
 import org.springdoc.core.customizers.OpenApiCustomizer;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.info.BuildProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -35,7 +37,9 @@ public class OpenApiConfig {
     private static final String OBSERVABILITY_TAG = "Observabilidad";
 
     @Bean
-    public OpenAPI customOpenAPI() {
+    public OpenAPI customOpenAPI(ObjectProvider<BuildProperties> buildPropertiesProvider) {
+        BuildProperties buildProperties = buildPropertiesProvider.getIfAvailable();
+        String version = buildProperties != null ? buildProperties.getVersion() : "0.0.0-SNAPSHOT";
         return new OpenAPI()
                 .servers(List.of(
                         new Server()
@@ -47,15 +51,15 @@ public class OpenApiConfig {
                 ))
                 .info(new Info()
                         .title("BodegaTech API")
-                        .version("1.0.0")
+                        .version(version)
                         .description("API de gestión de bodega y almacén. Sistema para administrar productos, inventario y operaciones logísticas.")
                         .contact(new Contact()
                                 .name("BodegaTech Support")
                                 .email("support@bodegatech.com")
                                 .url("https://bodegatech.com"))
                         .license(new License()
-                                .name("Licencia Propietaria")
-                                .url("https://bodegatech.com/license"))
+                                .name("PolyForm Noncommercial 1.0.0")
+                                .url("https://github.com/afperdomo2/bodegatech/blob/main/LICENSE.md"))
                 )
                 .addTagsItem(new Tag()
                         .name(OBSERVABILITY_TAG)

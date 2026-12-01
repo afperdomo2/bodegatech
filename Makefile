@@ -17,7 +17,7 @@ CF_ARCH := $(if $(filter aarch64 arm64,$(HOST_ARCH)),arm64,amd64)
 .DEFAULT_GOAL := help
 .PHONY: help setup env up down reset logs psql backend build-backend \
 	test-backend test-backend-coverage test-class health install frontend build-frontend \
-	test-frontend lint format build test clean adr \
+	test-frontend lint format build test clean adr hooks \
 	tf-fmt tf-validate tf-bootstrap tf-init tf-init-reconfigure tf-plan tf-apply tf-output tf-destroy \
 	tunnel-install tunnel
 
@@ -27,11 +27,15 @@ help: ## Lista los comandos disponibles
 
 # --- Entorno ---
 
-setup: env install up ## Primera vez: .env, dependencias y PostgreSQL
+setup: env install up hooks ## Primera vez: .env, dependencias, PostgreSQL y hooks
 	@echo "Listo. Completa API_KEY en .env y arranca con: make backend / make frontend"
 
 env: ## Crea .env desde .env.example si no existe
 	@test -f .env || cp .env.example .env
+
+hooks: ## Instala los git hooks del repo (core.hooksPath)
+	git config core.hooksPath .githooks
+	@echo "Hooks instalados desde .githooks/"
 
 # --- Base de datos ---
 
