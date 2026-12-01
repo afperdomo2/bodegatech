@@ -49,6 +49,7 @@ export class InventoryStateService {
     lowStock?: boolean,
     sortBy = 'createdAt',
     direction: SortDirection = 'desc',
+    search = '',
   ): void {
     this._isLoading.set(true);
     this._generalError.set(null);
@@ -56,7 +57,7 @@ export class InventoryStateService {
     this._lowStockFilter.set(lowStock ?? false);
 
     this.inventoryService
-      .getAll(page, pageSize, warehouseId, undefined, lowStock, sortBy, direction)
+      .getAll(page, pageSize, warehouseId, undefined, lowStock, sortBy, direction, search)
       .subscribe({
         next: (response: {
           data: {

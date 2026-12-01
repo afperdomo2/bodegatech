@@ -50,6 +50,7 @@ describe('InventoryStateService', () => {
       true,
       'quantity',
       'asc',
+      '',
     );
     expect(state.items()).toEqual([inventorySummary()]);
     expect(state.currentPage()).toBe(2);

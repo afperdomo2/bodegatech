@@ -43,10 +43,14 @@ export class ProductService {
     isActive?: boolean | null,
     sortBy = 'createdAt',
     direction: SortDirection = 'desc',
+    search = '',
   ) {
     let url = `/products?page=${page}&size=${size}&sortBy=${sortBy}&direction=${direction.toUpperCase()}`;
     if (isActive !== null && isActive !== undefined) {
       url += `&isActive=${isActive}`;
+    }
+    if (search) {
+      url += `&q=${encodeURIComponent(search)}`;
     }
     return this.api.get<ApiResponse<PagedResponse<ProductSummaryDto>>>(url);
   }

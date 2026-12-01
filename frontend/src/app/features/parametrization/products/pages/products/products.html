@@ -9,17 +9,40 @@
   </bt-page-header>
 
   <!-- Toolbar: filtros y orden -->
-  <div
-    class="flex flex-col gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-3 md:p-4"
-  >
-    <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+  <div class="rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
+    <div class="flex items-center justify-between gap-4">
       <bt-segmented-control
+        class="min-w-0"
         [options]="statusOptions()"
         [value]="isActiveFilter()"
         (valueChange)="onIsActiveFilterChange($event)"
       />
 
-      <div class="flex items-center gap-2">
+      <bt-button
+        class="shrink-0"
+        variant="secondary"
+        icon="refresh"
+        size="sm"
+        (click)="refreshProducts()"
+        ariaLabel="Refrescar listado"
+      >
+        Refrescar
+      </bt-button>
+    </div>
+
+    <div
+      class="mt-4 flex flex-col gap-2 border-t border-outline-variant/60 pt-4 sm:flex-row sm:flex-wrap sm:items-center"
+    >
+      <bt-search-input
+        class="w-full sm:max-w-[22rem]"
+        placeholder="Buscar por nombre, SKU o código de barras..."
+        ariaLabel="Buscar productos"
+        [debounceMs]="300"
+        [value]="search()"
+        (searchChange)="onSearch($event)"
+      />
+
+      <div class="flex flex-wrap items-center gap-2 sm:ml-auto">
         <bt-dropdown-menu
           icon="sort"
           [label]="sortLabel()"
@@ -28,34 +51,42 @@
           [value]="sortValue()"
           (itemSelect)="onSortChange($event)"
         />
-
-        <bt-button
-          variant="secondary"
-          icon="refresh"
-          size="sm"
-          (click)="refreshProducts()"
-          ariaLabel="Refrescar listado"
-        >
-          Refrescar
-        </bt-button>
       </div>
     </div>
 
-    @if (isActiveFilter() !== 'all') {
-      <div class="flex flex-wrap items-center gap-2 border-t border-surface-200 pt-3">
-        <span
-          class="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary"
-        >
-          Estado: {{ statusChipLabel() }}
-          <button
-            type="button"
-            (click)="clearFilters()"
-            class="rounded-full p-0.5 transition-colors hover:bg-primary/10"
-            aria-label="Quitar filtro de estado"
+    @if (isActiveFilter() !== 'all' || search()) {
+      <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-outline-variant/60 pt-3">
+        @if (isActiveFilter() !== 'all') {
+          <span
+            class="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary"
           >
-            <span class="material-symbols-outlined text-sm">close</span>
-          </button>
-        </span>
+            Estado: {{ statusChipLabel() }}
+            <button
+              type="button"
+              (click)="clearFilters()"
+              class="rounded-full p-0.5 transition-colors duration-fast hover:bg-primary/10"
+              aria-label="Quitar filtro de estado"
+            >
+              <span class="material-symbols-outlined text-sm">close</span>
+            </button>
+          </span>
+        }
+        @if (search()) {
+          <span
+            class="inline-flex max-w-[16rem] items-center gap-1.5 rounded-full bg-surface-container px-3 py-1 text-xs font-medium text-on-surface-variant"
+            [title]="search()"
+          >
+            <span class="truncate">«{{ search() }}»</span>
+            <button
+              type="button"
+              (click)="onSearch('')"
+              class="rounded-full p-0.5 transition-colors duration-fast hover:bg-surface-container-high"
+              aria-label="Quitar búsqueda"
+            >
+              <span class="material-symbols-outlined text-sm">close</span>
+            </button>
+          </span>
+        }
       </div>
     }
   </div>
@@ -67,9 +98,11 @@
         <span class="material-symbols-outlined text-5xl text-on-surface-variant/30 mb-4"
           >inventory_2</span
         >
-        <p class="text-on-surface-variant">{{ emptyMessage() }}</p>
-        @if (isActiveFilter() !== 'all') {
-          <bt-button class="mt-4" variant="link" size="sm" (click)="clearFilters()"
+        <p class="text-on-surface-variant">
+          {{ search() ? 'No hay productos para «' + search() + '»' : emptyMessage() }}
+        </p>
+        @if (isActiveFilter() !== 'all' || search()) {
+          <bt-button class="mt-4" variant="link" size="sm" (click)="clearAllFilters()"
             >Ver todos los productos</bt-button
           >
         } @else {

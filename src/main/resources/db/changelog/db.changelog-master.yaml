@@ -32,3 +32,6 @@ databaseChangeLog:
   - include:
       file: db/changelog/V20261201001__add_idx_inventory_movements_created_at.sql
       relativeToChangelogFile: false
+  - include:
+      file: db/changelog/V20261201002__add_listing_created_at_indexes.sql
+      relativeToChangelogFile: false

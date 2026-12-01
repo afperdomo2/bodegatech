@@ -146,7 +146,7 @@ Contrato (Productos como referencia):
 | `status` | `active` \| `inactive` | `all` |
 | `sort` | `createdAt` \| `name` \| `salePrice` | `createdAt` |
 | `dir` | `asc` \| `desc` | `desc` |
-| `q` | texto de búsqueda (pendiente) | vacío |
+| `q` | texto de búsqueda | vacío |
 
 Reglas:
 
@@ -167,6 +167,7 @@ Toda tabla nueva (listado paginado con filtros) debe seguir este patrón.
 | Segmented control | `shared/components/segmented-control` | Filtros exclusivos con icono y contador (`Todos`, `Activos`, `Inactivos`) |
 | Menú de orden | `shared/components/dropdown-menu` | `sort`/`dir` accesible (`role="menu"`); **no** usar `<select>` nativo. El trigger muestra el orden activo (`sortLabel`), no un label fijo |
 | Encabezados ordenables | `bt-data-table` + `DataTableColumn.sortKey` | Clic alterna `asc -> desc -> sin orden` (vuelve al default); usar `[sortField]`, `[sortDirection]` y `(sortChange)` |
+| Búsqueda | `shared/components/search-input` | `q` en la URL, `[debounceMs]="300"` y chip con `×` |
 | Chips de filtros activos | markup en la página | Chip con `×` para quitar el filtro, sin enlace “Limpiar filtros” |
 | Toolbar | tarjeta bajo el header | Filtros y orden separados del título y de la acción primaria |
 | Header | `bt-page-header [compact]="true"` | Evita el doble margen con la toolbar |

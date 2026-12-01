@@ -23,6 +23,7 @@ import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -68,7 +69,7 @@ class ProductApiContractTest {
                 .build();
 
         PageRequest pageable = PageRequest.of(0, 10);
-        when(productService.findAllProducts(any(), eq(true)))
+        when(productService.findAllProducts(any(), eq(true), any()))
                 .thenReturn(new PageImpl<>(List.of(summary), pageable, 1));
 
         mockMvc.perform(get(BASE_PATH)
@@ -87,6 +88,19 @@ class ProductApiContractTest {
                 // El contrato expone isLast explícitamente (no "last").
                 .andExpect(jsonPath("$.data.isLast").value(true))
                 .andExpect(jsonPath("$.data.last").doesNotExist());
+    }
+
+    @Test
+    void listProductsForwardsSearchTerm() throws Exception {
+        PageRequest pageable = PageRequest.of(0, 10);
+        when(productService.findAllProducts(any(), isNull(), eq("laptop")))
+                .thenReturn(new PageImpl<>(List.of(), pageable, 0));
+
+        mockMvc.perform(get(BASE_PATH).param("q", "laptop"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.items").isEmpty());
+
+        verify(productService).findAllProducts(any(), isNull(), eq("laptop"));
     }
 
     @Test

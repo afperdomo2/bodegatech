@@ -29,6 +29,7 @@ import {
 import { BtCellDirective } from '../../../../../shared/components/data-table/data-table-cell.directive';
 import { PageHeader } from '../../../../../shared/components/page-header/page-header';
 import { Button } from '../../../../../shared/components/button/button';
+import { SearchInput } from '../../../../../shared/components/search-input/search-input';
 import {
   SegmentedControl,
   type SegmentedOption,
@@ -59,6 +60,7 @@ const INVENTORY_SORT_FIELDS = ['createdAt', 'quantity'] as const;
     DropdownMenu,
     InventoryDetailModalComponent,
     ImageThumbnail,
+    SearchInput,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './inventory.html',
@@ -80,6 +82,7 @@ export class InventoryComponent implements OnInit {
   readonly selectedWarehouseId = computed(() => this.queryParams().get('warehouse') ?? '');
   readonly lowStockFilter = computed(() => parseBooleanParam(this.queryParams().get('lowStock')));
   readonly page = computed(() => parsePage(this.queryParams().get('page')));
+  readonly search = computed(() => this.queryParams().get('q')?.trim() ?? '');
   readonly sortField = computed(() =>
     parseSortField(this.queryParams().get('sort'), INVENTORY_SORT_FIELDS, 'createdAt'),
   );
@@ -131,6 +134,7 @@ export class InventoryComponent implements OnInit {
       const lowStock = this.lowStockFilter();
       const sortBy = this.sortField();
       const direction = this.sortDirection();
+      const search = this.search();
       untracked(() =>
         this.state.loadInventories(
           page,
@@ -139,6 +143,7 @@ export class InventoryComponent implements OnInit {
           lowStock || undefined,
           sortBy,
           direction,
+          search,
         ),
       );
     });
@@ -226,6 +231,14 @@ export class InventoryComponent implements OnInit {
     updateTableQueryParams(this.router, this.route, {
       warehouse: null,
       lowStock: null,
+      q: null,
+      page: null,
+    });
+  }
+
+  onSearch(value: string): void {
+    updateTableQueryParams(this.router, this.route, {
+      q: value.trim() || null,
       page: null,
     });
   }
@@ -238,6 +251,7 @@ export class InventoryComponent implements OnInit {
       this.lowStockFilter() || undefined,
       this.sortField(),
       this.sortDirection(),
+      this.search(),
     );
   }
 

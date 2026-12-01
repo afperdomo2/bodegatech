@@ -35,10 +35,9 @@
         class="w-full sm:max-w-[22rem]"
         placeholder="Buscar por nombre o email..."
         ariaLabel="Buscar usuarios"
+        [debounceMs]="300"
         [value]="search()"
         (searchChange)="onSearch($event)"
-        (keydown.enter)="flushSearch()"
-        (focusout)="flushSearch()"
       />
 
       <div class="flex flex-wrap items-center gap-2 sm:ml-auto">

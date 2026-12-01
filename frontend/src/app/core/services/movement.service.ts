@@ -18,10 +18,16 @@ export class MovementService {
     return this.api.post<ApiResponse<InventoryMovementDto>>('/movements', request);
   }
 
-  getAll(page = 1, size = 10, sortBy = 'createdAt', direction: SortDirection = 'desc') {
-    return this.api.get<ApiResponse<PagedResponse<InventoryMovementSummaryDto>>>(
-      `/movements?page=${page}&size=${size}&sortBy=${sortBy}&direction=${direction.toUpperCase()}`,
-    );
+  getAll(
+    page = 1,
+    size = 10,
+    sortBy = 'createdAt',
+    direction: SortDirection = 'desc',
+    search = '',
+  ) {
+    let url = `/movements?page=${page}&size=${size}&sortBy=${sortBy}&direction=${direction.toUpperCase()}`;
+    if (search) url += `&q=${encodeURIComponent(search)}`;
+    return this.api.get<ApiResponse<PagedResponse<InventoryMovementSummaryDto>>>(url);
   }
 
   getById(id: string) {

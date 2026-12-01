@@ -94,6 +94,7 @@ src/main/java/com/afperdomo/bodegatech/
 ├── common/
 │   ├── audit/        ← BaseEntity (id UUID, createdAt, updatedAt, version)
 │   ├── exception/    ← GlobalExceptionHandler + jerarquía de excepciones
+│   ├── logging/      ← LevelColorConverter (color por nivel de log en dev)
 │   ├── response/     ← ApiResponse<T>, PagedResponse<T>
 │   └── util/         ← SkuGenerator, S3PresignedUrlGenerator
 ├── config/           ← JPA, OpenAPI, CORS/interceptores, AWS
@@ -162,6 +163,7 @@ Los DTOs nunca exponen entidades. `ProductDetail` (`GET /api/products/{id}`) inc
 | `exception/` | `BusinessException`, `ResourceNotFoundException`, `CategoryInUseException`, `NitAlreadyExistsException`, `WarehouseCodeAlreadyExistsException`, `SkuGenerationException` | Se traducen a `ProblemDetail` con un `type` propio |
 | `util/SkuGenerator` | Generación de SKU de producto | Lanza `SkuGenerationException` (500) si no puede garantizar unicidad |
 | `util/S3PresignedUrlGenerator` | Firma de URLs de subida | Expiración configurable (`app.aws.s3.*`) |
+| `logging/LevelColorConverter` | Color ANSI por nivel para el patrón de consola de `dev` | Registrado como `%levelColor` en `logback-spring.xml`; respeta `spring.output.ansi.enabled` |
 
 Mapeo excepción → respuesta (`GlobalExceptionHandler`):
 

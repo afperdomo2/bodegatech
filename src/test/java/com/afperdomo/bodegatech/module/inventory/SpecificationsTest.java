@@ -118,6 +118,31 @@ class SpecificationsTest extends AbstractPostgresIntegrationSupport {
     }
 
     @Test
+    void inventorySpecificationSearchesByProductNameIgnoringCase() {
+        List<Inventory> result = inventoryRepository
+                .findAll(InventorySpecifications.matchesSearch("producto a"), pageable)
+                .getContent();
+
+        assertThat(result)
+                .extracting(Inventory::getId)
+                .containsExactlyInAnyOrder(inventoryA.getId(), inventoryC.getId())
+                .doesNotContain(inventoryB.getId());
+    }
+
+    @Test
+    void inventorySpecificationSearchesByProductSku() {
+        String sku = inventoryB.getProduct().getSku();
+
+        List<Inventory> result = inventoryRepository
+                .findAll(InventorySpecifications.matchesSearch(sku.toLowerCase()), pageable)
+                .getContent();
+
+        assertThat(result)
+                .extracting(Inventory::getId)
+                .containsExactly(inventoryB.getId());
+    }
+
+    @Test
     void categorySpecificationFiltersByActiveStatusAndKeepsAllWhenNull() {
         assertThat(categoryRepository.findAll(CategorySpecifications.hasActiveStatus(true), pageable).getContent())
                 .extracting(Category::getId)

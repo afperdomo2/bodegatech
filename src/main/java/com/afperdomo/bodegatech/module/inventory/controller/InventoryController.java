@@ -58,10 +58,12 @@ public class InventoryController {
             @Parameter(description = "Filtrar por ID de producto")
             @RequestParam(name = "productId", required = false) UUID productId,
             @Parameter(description = "Filtrar registros con stock bajo (quantity <= product.minStock)")
-            @RequestParam(name = "lowStock", required = false) Boolean lowStock) {
+            @RequestParam(name = "lowStock", required = false) Boolean lowStock,
+            @Parameter(description = "Búsqueda libre por nombre, SKU o código de barras del producto")
+            @RequestParam(name = "q", required = false) String search) {
 
         Pageable pageable = Pagination.toPageable(page, size, Sorting.resolve(direction, sortBy, ALLOWED_SORT_FIELDS));
-        Page<InventorySummaryDto> result = inventoryService.findAll(pageable, warehouseId, productId, lowStock);
+        Page<InventorySummaryDto> result = inventoryService.findAll(pageable, warehouseId, productId, lowStock, search);
         PagedResponse<InventorySummaryDto> pagedResponse = new PagedResponse<>(result);
         return ResponseEntity.ok(ApiResponse.success("Inventario obtenido exitosamente", pagedResponse));
     }

@@ -27,8 +27,10 @@ import software.amazon.awssdk.services.s3.model.ListObjectsV2Response;
 import software.amazon.awssdk.services.s3.model.S3Object;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -79,32 +81,39 @@ public class ProductImageService {
         Product product = productRepository.findByIdActive(productId)
                 .orElseThrow(() -> new ResourceNotFoundException("Producto", productId));
 
-        // Crear y guardar registros ProductImage para cada item confirmado
-        return request.getItems().stream()
-                .map(item -> {
-                    String fileKey = item.getFileKey();
-                    UUID imageId = item.getImageId();
+        List<ConfirmImageItem> items = request.getItems();
+        List<String> fileKeys = items.stream().map(ConfirmImageItem::getFileKey).toList();
 
-                    // Verificar que no haya duplicado
-                    if (productImageRepository.existsByProductIdAndFileKey(productId, fileKey)) {
-                        log.warn("FileKey {} ya existe para producto {}, omitiendo", fileKey, productId);
-                        return null;
-                    }
+        // Duplicados ya registrados en BD: una sola consulta en lugar de una por imagen
+        Set<String> existingKeys = productImageRepository.findByProductIdAndFileKeyIn(productId, fileKeys).stream()
+                .map(ProductImage::getFileKey)
+                .collect(Collectors.toSet());
 
-                    // Crear y guardar ProductImage usando el imageId recibido del cliente
-                    // Sin almacenar la URL, solo el fileKey
-                    ProductImage productImage = ProductImage.builder()
-                            .id(imageId)  // Usar el imageId generado en el presigned
-                            .product(product)
-                            .fileKey(fileKey)
-                            .build();
+        // Duplicados dentro de la misma petición
+        Set<String> seenKeys = new HashSet<>();
+        List<ProductImage> toPersist = new ArrayList<>();
+        for (ConfirmImageItem item : items) {
+            String fileKey = item.getFileKey();
 
-                    ProductImage saved = productImageRepository.save(productImage);
-                    log.debug("Imagen confirmada para producto {}: imageId={}, fileKey={}", productId, imageId, fileKey);
+            if (existingKeys.contains(fileKey) || !seenKeys.add(fileKey)) {
+                log.warn("FileKey {} ya existe para producto {}, omitiendo", fileKey, productId);
+                continue;
+            }
 
-                    return toProductImageDto(saved);
-                })
-                .filter(dto -> dto != null)
+            // Usar el imageId generado en el presigned; sin URL, solo el fileKey
+            toPersist.add(ProductImage.builder()
+                    .id(item.getImageId())
+                    .product(product)
+                    .fileKey(fileKey)
+                    .build());
+        }
+
+        if (toPersist.isEmpty()) {
+            return List.of();
+        }
+
+        return productImageRepository.saveAll(toPersist).stream()
+                .map(this::toProductImageDto)
                 .collect(Collectors.toList());
     }
 

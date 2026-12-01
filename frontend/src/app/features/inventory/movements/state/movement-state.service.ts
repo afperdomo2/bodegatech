@@ -39,11 +39,12 @@ export class MovementStateService {
     pageSize = 10,
     sortBy = 'createdAt',
     direction: SortDirection = 'desc',
+    search = '',
   ): void {
     this._isLoading.set(true);
     this._generalError.set(null);
 
-    this.movementService.getAll(page, pageSize, sortBy, direction).subscribe({
+    this.movementService.getAll(page, pageSize, sortBy, direction, search).subscribe({
       next: (response: {
         data: {
           items: InventoryMovementSummaryDto[];

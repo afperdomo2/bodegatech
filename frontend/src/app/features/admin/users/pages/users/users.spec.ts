@@ -132,29 +132,17 @@ describe('UsersComponent', () => {
     );
   });
 
-  it('espera el debounce antes de consultar y limpia de inmediato', () => {
+  it('navega al cambiar la búsqueda', () => {
     const fixture = TestBed.createComponent(UsersComponent);
     fixture.detectChanges();
     const component = fixture.componentInstance;
     const router = TestBed.inject(Router) as unknown as { navigate: ReturnType<typeof vi.fn> };
 
-    vi.useFakeTimers();
-    try {
-      component.onSearch('an');
-      component.onSearch('ana');
-      expect(router.navigate).not.toHaveBeenCalled();
+    component.onSearch('ana');
 
-      vi.advanceTimersByTime(300);
-      expect(router.navigate).toHaveBeenCalledTimes(1);
-      expect(router.navigate).toHaveBeenCalledWith(
-        [],
-        expect.objectContaining({ queryParams: { q: 'ana', page: null } }),
-      );
-
-      component.onSearch('');
-      expect(router.navigate).toHaveBeenCalledTimes(2);
-    } finally {
-      vi.useRealTimers();
-    }
+    expect(router.navigate).toHaveBeenCalledWith(
+      [],
+      expect.objectContaining({ queryParams: { q: 'ana', page: null } }),
+    );
   });
 });

@@ -16,54 +16,66 @@
   </bt-page-header>
 
   <!-- Toolbar: filtros y orden -->
-  <div
-    class="flex flex-col gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-3 md:p-4"
-  >
-    <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-      <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div class="relative w-full sm:w-auto">
-          <span
-            class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-lg text-on-surface-variant material-symbols-outlined"
-            aria-hidden="true"
-            >warehouse</span
-          >
-          <select
-            [value]="selectedWarehouseId()"
-            (change)="onWarehouseFilterChange($any($event.target).value)"
-            aria-label="Filtrar por bodega"
-            class="w-full appearance-none rounded-lg border border-outline-variant bg-surface-container py-2 pl-10 pr-9 text-sm font-medium text-on-surface transition-colors duration-fast hover:bg-surface-container-high focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 sm:w-auto sm:min-w-[13rem] sm:max-w-[18rem]"
-          >
-            <option value="">Todas las bodegas</option>
-            @for (wh of warehouses(); track wh.id) {
-              <option [value]="wh.id">{{ wh.name }} ({{ wh.code }})</option>
-            }
-          </select>
-          <span
-            class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-lg text-on-surface-variant material-symbols-outlined"
-            aria-hidden="true"
-            >expand_more</span
-          >
-        </div>
-
-        <bt-segmented-control
-          [options]="stockOptions()"
-          [value]="stockSelection()"
-          (valueChange)="onStockFilterChange($event)"
-        />
+  <div class="rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div class="relative w-full sm:w-auto">
+        <span
+          class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-lg text-on-surface-variant material-symbols-outlined"
+          aria-hidden="true"
+          >warehouse</span
+        >
+        <select
+          [value]="selectedWarehouseId()"
+          (change)="onWarehouseFilterChange($any($event.target).value)"
+          aria-label="Filtrar por bodega"
+          class="w-full appearance-none rounded-lg border border-outline-variant bg-surface-container py-2 pl-10 pr-9 text-sm font-medium text-on-surface transition-colors duration-fast hover:bg-surface-container-high focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 sm:w-auto sm:min-w-[13rem] sm:max-w-[18rem]"
+        >
+          <option value="">Todas las bodegas</option>
+          @for (wh of warehouses(); track wh.id) {
+            <option [value]="wh.id">{{ wh.name }} ({{ wh.code }})</option>
+          }
+        </select>
+        <span
+          class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-lg text-on-surface-variant material-symbols-outlined"
+          aria-hidden="true"
+          >expand_more</span
+        >
       </div>
 
-      <bt-dropdown-menu
-        icon="sort"
-        [label]="sortLabel()"
-        [ariaLabel]="'Ordenar por ' + sortLabel()"
-        [items]="sortItems"
-        [value]="sortValue()"
-        (itemSelect)="onSortChange($event)"
+      <bt-segmented-control
+        class="min-w-0"
+        [options]="stockOptions()"
+        [value]="stockSelection()"
+        (valueChange)="onStockFilterChange($event)"
       />
     </div>
 
-    @if (selectedWarehouseId() || lowStockFilter()) {
-      <div class="flex flex-wrap items-center gap-2 border-t border-surface-200 pt-3">
+    <div
+      class="mt-4 flex flex-col gap-2 border-t border-outline-variant/60 pt-4 sm:flex-row sm:flex-wrap sm:items-center"
+    >
+      <bt-search-input
+        class="w-full sm:max-w-[22rem]"
+        placeholder="Buscar por producto, SKU o código de barras..."
+        ariaLabel="Buscar inventario"
+        [debounceMs]="300"
+        [value]="search()"
+        (searchChange)="onSearch($event)"
+      />
+
+      <div class="flex flex-wrap items-center gap-2 sm:ml-auto">
+        <bt-dropdown-menu
+          icon="sort"
+          [label]="sortLabel()"
+          [ariaLabel]="'Ordenar por ' + sortLabel()"
+          [items]="sortItems"
+          [value]="sortValue()"
+          (itemSelect)="onSortChange($event)"
+        />
+      </div>
+    </div>
+
+    @if (selectedWarehouseId() || lowStockFilter() || search()) {
+      <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-outline-variant/60 pt-3">
         @if (selectedWarehouseId()) {
           <span
             class="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary"
@@ -72,7 +84,7 @@
             <button
               type="button"
               (click)="clearWarehouse()"
-              class="rounded-full p-0.5 transition-colors hover:bg-primary/10"
+              class="rounded-full p-0.5 transition-colors duration-fast hover:bg-primary/10"
               aria-label="Quitar filtro de bodega"
             >
               <span class="material-symbols-outlined text-sm">close</span>
@@ -87,8 +99,24 @@
             <button
               type="button"
               (click)="clearLowStock()"
-              class="rounded-full p-0.5 transition-colors hover:bg-warning/10"
+              class="rounded-full p-0.5 transition-colors duration-fast hover:bg-warning/10"
               aria-label="Quitar filtro de stock bajo"
+            >
+              <span class="material-symbols-outlined text-sm">close</span>
+            </button>
+          </span>
+        }
+        @if (search()) {
+          <span
+            class="inline-flex max-w-[16rem] items-center gap-1.5 rounded-full bg-surface-container px-3 py-1 text-xs font-medium text-on-surface-variant"
+            [title]="search()"
+          >
+            <span class="truncate">«{{ search() }}»</span>
+            <button
+              type="button"
+              (click)="onSearch('')"
+              class="rounded-full p-0.5 transition-colors duration-fast hover:bg-surface-container-high"
+              aria-label="Quitar búsqueda"
             >
               <span class="material-symbols-outlined text-sm">close</span>
             </button>
@@ -105,13 +133,13 @@
           >inventory_2</span
         >
         <p class="text-on-surface-variant">
-          @if (selectedWarehouseId() || lowStockFilter()) {
+          @if (selectedWarehouseId() || lowStockFilter() || search()) {
             No hay registros con los filtros seleccionados
           } @else {
             No hay registros de inventario
           }
         </p>
-        @if (selectedWarehouseId() || lowStockFilter()) {
+        @if (selectedWarehouseId() || lowStockFilter() || search()) {
           <bt-button class="mt-4" variant="link" size="sm" (click)="clearFilters()"
             >Ver todo el inventario</bt-button
           >

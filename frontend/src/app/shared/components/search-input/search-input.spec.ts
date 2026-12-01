@@ -9,6 +9,7 @@ import { SearchInput } from './search-input';
     <bt-search-input
       placeholder="Buscar producto"
       ariaLabel="Buscar productos"
+      [debounceMs]="debounceMs()"
       [value]="value()"
       (searchChange)="onSearch($event)"
     />
@@ -16,6 +17,7 @@ import { SearchInput } from './search-input';
 })
 class Host {
   value = signal('');
+  debounceMs = signal(0);
   searches: string[] = [];
 
   onSearch(value: string): void {
@@ -104,5 +106,58 @@ describe('SearchInput', () => {
     expect(host.searches).toEqual(['laptop', '']);
     expect(input.value).toBe('');
     expect(document.activeElement).toBe(input);
+  });
+
+  it('espera el debounce configurado antes de emitir', () => {
+    const { fixture, host, input } = setup();
+    host.debounceMs.set(300);
+    fixture.detectChanges();
+
+    vi.useFakeTimers();
+    try {
+      input.value = 'lap';
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      expect(host.searches).toEqual([]);
+
+      vi.advanceTimersByTime(300);
+      expect(host.searches).toEqual(['lap']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('emite de inmediato al pulsar Enter sin esperar el debounce', () => {
+    const { fixture, host, input } = setup();
+    host.debounceMs.set(300);
+    fixture.detectChanges();
+
+    vi.useFakeTimers();
+    try {
+      input.value = 'laptop';
+      input.dispatchEvent(new Event('input'));
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+
+      expect(host.searches).toEqual(['laptop']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('emite de inmediato al salir del campo sin esperar el debounce', () => {
+    const { fixture, host, input } = setup();
+    host.debounceMs.set(300);
+    fixture.detectChanges();
+
+    vi.useFakeTimers();
+    try {
+      input.value = 'laptop';
+      input.dispatchEvent(new Event('input'));
+      input.dispatchEvent(new Event('blur'));
+
+      expect(host.searches).toEqual(['laptop']);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

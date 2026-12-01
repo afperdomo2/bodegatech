@@ -48,7 +48,7 @@ public class ProductController {
     private final ProductService productService;
 
     @GetMapping
-    @Operation( summary = "Listar todos los productos", description = "Obtiene una lista de productos con filtro opcional por estado (activos/inactivos)." )
+    @Operation( summary = "Listar todos los productos", description = "Obtiene una lista de productos con filtros opcionales por estado (activos/inactivos) y búsqueda por texto en nombre, SKU o código de barras." )
     @ApiResponses(value = {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Lista de productos obtenida exitosamente"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "500", description = "Error interno del servidor")
@@ -63,10 +63,12 @@ public class ProductController {
             @Parameter(description = "Dirección del ordenamiento (ASC o DESC)")
             @RequestParam(name = "direction", defaultValue = "DESC") Sort.Direction direction,
             @Parameter(description = "Filtro por estado (true=activos, false=inactivos, null=todos)")
-            @RequestParam(name = "isActive", required = false) Boolean isActive) {
+            @RequestParam(name = "isActive", required = false) Boolean isActive,
+            @Parameter(description = "Búsqueda libre por nombre, SKU o código de barras")
+            @RequestParam(name = "q", required = false) String search) {
 
         Pageable pageable = Pagination.toPageable(page, size, Sorting.resolve(direction, sortBy, ALLOWED_SORT_FIELDS));
-        Page<ProductSummaryDto> products = productService.findAllProducts(pageable, isActive);
+        Page<ProductSummaryDto> products = productService.findAllProducts(pageable, isActive, search);
         PagedResponse<ProductSummaryDto> pagedResponse = new PagedResponse<>(products);
 
         return ResponseEntity.ok(ApiResponse.success("Productos obtenidos exitosamente", pagedResponse));

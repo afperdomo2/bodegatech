@@ -13,14 +13,14 @@
 | Métrica | Valor |
 |---|---|
 | Archivos de test | 100 |
-| Tests definidos | 598 |
-| Tests ejecutados | 598 |
+| Tests definidos | 607 |
+| Tests ejecutados | 607 |
 | Tests omitidos | 0 |
 | Fallos | 0 |
-| Cobertura de líneas | 87.57% (4249/4852) |
-| Cobertura de ramas | 81.71% (2932/3588) |
-| Cobertura de statements | 86.7% (5281/6091) |
-| Cobertura de funciones | 81.82% (1121/1370) |
+| Cobertura de líneas | 87.63% (4267/4869) |
+| Cobertura de ramas | 81.72% (2955/3616) |
+| Cobertura de statements | 86.71% (5301/6113) |
+| Cobertura de funciones | 81.87% (1129/1379) |
 | Umbral | 85% líneas / 75% ramas (+ 80 statements / 75 funciones) |
 
 Verificado con `pnpm test:coverage` (Vitest 4.1.5, v8).
@@ -37,11 +37,11 @@ Sobre **todo** `src/**` la cobertura se mantiene por encima del umbral configura
 | State services | 10 | 86 | `features/**/state/*.spec.ts` |
 | Servicios de UI | 2 | 16 | `shared/services/{modal,toast}.service.spec.ts` |
 | Utilidades, constantes e interceptor | 4 | 38 | `core/utils`, `core/constants`, `core/interceptors` |
-| Componentes compartidos y layout | 22 | 104 | `shared/components`, `core/components`, `layout` |
+| Componentes compartidos y layout | 22 | 107 | `shared/components`, `core/components`, `layout` |
 | Forms y modales de feature | 23 | 111 | `features/**/components/*.spec.ts` |
-| Páginas smart | 14 | 127 | `features/**/pages/*.spec.ts` |
+| Páginas smart | 14 | 133 | `features/**/pages/*.spec.ts` |
 | Rutas y root | 9 | 20 | `app.routes`, `app`, `features/**/*.routes.spec.ts` |
-| **Total** | **100** | **598** | |
+| **Total** | **100** | **607** | |
 
 ### Definición de terminado (DoD)
 
@@ -114,7 +114,7 @@ Sobre **todo** `src/**` la cobertura se mantiene por encima del umbral configura
 | `shared/components/modal/modal.spec.ts` | 6 | Título, tamaño, footer, confirm/cancel |
 | `shared/components/dropdown-menu/dropdown-menu.spec.ts` | 5 | Abrir/cerrar, Escape, click fuera, emisión |
 | `shared/components/{button,skeleton,toggle}` | 10 | Emisión de click, variantes, `aria-pressed` |
-| `shared/components/{toast,search-input,segmented-control}` | 15 | Tipos y dismiss, emisión/limpieza de búsqueda, selección |
+| `shared/components/{toast,search-input,segmented-control}` | 18 | Tipos y dismiss, búsqueda con debounce y limpieza, selección |
 | `shared/components/{badge,stat-card,page-header,image-thumbnail,movement-type-badge,logo-mark}` | 18 | Render, variantes, fallback de imagen, slots |
 | `shared/components/data-table/data-table-cell.directive.spec.ts` | 3 | Directiva `btCell` |
 | `core/components/toggle-switch.component.spec.ts` | 4 | Checkbox, disabled, emisión |
@@ -140,15 +140,15 @@ Sobre **todo** `src/**` la cobertura se mantiene por encima del umbral configura
 
 | Archivo | Tests | Qué cubre |
 |---|---:|---|
-| `parametrization/products/pages/products` | 15 | URL ↔ tabla, paginación, filtros, orden, edición con detalle fresco, vacío, error |
+| `parametrization/products/pages/products` | 17 | URL ↔ tabla, paginación, filtros, búsqueda, orden, edición con detalle fresco, vacío, error |
 | `parametrization/units/pages/units` | 13 | Idem + unidades base/derivadas |
 | `parametrization/categories/pages/categories` | 12 | Idem + validación de nombre |
 | `parametrization/suppliers/pages/suppliers` | 9 | Idem |
 | `parametrization/warehouses/pages/warehouses` | 9 | Idem |
-| `inventory/inventory/pages/inventory` | 11 | Filtros por bodega/stock, paginación, detalle |
-| `inventory/movements/pages/movements` | 8 | Filtros, URL, detalle |
+| `inventory/inventory/pages/inventory` | 13 | Filtros por bodega/stock, búsqueda, paginación, detalle |
+| `inventory/movements/pages/movements` | 10 | Búsqueda, orden, URL, detalle |
 | `inventory/movements-register/pages/movement-register` | 7 | Carrito vacío, agregar ítem, éxito |
-| `admin/users/pages/users` | 6 | Render, estado vacío, chips de filtros, limpieza, debounce y modal de creación |
+| `admin/users/pages/users` | 6 | Render, estado vacío, chips de filtros, navegación de búsqueda y modal |
 | `profile/pages/profile` | 11 | Datos personales, validación, cambio de contraseña y errores del backend |
 | `dashboard/pages/dashboard` | 8 | KPIs reales, actividad, serie del chart, skeletons, error con reintento y `destroy` |
 | `reports/pages/reports` | 6 | Chart mockeado y KPIs |
@@ -188,15 +188,15 @@ Sobre **todo** `src/**` la cobertura se mantiene por encima del umbral configura
 
 | Archivo | Líneas sin cubrir / total | Causa |
 |---|---:|---|
-| `admin/users/pages/users.ts` | 87 / 183 | Handlers de modales, CRUD, orden/paginación y ramas de error no ejercitados |
+| `admin/users/pages/users.ts` | 84 / 162 | Handlers de modales, CRUD, orden/paginación y ramas de error no ejercitados |
 | `parametrization/categories/pages/categories.ts` | 51 / 137 | Ramas de error, orden alternativo y estados de UI no ejercitados |
-| `products/components/product-images-modal.component.ts` | 50 / 250 | Código sin UI (`previewItem`, `openPreview`, `retryUpload`, `updateItemStatus`) |
+| `products/components/product-images-modal.component.ts` | 47 / 240 | Código sin UI (`previewItem`, `openPreview`, `retryUpload`, `updateItemStatus`) |
 | `parametrization/units/pages/units.ts` | 47 / 137 | Ramas de error y unidades relacionadas |
-| `parametrization/products/pages/products.ts` | 42 / 121 | Ramas de error y recargas combinadas |
+| `parametrization/products/pages/products.ts` | 43 / 125 | Ramas de error y recargas combinadas |
 | `parametrization/suppliers/pages/suppliers.ts` | 41 / 110 | Idem |
 | `parametrization/warehouses/pages/warehouses.ts` | 38 / 110 | Idem |
 | `products/components/product-form.component.ts` | 36 / 284 | Ramas de validación no disparadas |
-| `suppliers/components/supplier-form.component.ts` | 20 / 186 | Validaciones secundarias |
+| `suppliers/components/supplier-form.component.ts` | 21 / 187 | Validaciones secundarias |
 | `auth/pages/register/register.ts` | 20 / 97 | Errores de red y ramas de registro no ejercitadas |
 
 ### Umbral

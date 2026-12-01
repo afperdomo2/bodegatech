@@ -114,12 +114,13 @@ export class ProductStateService {
     isActive: boolean | null = null,
     sortBy: string = 'createdAt',
     direction: SortDirection = 'desc',
+    search: string = '',
   ): void {
     this._isLoading.set(true);
     this._generalError.set(null);
     this._isActiveFilter.set(isActive);
 
-    this.productService.getAll(page, pageSize, isActive, sortBy, direction).subscribe({
+    this.productService.getAll(page, pageSize, isActive, sortBy, direction, search).subscribe({
       next: (response) => {
         this._products.set(response.data.items);
         this._currentPage.set(response.data.currentPage);

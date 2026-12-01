@@ -128,9 +128,10 @@ class ProductImageServiceTest {
     void confirmImagesPersistsNewImageUsingProvidedId() {
         UUID imageId = UUID.randomUUID();
         when(productRepository.findByIdActive(productId)).thenReturn(Optional.of(product));
-        when(productImageRepository.existsByProductIdAndFileKey(productId, "key.jpg")).thenReturn(false);
-        when(productImageRepository.save(any(ProductImage.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(productImageRepository.findByProductIdAndFileKeyIn(productId, List.of("key.jpg")))
+                .thenReturn(List.of());
+        when(productImageRepository.saveAll(any()))
+                .thenAnswer(invocation -> toList(invocation.getArgument(0)));
 
         List<ProductImageDto> result = service.confirmImages(productId, confirmRequest(imageId, "key.jpg"));
 
@@ -145,13 +146,15 @@ class ProductImageServiceTest {
     @Test
     void confirmImagesSkipsDuplicatedFileKey() {
         when(productRepository.findByIdActive(productId)).thenReturn(Optional.of(product));
-        when(productImageRepository.existsByProductIdAndFileKey(productId, "key.jpg")).thenReturn(true);
+        ProductImage existing = image("key.jpg", null, null);
+        when(productImageRepository.findByProductIdAndFileKeyIn(productId, List.of("key.jpg")))
+                .thenReturn(List.of(existing));
 
         List<ProductImageDto> result =
                 service.confirmImages(productId, confirmRequest(UUID.randomUUID(), "key.jpg"));
 
         assertThat(result).isEmpty();
-        verify(productImageRepository, never()).save(any());
+        verify(productImageRepository, never()).saveAll(any());
     }
 
     @Test
@@ -160,17 +163,18 @@ class ProductImageServiceTest {
 
         assertThatThrownBy(() -> service.confirmImages(productId, confirmRequest(UUID.randomUUID(), "key.jpg")))
                 .isInstanceOf(ResourceNotFoundException.class);
-        verify(productImageRepository, never()).save(any());
+        verify(productImageRepository, never()).saveAll(any());
     }
 
     @Test
     void confirmImagesKeepsOnlyNonDuplicatedItems() {
         UUID newImageId = UUID.randomUUID();
         when(productRepository.findByIdActive(productId)).thenReturn(Optional.of(product));
-        when(productImageRepository.existsByProductIdAndFileKey(productId, "dup.jpg")).thenReturn(true);
-        when(productImageRepository.existsByProductIdAndFileKey(productId, "new.jpg")).thenReturn(false);
-        when(productImageRepository.save(any(ProductImage.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
+        ProductImage existing = image("dup.jpg", null, null);
+        when(productImageRepository.findByProductIdAndFileKeyIn(productId, List.of("dup.jpg", "new.jpg")))
+                .thenReturn(List.of(existing));
+        when(productImageRepository.saveAll(any()))
+                .thenAnswer(invocation -> toList(invocation.getArgument(0)));
 
         ConfirmImagesRequest request = ConfirmImagesRequest.builder()
                 .items(List.of(
@@ -411,6 +415,12 @@ class ProductImageServiceTest {
     // -------------------------------------------------------------------------
     // Helpers
     // -------------------------------------------------------------------------
+
+    private static <T> List<T> toList(Iterable<T> iterable) {
+        java.util.List<T> values = new java.util.ArrayList<>();
+        iterable.forEach(values::add);
+        return values;
+    }
 
     private ProductImage image(String fileKey, String thumbnailKey, String mediumKey) {
         return ProductImage.builder()

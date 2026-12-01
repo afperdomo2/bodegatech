@@ -25,6 +25,7 @@ import {
 import { BtCellDirective } from '../../../../../shared/components/data-table/data-table-cell.directive';
 import { PageHeader } from '../../../../../shared/components/page-header/page-header';
 import { Button } from '../../../../../shared/components/button/button';
+import { SearchInput } from '../../../../../shared/components/search-input/search-input';
 import {
   DropdownMenu,
   type DropdownMenuItem,
@@ -51,6 +52,7 @@ const MOVEMENT_SORT_FIELDS = ['createdAt'] as const;
     DataTable,
     BtCellDirective,
     DropdownMenu,
+    SearchInput,
     MovementTypeBadge,
     MovementDetailModalComponent,
   ],
@@ -70,6 +72,7 @@ export class MovementsComponent {
 
   private queryParams = toSignal(this.route.queryParamMap, { requireSync: true });
   readonly page = computed(() => parsePage(this.queryParams().get('page')));
+  readonly search = computed(() => this.queryParams().get('q')?.trim() ?? '');
   readonly sortField = computed(() =>
     parseSortField(this.queryParams().get('sort'), MOVEMENT_SORT_FIELDS, 'createdAt'),
   );
@@ -103,7 +106,10 @@ export class MovementsComponent {
       const page = this.page();
       const sortBy = this.sortField();
       const direction = this.sortDirection();
-      untracked(() => this.state.loadMovements(page, this.state.pageSize(), sortBy, direction));
+      const search = this.search();
+      untracked(() =>
+        this.state.loadMovements(page, this.state.pageSize(), sortBy, direction, search),
+      );
     });
 
     effect(() => {
@@ -151,12 +157,20 @@ export class MovementsComponent {
     this.onSortChange(`${event.field}:${event.direction}`);
   }
 
+  onSearch(value: string): void {
+    updateTableQueryParams(this.router, this.route, {
+      q: value.trim() || null,
+      page: null,
+    });
+  }
+
   onRefresh(): void {
     this.state.loadMovements(
       this.page(),
       this.state.pageSize(),
       this.sortField(),
       this.sortDirection(),
+      this.search(),
     );
   }
 

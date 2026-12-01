@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -21,6 +22,12 @@ public interface ProductImageRepository extends JpaRepository<ProductImage, UUID
     List<ProductImage> findByProductIdAndStatusOrderByCreatedAtAsc(UUID productId, ImageStatus status);
 
     boolean existsByProductIdAndFileKey(UUID productId, String fileKey);
+
+    /**
+     * Devuelve las imágenes del producto cuyo {@code fileKey} está en la lista dada.
+     * Se usa al confirmar varias subidas para validar duplicados en una sola consulta.
+     */
+    List<ProductImage> findByProductIdAndFileKeyIn(UUID productId, Collection<String> fileKeys);
 
     Optional<ProductImage> findByIdAndProductId(UUID imageId, UUID productId);
 

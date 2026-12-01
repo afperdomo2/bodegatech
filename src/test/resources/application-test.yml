@@ -32,3 +32,11 @@ logging:
     com.afperdomo.bodegatech: WARN
     org.springframework: WARN
     org.hibernate: WARN
+
+# Habilita las estadísticas de Hibernate para que los tests de repositorio
+# puedan verificar cuántas sentencias SQL ejecuta una operación (detección de N+1).
+spring:
+  jpa:
+    properties:
+      hibernate:
+        generate_statistics: true

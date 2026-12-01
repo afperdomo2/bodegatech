@@ -26,12 +26,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -41,8 +43,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -124,13 +126,32 @@ class InventoryMovementServiceTest {
                 .type("PURCHASE_ENTRY")
                 .build();
 
-        when(movementRepository.findAll(pageable)).thenReturn(page);
+        when(movementRepository.findAll(any(Specification.class), eq(pageable))).thenReturn(page);
         when(mapper.toSummaryDto(movement)).thenReturn(dto);
 
-        Page<InventoryMovementSummaryDto> result = service.findAll(pageable);
+        Page<InventoryMovementSummaryDto> result = service.findAll(pageable, null);
 
         assertThat(result.getContent()).containsExactly(dto);
-        verify(movementRepository).findAll(pageable);
+        verify(movementRepository).findAll(any(Specification.class), eq(pageable));
+    }
+
+    @Test
+    void findAllWithSearchTermUsesSpecification() {
+        Pageable pageable = PageRequest.of(0, 10);
+        InventoryMovement movement = movement(MovementType.PURCHASE_ENTRY);
+        Page<InventoryMovement> page = new PageImpl<>(List.of(movement), pageable, 1);
+        InventoryMovementSummaryDto dto = InventoryMovementSummaryDto.builder()
+                .id(UUID.randomUUID())
+                .type("PURCHASE_ENTRY")
+                .build();
+
+        when(movementRepository.findAll(any(Specification.class), eq(pageable))).thenReturn(page);
+        when(mapper.toSummaryDto(movement)).thenReturn(dto);
+
+        Page<InventoryMovementSummaryDto> result = service.findAll(pageable, "fac-001");
+
+        assertThat(result.getContent()).containsExactly(dto);
+        verify(movementRepository).findAll(any(Specification.class), eq(pageable));
     }
 
     @Test
@@ -223,7 +244,7 @@ class InventoryMovementServiceTest {
     @Test
     void createMovementWithMissingProductThrows() {
         when(warehouseRepository.findById(warehouseId)).thenReturn(Optional.of(warehouse));
-        when(productRepository.findById(productId)).thenReturn(Optional.empty());
+        when(productRepository.findAllById(List.of(productId))).thenReturn(List.of());
 
         assertThatThrownBy(() -> service.createMovement(request(MovementType.PURCHASE_ENTRY, BigDecimal.ONE)))
                 .isInstanceOf(ResourceNotFoundException.class);
@@ -243,15 +264,19 @@ class InventoryMovementServiceTest {
     @Test
     void createMovementCreatesInventoryWhenProductIsNotInWarehouse() {
         when(warehouseRepository.findById(warehouseId)).thenReturn(Optional.of(warehouse));
-        when(productRepository.findById(productId)).thenReturn(Optional.of(product));
-        when(inventoryRepository.findByProductIdAndWarehouseId(productId, warehouseId)).thenReturn(Optional.empty());
-        when(inventoryRepository.save(any(Inventory.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(productRepository.findAllById(List.of(productId))).thenReturn(List.of(product));
+        when(inventoryRepository.findByWarehouseIdAndProductIdIn(warehouseId, List.of(productId)))
+                .thenReturn(List.of());
         stubMovementSave();
         when(mapper.toDetailDto(any(MovementDetail.class))).thenReturn(MovementDetailDto.builder().build());
 
         service.createMovement(request(MovementType.PURCHASE_ENTRY, new BigDecimal("5.0000")));
 
-        verify(inventoryRepository, times(2)).save(any(Inventory.class));
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Iterable<Inventory>> captor = ArgumentCaptor.forClass(Iterable.class);
+        verify(inventoryRepository).saveAll(captor.capture());
+        assertThat(captor.getValue()).hasSize(1);
+        assertThat(captor.getValue().iterator().next().getQuantity()).isEqualByComparingTo("5.0000");
         assertThat(movementDetails()).hasSize(1);
         assertThat(movementDetails().getFirst().getPreviousStock()).isEqualByComparingTo("0.0000");
         assertThat(movementDetails().getFirst().getCurrentStock()).isEqualByComparingTo("5.0000");
@@ -262,9 +287,9 @@ class InventoryMovementServiceTest {
         inventory.setQuantity(new BigDecimal("3.0000"));
         inventory.setReservedQuantity(new BigDecimal("1.0000"));
         when(warehouseRepository.findById(warehouseId)).thenReturn(Optional.of(warehouse));
-        when(productRepository.findById(productId)).thenReturn(Optional.of(product));
-        when(inventoryRepository.findByProductIdAndWarehouseId(productId, warehouseId))
-                .thenReturn(Optional.of(inventory));
+        when(productRepository.findAllById(List.of(productId))).thenReturn(List.of(product));
+        when(inventoryRepository.findByWarehouseIdAndProductIdIn(warehouseId, List.of(productId)))
+                .thenReturn(List.of(inventory));
 
         assertThatThrownBy(() -> service.createMovement(request(MovementType.SALE_EXIT, new BigDecimal("5.0000"))))
                 .isInstanceOf(BusinessException.class)
@@ -272,7 +297,7 @@ class InventoryMovementServiceTest {
                 .hasMessageContaining("Laptop Dell")
                 .hasMessageContaining("Bodega Principal");
 
-        verify(inventoryRepository, never()).save(any());
+        verify(inventoryRepository, never()).saveAll(any());
         verify(movementRepository, never()).save(any());
     }
 
@@ -298,8 +323,9 @@ class InventoryMovementServiceTest {
         movement.setId(movementId);
 
         when(movementRepository.findById(movementId)).thenReturn(Optional.of(movement));
-        when(productRepository.findById(productId)).thenReturn(Optional.of(product));
-        when(inventoryRepository.findByProductIdAndWarehouseId(productId, warehouseId)).thenReturn(Optional.of(inventory));
+        when(productRepository.findAllById(List.of(productId))).thenReturn(List.of(product));
+        when(inventoryRepository.findByWarehouseIdAndProductIdIn(warehouseId, List.of(productId)))
+                .thenReturn(List.of(inventory));
         stubMovementSave();
         when(mapper.toDetailDto(any(MovementDetail.class))).thenReturn(MovementDetailDto.builder().build());
 
@@ -341,8 +367,9 @@ class InventoryMovementServiceTest {
         inventory.setQuantity(new BigDecimal("2.0000"));
 
         when(movementRepository.findById(movementId)).thenReturn(Optional.of(movement));
-        when(productRepository.findById(productId)).thenReturn(Optional.of(product));
-        when(inventoryRepository.findByProductIdAndWarehouseId(productId, warehouseId)).thenReturn(Optional.of(inventory));
+        when(productRepository.findAllById(List.of(productId))).thenReturn(List.of(product));
+        when(inventoryRepository.findByWarehouseIdAndProductIdIn(warehouseId, List.of(productId)))
+                .thenReturn(List.of(inventory));
 
         AddMovementDetailsRequest request = AddMovementDetailsRequest.builder()
                 .details(List.of(AddMovementDetailsRequest.MovementDetailItem.builder()
@@ -386,9 +413,9 @@ class InventoryMovementServiceTest {
 
     private void stubPurchaseScenario(Inventory currentInventory) {
         when(warehouseRepository.findById(warehouseId)).thenReturn(Optional.of(warehouse));
-        when(productRepository.findById(productId)).thenReturn(Optional.of(product));
-        when(inventoryRepository.findByProductIdAndWarehouseId(productId, warehouseId))
-                .thenReturn(Optional.of(currentInventory));
+        when(productRepository.findAllById(List.of(productId))).thenReturn(List.of(product));
+        when(inventoryRepository.findByWarehouseIdAndProductIdIn(warehouseId, List.of(productId)))
+                .thenReturn(List.of(currentInventory));
         stubMovementSave();
         when(mapper.toDetailDto(any(MovementDetail.class))).thenReturn(MovementDetailDto.builder().build());
     }

@@ -3,7 +3,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  DestroyRef,
   effect,
   inject,
   signal,
@@ -51,7 +50,6 @@ import { UserCreateModalComponent } from '../../components/user-create-modal/use
 import { UserEditModalComponent } from '../../components/user-edit-modal/user-edit-modal.component';
 
 const USER_SORT_FIELDS = ['createdAt', 'name', 'email', 'lastLoginAt'] as const;
-const SEARCH_DEBOUNCE_MS = 300;
 type UserStatusFilter = 'all' | 'active' | 'inactive' | 'deleted';
 type PendingAction = 'create' | 'edit' | 'delete' | 'toggle' | null;
 
@@ -89,10 +87,6 @@ export class UsersComponent {
   private auth = inject(AuthService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
-  private destroyRef = inject(DestroyRef);
-
-  private searchTimer: ReturnType<typeof setTimeout> | null = null;
-  private pendingSearch = '';
 
   @ViewChild(UserCreateModalComponent) createModal!: UserCreateModalComponent;
   @ViewChild(UserEditModalComponent) editModal!: UserEditModalComponent;
@@ -207,8 +201,6 @@ export class UsersComponent {
   ];
 
   constructor() {
-    this.destroyRef.onDestroy(() => this.clearSearchTimer());
-
     effect(() => {
       const page = this.page();
       const status = this.status();
@@ -429,24 +421,10 @@ export class UsersComponent {
   }
 
   onSearch(value: string): void {
-    this.clearSearchTimer();
-    if (!value.trim()) {
-      this.commitSearch('');
-      return;
-    }
-
-    this.pendingSearch = value;
-    this.searchTimer = setTimeout(() => {
-      this.searchTimer = null;
-      this.commitSearch(this.pendingSearch);
-    }, SEARCH_DEBOUNCE_MS);
-  }
-
-  /** Fuerza la búsqueda pendiente al pulsar Enter o al salir del campo. */
-  flushSearch(): void {
-    if (this.searchTimer === null) return;
-    this.clearSearchTimer();
-    this.commitSearch(this.pendingSearch);
+    updateTableQueryParams(this.router, this.route, {
+      q: value.trim() || null,
+      page: null,
+    });
   }
 
   showAllUsers(): void {
@@ -459,21 +437,6 @@ export class UsersComponent {
   refresh(): void {
     this.reload();
     this.state.loadStats();
-  }
-
-  private commitSearch(value: string): void {
-    this.pendingSearch = '';
-    updateTableQueryParams(this.router, this.route, {
-      q: value.trim() || null,
-      page: null,
-    });
-  }
-
-  private clearSearchTimer(): void {
-    if (this.searchTimer !== null) {
-      clearTimeout(this.searchTimer);
-      this.searchTimer = null;
-    }
   }
 
   private reload(): void {

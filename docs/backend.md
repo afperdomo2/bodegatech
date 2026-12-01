@@ -22,6 +22,27 @@ docker compose -f compose.dev.yml up -d
 # Reporte → build/reports/jacoco/test/html/index.html
 ```
 
+## Logs con color en desarrollo
+
+`application-dev.yml` fuerza `spring.output.ansi.enabled: always` porque `bootRun` ejecuta la app con stdout por tubería: `System.console()` es `null` y la detección de ANSI de Spring Boot apagaría los colores. Solo aplica al perfil `dev`; en `prod` los logs van a contenedor/archivo y los escapes ANSI estorban.
+
+El perfil `dev` toma el patrón con color de `logback-spring.xml`, que registra `%levelColor` (`common/logging/LevelColorConverter`). El resto de perfiles usan el appender por defecto de Spring Boot, sin color.
+
+| Nivel | Color (SGR) |
+|---|---|
+| ERROR | rojo brillante en negrita (`1;91`) |
+| WARN | amarillo brillante (`93`) |
+| INFO | azul brillante (`94`) |
+| DEBUG | gris tenue (`2`, *faint*) |
+| TRACE | gris apagado (`90`) |
+
+Fecha y `[thread]` van en gris tenue y el logger en cian; el mensaje conserva el color por defecto para que el texto largo siga legible. A diferencia de `%highlight`, `%levelColor` da color propio a DEBUG y TRACE y respeta `spring.output.ansi.enabled`.
+
+- El SQL de Hibernate se ve **solo** por `logging.level.org.hibernate.SQL: DEBUG`. No encender `spring.jpa.show-sql`: Hibernate imprime entonces una segunda copia por `System.out` (`Hibernate: …`) que no pasa por Logback, sin timestamp ni color, y cada query sale duplicada.
+- `logging.level.org.hibernate.type.descriptor.sql.BasicBinder` ya no existe en Hibernate 7: los parámetros se loguean en `org.hibernate.orm.jdbc.bind` (TRACE).
+- `tasks.named('test')` fija `spring.output.ansi.enabled=never`: los slices heredan el perfil `dev` y sin eso la consola de Gradle recibe secuencias ANSI.
+- Si la salida se ve sin color al depurar desde VSCode, añadir `"console": "integratedTerminal"` a `.vscode/launch.json` (el *Debug Console* no renderiza ANSI).
+
 ## Dependencias críticas — versiones fijas
 
 - **SpringDoc 3.0.3** — NO bajar a 2.x: causa `NoSuchMethodError: ControllerAdviceBean.<init>` con Spring Boot 4.x
@@ -129,6 +150,11 @@ Si hay diferencia de nombres entre entidad y DTO (ej: `isBase` → `isBaseUnit`)
 - `Sorting.resolve` agrega `createdAt DESC` como desempate para mantener la paginación estable.
 - Si el listado tiene filtro de estado, exponer `GET /api/{recurso}/stats` que devuelva `ApiResponse<StatusStatsDto>` (`total`, `active`, `inactive`).
 - Inventario usa `GET /api/inventories/stats?warehouseId=...` con `InventoryStatsDto` (`total`, `lowStock`).
+- **Búsqueda de texto (`q`):** parámetro opcional. Se normaliza con
+  `common/specification/TextSearch.pattern` (`%termino%` en minúsculas) y se aplica con
+  Specifications (`matchesSearch`) o JPQL; un `q` vacío no filtra. Expuesto en
+  `/api/products` (nombre, SKU, barcode), `/api/inventories` (producto) y
+  `/api/movements` (referencia, observaciones, bodega, proveedor).
 - Agregar test de `getStats` en el `*ServiceTest` correspondiente.
 
 ## Autenticación y seguridad

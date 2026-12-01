@@ -69,7 +69,7 @@ describe('ProductStateService', () => {
 
     state.loadProducts(2, 5, true, 'name', 'asc');
 
-    expect(productService.getAll).toHaveBeenCalledWith(2, 5, true, 'name', 'asc');
+    expect(productService.getAll).toHaveBeenCalledWith(2, 5, true, 'name', 'asc', '');
     expect(state.isLoading()).toBe(true);
 
     request$.next(

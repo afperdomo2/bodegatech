@@ -34,7 +34,7 @@ describe('MovementStateService', () => {
 
     state.loadMovements(1, 5, 'type', 'asc');
 
-    expect(movementService.getAll).toHaveBeenCalledWith(1, 5, 'type', 'asc');
+    expect(movementService.getAll).toHaveBeenCalledWith(1, 5, 'type', 'asc', '');
     expect(state.items()).toEqual([movementSummary()]);
     expect(state.currentPage()).toBe(1);
     expect(state.pageSize()).toBe(5);

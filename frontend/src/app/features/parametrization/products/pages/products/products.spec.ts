@@ -102,19 +102,19 @@ describe('ProductsComponent', () => {
   it('carga el listado con los valores de la URL al iniciar', async () => {
     await setup({ page: '2', size: '25', status: 'active', sort: 'name', dir: 'asc' });
 
-    expect(state.loadProducts).toHaveBeenCalledWith(2, 10, true, 'name', 'asc');
+    expect(state.loadProducts).toHaveBeenCalledWith(2, 10, true, 'name', 'asc', '');
   });
 
   it('usa los valores por defecto cuando la URL no trae parámetros', async () => {
     await setup();
 
-    expect(state.loadProducts).toHaveBeenCalledWith(1, 10, null, 'createdAt', 'desc');
+    expect(state.loadProducts).toHaveBeenCalledWith(1, 10, null, 'createdAt', 'desc', '');
   });
 
   it('normaliza valores inválidos de la URL', async () => {
     await setup({ page: '0', status: 'otro', sort: 'desconocido', dir: 'raro' });
 
-    expect(state.loadProducts).toHaveBeenCalledWith(1, 10, null, 'createdAt', 'desc');
+    expect(state.loadProducts).toHaveBeenCalledWith(1, 10, null, 'createdAt', 'desc', '');
   });
 
   it('recarga el listado cuando cambian los query params', async () => {
@@ -125,7 +125,21 @@ describe('ProductsComponent', () => {
     fixture.detectChanges();
     await fixture.whenStable();
 
-    expect(state.loadProducts).toHaveBeenCalledWith(3, 10, false, 'createdAt', 'desc');
+    expect(state.loadProducts).toHaveBeenCalledWith(3, 10, false, 'createdAt', 'desc', '');
+  });
+
+  it('carga el listado con la búsqueda de la URL', async () => {
+    await setup({ q: 'laptop' });
+
+    expect(state.loadProducts).toHaveBeenCalledWith(1, 10, null, 'createdAt', 'desc', 'laptop');
+  });
+
+  it('guarda la búsqueda en la URL y reinicia la página', async () => {
+    const fixture = await setup({ page: '3' });
+
+    fixture.componentInstance.onSearch('  laptop  ');
+
+    expect(lastNavigationParams()).toEqual({ q: 'laptop', page: null });
   });
 
   it('carga los conteos de estado al iniciar', async () => {

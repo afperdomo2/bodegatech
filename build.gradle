@@ -84,6 +84,9 @@ dependencies {
 
 tasks.named('test') {
 	useJUnitPlatform()
+	// Los slices (@WebMvcTest) heredan el perfil `dev` y su spring.output.ansi.enabled=always:
+	// sin esto la consola de Gradle recibe secuencias de escape ANSI.
+	systemProperty 'spring.output.ansi.enabled', 'never'
 }
 
 jacoco {

@@ -51,10 +51,12 @@ public class InventoryMovementController {
             @Parameter(description = "Campo para ordenar: createdAt o type (createdAt por defecto)")
             @RequestParam(name = "sortBy", defaultValue = "createdAt") String sortBy,
             @Parameter(description = "Dirección del ordenamiento (ASC o DESC)")
-            @RequestParam(name = "direction", defaultValue = "DESC") Sort.Direction direction) {
+            @RequestParam(name = "direction", defaultValue = "DESC") Sort.Direction direction,
+            @Parameter(description = "Búsqueda libre por documento de referencia, observaciones, bodega o proveedor")
+            @RequestParam(name = "q", required = false) String search) {
 
         Pageable pageable = Pagination.toPageable(page, size, Sorting.resolve(direction, sortBy, ALLOWED_SORT_FIELDS));
-        Page<InventoryMovementSummaryDto> result = movementService.findAll(pageable);
+        Page<InventoryMovementSummaryDto> result = movementService.findAll(pageable, search);
         PagedResponse<InventoryMovementSummaryDto> pagedResponse = new PagedResponse<>(result);
         return ResponseEntity.ok(ApiResponse.success("Movimientos obtenidos exitosamente", pagedResponse));
     }
