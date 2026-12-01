@@ -4,7 +4,6 @@ import { UserService } from '../../../../core/services/user.service';
 import type { UserDetail, UserStatsDto, UserSummaryDto } from '../../../../core/models/user.models';
 import type {
   CreateUserRequest,
-  ResetPasswordRequest,
   UpdateUserRequest,
 } from '../../../../core/models/requests/user.requests';
 import type { AppError } from '../../../../core/models/api.models';
@@ -130,20 +129,6 @@ export class UserStateService {
 
     this.userService
       .update(id, request)
-      .pipe(finalize(() => this._isSaving.set(false)))
-      .subscribe({
-        next: () => this._operationSuccess.update((value) => value + 1),
-        error: (error: AppError) => this.setError(error),
-      });
-  }
-
-  resetPassword(id: string, request: ResetPasswordRequest): void {
-    if (this._isSaving()) return;
-    this._isSaving.set(true);
-    this.clearErrors();
-
-    this.userService
-      .resetPassword(id, request)
       .pipe(finalize(() => this._isSaving.set(false)))
       .subscribe({
         next: () => this._operationSuccess.update((value) => value + 1),

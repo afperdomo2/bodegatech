@@ -1,15 +1,14 @@
-import { Component, computed, inject, output } from '@angular/core';
+import { Component, inject, output, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import type { AppError } from '../../core/models/api.models';
-import { DropdownMenu } from '../../shared/components/dropdown-menu/dropdown-menu';
-import type { DropdownMenuItem } from '../../shared/components/dropdown-menu/dropdown-menu';
+import { UserMenu } from '../../shared/components/user-menu/user-menu';
 import { ToastService } from '../../shared/services/toast.service';
 
 @Component({
   selector: 'bt-topbar',
   standalone: true,
-  imports: [DropdownMenu],
+  imports: [UserMenu],
   templateUrl: './topbar.html',
   styleUrl: './topbar.scss',
 })
@@ -18,16 +17,8 @@ export class TopbarComponent {
   private router = inject(Router);
   private toast = inject(ToastService);
 
-  readonly userName = computed(() => this.auth.user()?.name ?? '');
-  readonly userEmail = computed(() => this.auth.user()?.email ?? '');
-  readonly userInitial = computed(() => {
-    const name = this.userName().trim();
-    return name ? name.charAt(0).toUpperCase() : '?';
-  });
-
-  readonly userMenuItems: DropdownMenuItem[] = [
-    { value: 'logout', label: 'Cerrar sesión', icon: 'logout' },
-  ];
+  readonly user = this.auth.user;
+  readonly isLoggingOut = signal(false);
 
   sidebarToggled = output<void>();
 
@@ -35,16 +26,23 @@ export class TopbarComponent {
     this.sidebarToggled.emit();
   }
 
-  onUserMenuAction(action: string): void {
-    if (action !== 'logout') {
+  onProfileSelected(): void {
+    void this.router.navigate(['/profile']);
+  }
+
+  onLogoutSelected(): void {
+    if (this.isLoggingOut()) {
       return;
     }
+    this.isLoggingOut.set(true);
 
     this.auth.logout().subscribe({
       next: () => {
+        this.isLoggingOut.set(false);
         void this.router.navigate(['/login'], { queryParams: { reason: 'logout' } });
       },
       error: (error: AppError) => {
+        this.isLoggingOut.set(false);
         if (error.status === 401 || error.status === 403) {
           this.auth.clearSession();
           void this.router.navigate(['/login'], { queryParams: { reason: 'logout' } });

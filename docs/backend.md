@@ -141,17 +141,21 @@ Si hay diferencia de nombres entre entidad y DTO (ej: `isBase` → `isBaseUnit`)
   Angular envía `X-XSRF-TOKEN` en peticiones mutantes.
 - **Registro** crea siempre `OPERADOR`. El primer `ADMIN` se crea con
   `AdminBootstrap` (`APP_ADMIN_*`), nunca con una migración con contraseña.
-- **Endpoints:** `/api/auth/register`, `/api/auth/login`, `/api/auth/me`,
+- **Endpoints:** `/api/auth/register`, `/api/auth/login`, `GET /api/auth/me`,
+  `PATCH /api/auth/me` (nombre), `PATCH /api/auth/password` (autoservicio) y
   `/api/auth/logout`.
+- **Cambio de contraseña:** verifica la contraseña actual, conserva la sesión que lo solicita
+  y revoca las demás sesiones y remember-me mediante `SessionRevocationService`.
 - **Protección:** todo `/api/**` exige sesión salvo login/registro y el callback de Lambda,
   que sigue protegido por `X-Internal-Api-Key`.
 - **Roles y autorización:** `UserRole` (`ADMIN`, `OPERADOR`) se guarda en la tabla
   `user_roles` (varios roles por usuario). `@EnableMethodSecurity` + `@PreAuthorize`
   protege `/api/users/**` con `hasRole('ADMIN')`; el patrón para endpoints compartidos es
   `hasAnyRole('ADMIN','OPERADOR')`.
-- **Gestión de usuarios:** `/api/users` permite listar, consultar, crear, editar,
-  restablecer contraseña y eliminar lógicamente. El borrado usa `deleted_at`; la
-  desactivación rápida usa `is_active`. Ambos revocan sesiones y remember-me.
+- **Gestión de usuarios:** `/api/users` permite listar, consultar, crear, editar y eliminar
+  lógicamente. El borrado usa `deleted_at`; la desactivación rápida usa `is_active`. Ambos
+  revocan sesiones y remember-me. El administrador no restablece contraseñas: cada usuario
+  cambia la suya desde `Mi perfil` (ADR-0012).
 - **Reglas de administración:** un admin no puede cambiar su propio rol, desactivarse ni
   eliminarse; tampoco se puede dejar el sistema sin administradores activos.
 - **Último acceso:** `last_login_at` se actualiza en cada login correcto.

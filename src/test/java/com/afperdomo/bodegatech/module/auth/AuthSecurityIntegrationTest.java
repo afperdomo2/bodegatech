@@ -13,6 +13,7 @@ import java.util.UUID;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -124,5 +125,92 @@ class AuthSecurityIntegrationTest extends AbstractPostgresIntegrationSupport {
         mockMvc.perform(post("/api/auth/logout").session(session))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.type").value("https://bodegatech.com/errors/forbidden"));
+    }
+
+    @Test
+    void changeOwnPasswordKeepsSessionAndRotatesCredentials() throws Exception {
+        String email = "self-pass-" + UUID.randomUUID().toString().substring(0, 8) + "@example.com";
+        String oldPassword = "Secret123!";
+        String newPassword = "NuevaClave456!";
+
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Self Password","email":"%s","password":"%s"}
+                                """.formatted(email, oldPassword)))
+                .andExpect(status().isCreated());
+
+        MvcResult login = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"%s","password":"%s","rememberMe":false}
+                                """.formatted(email, oldPassword)))
+                .andExpect(status().isOk())
+                .andReturn();
+        MockHttpSession session = (MockHttpSession) login.getRequest().getSession(false);
+
+        mockMvc.perform(patch("/api/auth/password")
+                        .session(session)
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"currentPassword":"%s","newPassword":"%s"}
+                                """.formatted(oldPassword, newPassword)))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/auth/me").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.email").value(email));
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"%s","password":"%s","rememberMe":false}
+                                """.formatted(email, oldPassword)))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"%s","password":"%s","rememberMe":false}
+                                """.formatted(email, newPassword)))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void updateOwnProfileChangesNameOnly() throws Exception {
+        String email = "self-profile-" + UUID.randomUUID().toString().substring(0, 8) + "@example.com";
+        String password = "Secret123!";
+
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Nombre Original","email":"%s","password":"%s"}
+                                """.formatted(email, password)))
+                .andExpect(status().isCreated());
+
+        MvcResult login = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"%s","password":"%s","rememberMe":false}
+                                """.formatted(email, password)))
+                .andExpect(status().isOk())
+                .andReturn();
+        MockHttpSession session = (MockHttpSession) login.getRequest().getSession(false);
+
+        mockMvc.perform(patch("/api/auth/me")
+                        .session(session)
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Nombre Actualizado"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.name").value("Nombre Actualizado"))
+                .andExpect(jsonPath("$.data.email").value(email));
+
+        mockMvc.perform(get("/api/auth/me").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.name").value("Nombre Actualizado"));
     }
 }

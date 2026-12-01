@@ -7,6 +7,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDateTime;
 import java.util.Set;
 import java.util.UUID;
 
@@ -31,4 +32,10 @@ public class AuthUserDto {
 
     @Schema(description = "Indica si la cuenta está activa", example = "true")
     private Boolean isActive;
+
+    @Schema(description = "Último inicio de sesión correcto", example = "2026-11-30T10:15:00")
+    private LocalDateTime lastLoginAt;
+
+    @Schema(description = "Fecha de creación de la cuenta", example = "2026-11-30T10:15:00")
+    private LocalDateTime createdAt;
 }

@@ -170,18 +170,6 @@ class UserApiContractTest {
     }
 
     @Test
-    void resetPasswordReturnsNoContent() throws Exception {
-        doNothing().when(userService).resetPassword(any(), any());
-
-        mockMvc.perform(patch(BASE_PATH + "/" + USER_ID + "/password")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"newPassword":"Nueva123!"}
-                                """))
-                .andExpect(status().isNoContent());
-    }
-
-    @Test
     void deleteReturnsNoContent() throws Exception {
         doNothing().when(userService).delete(any(), anyString());
 

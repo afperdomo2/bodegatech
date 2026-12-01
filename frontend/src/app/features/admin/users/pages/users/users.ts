@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   effect,
   inject,
   signal,
@@ -48,11 +49,11 @@ import { ToastService } from '../../../../../shared/services/toast.service';
 import { UserStateService } from '../../state/user-state.service';
 import { UserCreateModalComponent } from '../../components/user-create-modal/user-create-modal.component';
 import { UserEditModalComponent } from '../../components/user-edit-modal/user-edit-modal.component';
-import { UserPasswordModalComponent } from '../../components/user-password-modal/user-password-modal.component';
 
 const USER_SORT_FIELDS = ['createdAt', 'name', 'email', 'lastLoginAt'] as const;
+const SEARCH_DEBOUNCE_MS = 300;
 type UserStatusFilter = 'all' | 'active' | 'inactive' | 'deleted';
-type PendingAction = 'create' | 'edit' | 'delete' | 'toggle' | 'password' | null;
+type PendingAction = 'create' | 'edit' | 'delete' | 'toggle' | null;
 
 function parseUserStatus(value: string | null): UserStatusFilter {
   return value === 'active' || value === 'inactive' || value === 'deleted' ? value : 'all';
@@ -76,7 +77,6 @@ function parseUserRole(value: string | null): UserRole | null {
     SearchInput,
     UserCreateModalComponent,
     UserEditModalComponent,
-    UserPasswordModalComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './users.html',
@@ -89,10 +89,13 @@ export class UsersComponent {
   private auth = inject(AuthService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+  private destroyRef = inject(DestroyRef);
+
+  private searchTimer: ReturnType<typeof setTimeout> | null = null;
+  private pendingSearch = '';
 
   @ViewChild(UserCreateModalComponent) createModal!: UserCreateModalComponent;
   @ViewChild(UserEditModalComponent) editModal!: UserEditModalComponent;
-  @ViewChild(UserPasswordModalComponent) passwordModal!: UserPasswordModalComponent;
   @ViewChild('deleteModal') deleteModal!: TemplateRef<unknown>;
   @ViewChild('toggleModal') toggleModal!: TemplateRef<unknown>;
 
@@ -122,16 +125,16 @@ export class UsersComponent {
   });
 
   readonly sortItems: DropdownMenuItem[] = [
-    { value: 'createdAt:desc', label: 'Más recientes', icon: 'schedule' },
-    { value: 'createdAt:asc', label: 'Más antiguos', icon: 'history' },
-    { value: 'name:asc', label: 'Nombre (A-Z)', icon: 'sort_by_alpha' },
-    { value: 'name:desc', label: 'Nombre (Z-A)', icon: 'sort_by_alpha' },
-    { value: 'email:asc', label: 'Email (A-Z)', icon: 'sort_by_alpha' },
+    { value: 'createdAt:desc', label: 'Recientes', icon: 'schedule' },
+    { value: 'createdAt:asc', label: 'Antiguos', icon: 'history' },
+    { value: 'name:asc', label: 'Nombre A-Z', icon: 'sort_by_alpha' },
+    { value: 'name:desc', label: 'Nombre Z-A', icon: 'sort_by_alpha' },
+    { value: 'email:asc', label: 'Email A-Z', icon: 'sort_by_alpha' },
     { value: 'lastLoginAt:desc', label: 'Último acceso', icon: 'login' },
   ];
 
   readonly sortLabel = computed(
-    () => this.sortItems.find((item) => item.value === this.sortValue())?.label ?? 'Ordenar',
+    () => `Orden: ${this.sortItems.find((item) => item.value === this.sortValue())?.label ?? ''}`,
   );
 
   readonly roleItems: DropdownMenuItem[] = [
@@ -145,8 +148,10 @@ export class UsersComponent {
 
   readonly roleFilterLabel = computed(() => {
     const role = this.role();
-    return role ? getUserRoleLabel(role) : 'Todos los roles';
+    return `Rol: ${role ? getUserRoleLabel(role) : 'Todos'}`;
   });
+
+  readonly hasActiveFilters = computed(() => !!this.search() || !!this.role());
 
   readonly statusOptions = computed<SegmentedOption[]>(() => {
     const stats = this.state.stats();
@@ -167,8 +172,23 @@ export class UsersComponent {
       case 'deleted':
         return 'No hay usuarios eliminados';
       default:
-        return 'No hay usuarios registrados';
+        return 'Aún no hay usuarios registrados';
     }
+  });
+
+  readonly emptyDescription = computed(() => {
+    const search = this.search();
+    const role = this.role();
+    if (search && role) {
+      return `Sin resultados para «${search}» con el rol ${getUserRoleLabel(role)}`;
+    }
+    if (search) {
+      return `Sin resultados para «${search}»`;
+    }
+    if (role) {
+      return `Sin resultados con el rol ${getUserRoleLabel(role)}`;
+    }
+    return this.emptyMessage();
   });
 
   readonly tableColumns: DataTableColumn[] = [
@@ -187,6 +207,8 @@ export class UsersComponent {
   ];
 
   constructor() {
+    this.destroyRef.onDestroy(() => this.clearSearchTimer());
+
     effect(() => {
       const page = this.page();
       const status = this.status();
@@ -206,8 +228,13 @@ export class UsersComponent {
           search,
           status === 'deleted',
         );
-        this.state.loadStats();
       });
+    });
+
+    effect(() => {
+      // Los conteos de las tabs son globales por estado: no dependen de búsqueda,
+      // rol, orden ni página, así que solo se cargan al iniciar (y tras CRUD/refresh).
+      untracked(() => this.state.loadStats());
     });
 
     effect(() => {
@@ -363,31 +390,6 @@ export class UsersComponent {
     return false;
   }
 
-  openPassword(user: UserSummaryDto): void {
-    this.state.clearErrors();
-    this.selectedUser.set(user);
-    this.modalService.open({
-      title: 'Restablecer contraseña',
-      template: this.passwordModal.templateRef,
-      size: 'md',
-      onConfirm: () => this.confirmPassword(),
-      onCancel: () => undefined,
-      isLoading: () => this.state.isSaving(),
-    });
-  }
-
-  confirmPassword(): false | void {
-    const form = this.passwordModal.form;
-    const user = this.selectedUser();
-    if (!form || !user) return false;
-    form.markAllTouched();
-    if (!form.isValid()) return false;
-
-    this.pendingAction.set('password');
-    this.state.resetPassword(user.id, { newPassword: form.newPassword() });
-    return false;
-  }
-
   onStatusChange(value: string): void {
     updateTableQueryParams(this.router, this.route, {
       status: value === 'all' ? null : value,
@@ -427,8 +429,37 @@ export class UsersComponent {
   }
 
   onSearch(value: string): void {
+    this.clearSearchTimer();
+    if (!value.trim()) {
+      this.commitSearch('');
+      return;
+    }
+
+    this.pendingSearch = value;
+    this.searchTimer = setTimeout(() => {
+      this.searchTimer = null;
+      this.commitSearch(this.pendingSearch);
+    }, SEARCH_DEBOUNCE_MS);
+  }
+
+  /** Fuerza la búsqueda pendiente al pulsar Enter o al salir del campo. */
+  flushSearch(): void {
+    if (this.searchTimer === null) return;
+    this.clearSearchTimer();
+    this.commitSearch(this.pendingSearch);
+  }
+
+  clearFilters(): void {
     updateTableQueryParams(this.router, this.route, {
-      q: value.trim() || null,
+      q: null,
+      role: null,
+      page: null,
+    });
+  }
+
+  showAllUsers(): void {
+    updateTableQueryParams(this.router, this.route, {
+      status: null,
       page: null,
     });
   }
@@ -436,6 +467,21 @@ export class UsersComponent {
   refresh(): void {
     this.reload();
     this.state.loadStats();
+  }
+
+  private commitSearch(value: string): void {
+    this.pendingSearch = '';
+    updateTableQueryParams(this.router, this.route, {
+      q: value.trim() || null,
+      page: null,
+    });
+  }
+
+  private clearSearchTimer(): void {
+    if (this.searchTimer !== null) {
+      clearTimeout(this.searchTimer);
+      this.searchTimer = null;
+    }
   }
 
   private reload(): void {
@@ -461,8 +507,6 @@ export class UsersComponent {
         return 'Usuario eliminado correctamente';
       case 'toggle':
         return 'Estado del usuario actualizado';
-      case 'password':
-        return 'Contraseña restablecida correctamente';
       default:
         return 'Operación completada';
     }

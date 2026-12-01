@@ -7,27 +7,43 @@
     <bt-button icon="person_add" (click)="openCreate()">Nuevo usuario</bt-button>
   </bt-page-header>
 
-  <div
-    class="flex flex-col gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-3 md:p-4"
-  >
-    <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+  <div class="rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
+    <div class="flex items-center justify-between gap-4">
       <bt-segmented-control
+        class="min-w-0"
         [options]="statusOptions()"
         [value]="status()"
         (valueChange)="onStatusChange($event)"
       />
 
-      <div class="flex flex-wrap items-center gap-2">
-        <bt-search-input
-          placeholder="Buscar por nombre o email..."
-          [value]="search()"
-          (searchChange)="onSearch($event)"
-        />
+      <bt-button
+        class="shrink-0"
+        variant="ghost"
+        icon="refresh"
+        size="sm"
+        (click)="refresh()"
+        ariaLabel="Refrescar listado"
+      />
+    </div>
 
+    <div
+      class="mt-4 flex flex-col gap-2 border-t border-outline-variant/60 pt-4 sm:flex-row sm:flex-wrap sm:items-center"
+    >
+      <bt-search-input
+        class="w-full sm:max-w-[22rem]"
+        placeholder="Buscar por nombre o email..."
+        ariaLabel="Buscar usuarios"
+        [value]="search()"
+        (searchChange)="onSearch($event)"
+        (keydown.enter)="flushSearch()"
+        (focusout)="flushSearch()"
+      />
+
+      <div class="flex flex-wrap items-center gap-2 sm:ml-auto">
         <bt-dropdown-menu
           icon="badge"
           [label]="roleFilterLabel()"
-          [ariaLabel]="'Filtrar por ' + roleFilterLabel()"
+          ariaLabel="Filtrar por rol"
           [items]="roleItems"
           [value]="role() ?? ''"
           (itemSelect)="onRoleChange($event)"
@@ -36,23 +52,58 @@
         <bt-dropdown-menu
           icon="sort"
           [label]="sortLabel()"
-          [ariaLabel]="'Ordenar por ' + sortLabel()"
+          ariaLabel="Ordenar el listado"
           [items]="sortItems"
           [value]="sortValue()"
           (itemSelect)="onSortChange($event)"
         />
-
-        <bt-button
-          variant="secondary"
-          icon="refresh"
-          size="sm"
-          (click)="refresh()"
-          ariaLabel="Refrescar listado"
-        >
-          Refrescar
-        </bt-button>
       </div>
     </div>
+
+    @if (hasActiveFilters()) {
+      <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-outline-variant/60 pt-3">
+        @if (role(); as activeRole) {
+          <span
+            class="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary"
+          >
+            Rol: {{ roleLabel(activeRole) }}
+            <button
+              type="button"
+              (click)="onRoleChange('')"
+              class="rounded-full p-0.5 transition-colors duration-fast hover:bg-primary/10"
+              aria-label="Quitar filtro de rol"
+            >
+              <span class="material-symbols-outlined text-sm">close</span>
+            </button>
+          </span>
+        }
+
+        @if (search()) {
+          <span
+            class="inline-flex max-w-[16rem] items-center gap-1.5 rounded-full bg-surface-container px-3 py-1 text-xs font-medium text-on-surface-variant"
+            [title]="search()"
+          >
+            <span class="truncate">«{{ search() }}»</span>
+            <button
+              type="button"
+              (click)="onSearch('')"
+              class="rounded-full p-0.5 transition-colors duration-fast hover:bg-surface-container-high"
+              aria-label="Quitar búsqueda"
+            >
+              <span class="material-symbols-outlined text-sm">close</span>
+            </button>
+          </span>
+        }
+
+        <button
+          type="button"
+          (click)="clearFilters()"
+          class="text-xs font-medium text-on-surface-variant underline-offset-2 hover:text-on-surface hover:underline"
+        >
+          Limpiar filtros
+        </button>
+      </div>
+    }
   </div>
 
   @if (state.generalError()) {
@@ -71,8 +122,16 @@
         <span class="material-symbols-outlined mb-4 text-5xl text-on-surface-variant/30"
           >group</span
         >
-        <p class="text-on-surface-variant">{{ emptyMessage() }}</p>
-        @if (status() === 'all' && !search() && !role()) {
+        <p class="text-on-surface-variant">{{ emptyDescription() }}</p>
+        @if (hasActiveFilters()) {
+          <bt-button class="mt-4" variant="link" size="sm" (click)="clearFilters()"
+            >Limpiar filtros</bt-button
+          >
+        } @else if (status() !== 'all') {
+          <bt-button class="mt-4" variant="link" size="sm" (click)="showAllUsers()"
+            >Ver todos los usuarios</bt-button
+          >
+        } @else {
           <bt-button class="mt-4" variant="link" size="sm" (click)="openCreate()"
             >Crear el primer usuario</bt-button
           >
@@ -140,14 +199,6 @@
             >
               <span class="material-symbols-outlined text-xl">edit</span>
             </button>
-            <button
-              type="button"
-              (click)="openPassword(row)"
-              class="rounded-lg p-2 text-on-surface-variant transition-colors hover:bg-surface-container hover:text-on-surface"
-              aria-label="Restablecer contraseña"
-            >
-              <span class="material-symbols-outlined text-xl">key</span>
-            </button>
             @if (!isSelf(row)) {
               <button
                 type="button"
@@ -184,7 +235,6 @@
   [lockAccess]="isSelf(state.selectedDetail())"
   [fieldErrors]="state.fieldErrors()"
 />
-<bt-user-password-modal [fieldErrors]="state.fieldErrors()" />
 
 <ng-template #deleteModal>
   <div class="space-y-3 text-sm text-on-surface">

@@ -3,8 +3,8 @@ package com.afperdomo.bodegatech.module.user.service;
 import com.afperdomo.bodegatech.common.exception.BusinessException;
 import com.afperdomo.bodegatech.common.exception.EmailAlreadyExistsException;
 import com.afperdomo.bodegatech.common.exception.ResourceNotFoundException;
+import com.afperdomo.bodegatech.config.SessionRevocationService;
 import com.afperdomo.bodegatech.module.user.dto.request.CreateUserRequest;
-import com.afperdomo.bodegatech.module.user.dto.request.ResetPasswordRequest;
 import com.afperdomo.bodegatech.module.user.dto.request.UpdateUserRequest;
 import com.afperdomo.bodegatech.module.user.dto.response.UserDetail;
 import com.afperdomo.bodegatech.module.user.dto.response.UserDto;
@@ -21,11 +21,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
-import org.springframework.security.core.session.SessionInformation;
-import org.springframework.security.core.session.SessionRegistry;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.web.authentication.rememberme.PersistentTokenRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -52,8 +48,7 @@ public class UserService {
     private final UserRepository userRepository;
     private final UserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
-    private final SessionRegistry sessionRegistry;
-    private final PersistentTokenRepository persistentTokenRepository;
+    private final SessionRevocationService sessionRevocationService;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -163,22 +158,10 @@ public class UserService {
 
         user = userRepository.save(user);
         if (emailChanged || rolesChanged || deactivated) {
-            revokeAccess(oldEmail);
+            sessionRevocationService.revokeAll(oldEmail);
         }
         log.info("Usuario actualizado: {}", user.getEmail());
         return userMapper.toDto(user);
-    }
-
-    public void resetPassword(UUID id, ResetPasswordRequest request) {
-        User user = findUser(id);
-        if (user.getDeletedAt() != null) {
-            throw new BusinessException("USER_DELETED", "No se puede cambiar la contraseña de un usuario eliminado");
-        }
-
-        user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
-        userRepository.save(user);
-        revokeAccess(user.getEmail());
-        log.info("Contraseña restablecida para: {}", user.getEmail());
     }
 
     public void delete(UUID id, String currentEmail) {
@@ -198,7 +181,7 @@ public class UserService {
         user.setDeletedAt(LocalDateTime.now(clock));
         user.setIsActive(false);
         userRepository.save(user);
-        revokeAccess(user.getEmail());
+        sessionRevocationService.revokeAll(user.getEmail());
         log.info("Usuario eliminado lógicamente: {}", user.getEmail());
     }
 
@@ -224,20 +207,5 @@ public class UserService {
 
     private long countActiveAdmins() {
         return userRepository.countByRolesContainingAndIsActiveTrueAndDeletedAtIsNull(UserRole.ADMIN);
-    }
-
-    /**
-     * Expira las sesiones del usuario y elimina sus tokens de remember-me.
-     * Se buscan los principales registrados para no depender de la igualdad del
-     * objeto {@link UserDetails} después de un cambio de rol.
-     */
-    private void revokeAccess(String email) {
-        String normalized = normalizeEmail(email);
-        sessionRegistry.getAllPrincipals().stream()
-                .filter(principal -> principal instanceof UserDetails details
-                        && details.getUsername().equalsIgnoreCase(normalized))
-                .forEach(principal -> sessionRegistry.getAllSessions(principal, false)
-                        .forEach(SessionInformation::expireNow));
-        persistentTokenRepository.removeUserTokens(normalized);
     }
 }

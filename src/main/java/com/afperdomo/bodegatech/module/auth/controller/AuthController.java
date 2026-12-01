@@ -1,8 +1,10 @@
 package com.afperdomo.bodegatech.module.auth.controller;
 
 import com.afperdomo.bodegatech.common.response.ApiResponse;
+import com.afperdomo.bodegatech.module.auth.dto.request.ChangePasswordRequest;
 import com.afperdomo.bodegatech.module.auth.dto.request.LoginRequest;
 import com.afperdomo.bodegatech.module.auth.dto.request.RegisterRequest;
+import com.afperdomo.bodegatech.module.auth.dto.request.UpdateProfileRequest;
 import com.afperdomo.bodegatech.module.auth.dto.response.AuthUserDto;
 import com.afperdomo.bodegatech.module.auth.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -11,12 +13,14 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -77,6 +81,47 @@ public class AuthController {
     })
     public ResponseEntity<ApiResponse<AuthUserDto>> me(Authentication authentication) {
         return ResponseEntity.ok(ApiResponse.success(authService.me(authentication)));
+    }
+
+    @PatchMapping("/me")
+    @SecurityRequirement(name = "sessionAuth")
+    @Operation(
+            summary = "Actualizar mi perfil",
+            description = "Actualiza el nombre del usuario autenticado. Email y roles solo los cambia un administrador.")
+    @io.swagger.v3.oas.annotations.responses.ApiResponses(value = {
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Perfil actualizado"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Datos inválidos"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Sin sesión")
+    })
+    public ResponseEntity<ApiResponse<AuthUserDto>> updateProfile(
+            @Valid @RequestBody UpdateProfileRequest request,
+            Authentication authentication) {
+        return ResponseEntity.ok(ApiResponse.success(
+                "Perfil actualizado exitosamente",
+                authService.updateProfile(request, authentication)));
+    }
+
+    @PatchMapping("/password")
+    @SecurityRequirement(name = "sessionAuth")
+    @Operation(
+            summary = "Cambiar mi contraseña",
+            description = "Verifica la contraseña actual, guarda la nueva y cierra las demás sesiones y tokens de remember-me.")
+    @io.swagger.v3.oas.annotations.responses.ApiResponses(value = {
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "204", description = "Contraseña actualizada"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Datos inválidos"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Sin sesión"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Contraseña actual incorrecta o igual a la nueva")
+    })
+    public ResponseEntity<Void> changePassword(
+            @Valid @RequestBody ChangePasswordRequest request,
+            HttpServletRequest httpRequest,
+            Authentication authentication) {
+        HttpSession session = httpRequest.getSession(false);
+        authService.changePassword(
+                request,
+                authentication,
+                session == null ? null : session.getId());
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/logout")

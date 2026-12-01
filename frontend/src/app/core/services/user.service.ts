@@ -2,11 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { ApiService } from './api';
 import type { ApiResponse, PagedResponse } from '../models/api.models';
 import type { UserDetail, UserDto, UserStatsDto, UserSummaryDto } from '../models/user.models';
-import type {
-  CreateUserRequest,
-  ResetPasswordRequest,
-  UpdateUserRequest,
-} from '../models/requests/user.requests';
+import type { CreateUserRequest, UpdateUserRequest } from '../models/requests/user.requests';
 import type { UserRole } from '../models/auth.models';
 
 @Injectable({
@@ -61,10 +57,6 @@ export class UserService {
 
   update(id: string, request: UpdateUserRequest) {
     return this.api.patch<ApiResponse<UserDto>>(`/users/${id}`, request);
-  }
-
-  resetPassword(id: string, request: ResetPasswordRequest) {
-    return this.api.patch<void>(`/users/${id}/password`, request);
   }
 
   delete(id: string) {

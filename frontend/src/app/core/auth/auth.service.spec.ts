@@ -16,6 +16,8 @@ describe('AuthService', () => {
     email: 'ana@example.com',
     roles: ['OPERADOR'],
     isActive: true,
+    lastLoginAt: null,
+    createdAt: '2026-11-30T12:00:00',
   };
 
   beforeEach(() => {
@@ -92,5 +94,26 @@ describe('AuthService', () => {
 
     expect(service.user()).toBeNull();
     expect(service.isAuthenticated()).toBe(false);
+  });
+
+  it('updateProfile hace PATCH, actualiza el usuario y devuelve los datos', () => {
+    const updated: AuthUser = { ...user, name: 'Ana Actualizada' };
+    api.patch.mockReturnValue(of(ok(updated)));
+
+    let result: AuthUser | undefined;
+    service.updateProfile({ name: 'Ana Actualizada' }).subscribe((value) => (result = value));
+
+    expect(api.patch).toHaveBeenCalledWith('/auth/me', { name: 'Ana Actualizada' });
+    expect(service.user()).toEqual(updated);
+    expect(result).toEqual(updated);
+  });
+
+  it('changePassword hace PATCH del endpoint de contraseña', () => {
+    const request = { currentPassword: 'Actual123!', newPassword: 'Nueva123!' };
+    api.patch.mockReturnValue(of(void 0));
+
+    service.changePassword(request).subscribe();
+
+    expect(api.patch).toHaveBeenCalledWith('/auth/password', request);
   });
 });

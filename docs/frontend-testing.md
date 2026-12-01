@@ -12,15 +12,15 @@
 
 | Métrica | Valor |
 |---|---|
-| Archivos de test | 97 |
-| Tests definidos | 563 |
-| Tests ejecutados | 563 |
+| Archivos de test | 98 |
+| Tests definidos | 588 |
+| Tests ejecutados | 588 |
 | Tests omitidos | 0 |
 | Fallos | 0 |
-| Cobertura de líneas | 86.7% (3958/4565) |
-| Cobertura de ramas | 81.12% (2789/3438) |
-| Cobertura de statements | 85.9% (4997/5817) |
-| Cobertura de funciones | 80.39% (1050/1306) |
+| Cobertura de líneas | 87.36% (4164/4766) |
+| Cobertura de ramas | 81.79% (2902/3548) |
+| Cobertura de statements | 86.58% (5229/6039) |
+| Cobertura de funciones | 81.56% (1102/1351) |
 | Umbral | 85% líneas / 75% ramas (+ 80 statements / 75 funciones) |
 
 Verificado con `pnpm test:coverage` (Vitest 4.1.5, v8).
@@ -32,16 +32,16 @@ Sobre **todo** `src/**` la cobertura se mantiene por encima del umbral configura
 
 | Capa | Archivos | Tests | Dónde |
 |---|---:|---:|---|
-| Servicios HTTP | 10 | 72 | `core/services/*.spec.ts` |
-| Auth y seguridad | 5 | 21 | `core/auth/*.spec.ts`, `features/auth/components/auth-shell` |
+| Servicios HTTP | 10 | 71 | `core/services/*.spec.ts` |
+| Auth y seguridad | 5 | 23 | `core/auth/*.spec.ts`, `features/auth/components/auth-shell` |
 | State services | 9 | 81 | `features/**/state/*.spec.ts` |
 | Servicios de UI | 2 | 16 | `shared/services/{modal,toast}.service.spec.ts` |
 | Utilidades, constantes e interceptor | 4 | 37 | `core/utils`, `core/constants`, `core/interceptors` |
-| Componentes compartidos y layout | 21 | 92 | `shared/components`, `core/components`, `layout` |
-| Forms y modales de feature | 24 | 114 | `features/**/components/*.spec.ts` |
-| Páginas smart | 13 | 110 | `features/**/pages/*.spec.ts` |
+| Componentes compartidos y layout | 22 | 104 | `shared/components`, `core/components`, `layout` |
+| Forms y modales de feature | 23 | 111 | `features/**/components/*.spec.ts` |
+| Páginas smart | 14 | 125 | `features/**/pages/*.spec.ts` |
 | Rutas y root | 9 | 20 | `app.routes`, `app`, `features/**/*.routes.spec.ts` |
-| **Total** | **97** | **563** | |
+| **Total** | **98** | **588** | |
 
 ### Definición de terminado (DoD)
 
@@ -53,7 +53,7 @@ Sobre **todo** `src/**` la cobertura se mantiene por encima del umbral configura
 
 ## 2. Inventario de suites
 
-### Servicios HTTP (10 archivos, 72 tests)
+### Servicios HTTP (10 archivos, 71 tests)
 
 | Archivo | Tests | Qué cubre |
 |---|---:|---|
@@ -66,13 +66,13 @@ Sobre **todo** `src/**` la cobertura se mantiene por encima del umbral configura
 | `core/services/inventory.service.spec.ts` | 6 | Filtros por bodega/producto/stock bajo, stats, detalle |
 | `core/services/movement.service.spec.ts` | 4 | Listado paginado, create, detalle |
 | `core/services/product-image.service.spec.ts` | 6 | Presigned, PUT a S3, confirm, set-main, delete |
-| `core/services/user.service.spec.ts` | 7 | Listado, stats, detalle, CRUD y reset de contraseña |
+| `core/services/user.service.spec.ts` | 6 | Listado, stats, detalle y CRUD |
 
-### Auth y seguridad (5 archivos, 21 tests)
+### Auth y seguridad (5 archivos, 23 tests)
 
 | Archivo | Tests | Qué cubre |
 |---|---:|---|
-| `core/auth/auth.service.spec.ts` | 6 | Login, registro, restauración, logout y limpieza de sesión |
+| `core/auth/auth.service.spec.ts` | 8 | Login, registro, restauración, perfil, contraseña, logout y limpieza de sesión |
 | `core/auth/auth.guard.spec.ts` | 6 | `authGuard`, `guestGuard`, `returnUrl` y open redirects |
 | `core/auth/auth.interceptor.spec.ts` | 5 | Credenciales, CSRF, S3, 401 y exclusión de auth endpoints |
 | `core/auth/role.guard.spec.ts` | 3 | Roles permitidos, denegación y redirección |
@@ -90,7 +90,7 @@ Sobre **todo** `src/**` la cobertura se mantiene por encima del umbral configura
 | `movements-register/state/*.spec.ts` | 9 | Opciones del formulario, `createMovement`, errores |
 | `inventory/state/inventory-state.service.spec.ts` | 7 | Filtros, paginación, detalle |
 | `movements/state/movement-state.service.spec.ts` | 6 | Filtros, detalle |
-| `admin/users/state/user-state.service.spec.ts` | 5 | Listado, errores, CRUD, password y detalle |
+| `admin/users/state/user-state.service.spec.ts` | 4 | Listado, errores, CRUD y detalle |
 | `shared/services/modal.service.spec.ts` | 8 | `open` con config/TemplateRef, `confirm`, `cancel`, `isLoading` |
 | `shared/services/toast.service.spec.ts` | 8 | Cola, auto-dismiss con fake timers, dismiss/clear |
 
@@ -103,7 +103,7 @@ Sobre **todo** `src/**` la cobertura se mantiene por encima del umbral configura
 | `core/constants/constants.spec.ts` | 8 | Labels, options y fallbacks de movimientos y unidades |
 | `core/interceptors/error.interceptor.spec.ts` | 5 | `ProblemDetail` → `AppError`: 400, 404, 409, 500, sin body |
 
-### Componentes compartidos y layout (21 archivos, 92 tests)
+### Componentes compartidos y layout (22 archivos, 104 tests)
 
 | Archivo | Tests | Qué cubre |
 |---|---:|---|
@@ -112,13 +112,14 @@ Sobre **todo** `src/**` la cobertura se mantiene por encima del umbral configura
 | `shared/components/modal/modal.spec.ts` | 6 | Título, tamaño, footer, confirm/cancel |
 | `shared/components/dropdown-menu/dropdown-menu.spec.ts` | 5 | Abrir/cerrar, Escape, click fuera, emisión |
 | `shared/components/{button,skeleton,toggle}` | 10 | Emisión de click, variantes, `aria-pressed` |
-| `shared/components/{toast,search-input,segmented-control}` | 12 | Tipos y dismiss, emisión de búsqueda, selección |
+| `shared/components/{toast,search-input,segmented-control}` | 15 | Tipos y dismiss, emisión/limpieza de búsqueda, selección |
 | `shared/components/{badge,stat-card,page-header,image-thumbnail,movement-type-badge,logo-mark}` | 18 | Render, variantes, fallback de imagen, slots |
 | `shared/components/data-table/data-table-cell.directive.spec.ts` | 3 | Directiva `btCell` |
 | `core/components/toggle-switch.component.spec.ts` | 4 | Checkbox, disabled, emisión |
-| `layout/{main-layout,sidebar,topbar}.spec.ts` | 14 | Estructura, enlaces, roles, emisiones, logout y modal/toast fuera del outlet |
+| `shared/components/user-menu/user-menu.spec.ts` | 7 | Identidad, roles, apertura, teclado, clic fuera y emisiones |
+| `layout/{main-layout,sidebar,topbar}.spec.ts` | 16 | Estructura, enlaces, roles, perfil, logout y modal/toast fuera del outlet |
 
-### Forms y modales de feature (24 archivos, 114 tests)
+### Forms y modales de feature (23 archivos, 111 tests)
 
 | Archivo | Tests | Qué cubre |
 |---|---:|---|
@@ -131,10 +132,9 @@ Sobre **todo** `src/**` la cobertura se mantiene por encima del umbral configura
 | `inventory/movements-register/components/movement-items-form` | 8 | Ítems, cantidades, totales, errores |
 | `inventory/{inventory,movements}/components/*-detail-modal` | 4+3 | Render de detalle y loading |
 | `admin/users/components/user-form` | 4 | Validación, roles, lockAccess y sincronización |
-| `admin/users/components/user-password-form` | 3 | Longitud, confirmación y fortaleza |
 | `admin/users/components/user-create-modal` | 1 | Template y formulario interno |
 
-### Páginas smart (13 archivos, 110 tests)
+### Páginas smart (14 archivos, 125 tests)
 
 | Archivo | Tests | Qué cubre |
 |---|---:|---|
@@ -146,7 +146,8 @@ Sobre **todo** `src/**` la cobertura se mantiene por encima del umbral configura
 | `inventory/inventory/pages/inventory` | 11 | Filtros por bodega/stock, paginación, detalle |
 | `inventory/movements/pages/movements` | 8 | Filtros, URL, detalle |
 | `inventory/movements-register/pages/movement-register` | 7 | Carrito vacío, agregar ítem, éxito |
-| `admin/users/pages/users` | 2 | Render, estado vacío y modal de creación |
+| `admin/users/pages/users` | 6 | Render, estado vacío, chips de filtros, limpieza, debounce y modal de creación |
+| `profile/pages/profile` | 11 | Datos personales, validación, cambio de contraseña y errores del backend |
 | `dashboard/pages/dashboard` | 6 | Chart mockeado, construcción y `destroy` |
 | `reports/pages/reports` | 6 | Chart mockeado y KPIs |
 | `auth/pages/login` | 7 | Render, validación, loading, error, toggle y sesión expirada |
@@ -154,7 +155,7 @@ Sobre **todo** `src/**` la cobertura se mantiene por encima del umbral configura
 
 ### Rutas y root (9 archivos, 20 tests)
 
-`app.routes.spec.ts` (7, incluye resolución de los 5 `loadChildren`), `app.spec.ts` (2),
+`app.routes.spec.ts` (7, incluye resolución de los 6 `loadChildren`), `app.spec.ts` (2),
 `authRoutes` (2), `DASHBOARD_ROUTES`, `REPORTS_ROUTES`, `ADMIN_ROUTES`,
 `PARAMETRIZATION_ROUTES` (2), `INVENTORY_ROUTES` (3),
 `MOVEMENTS_REGISTER_ROUTES` (1).
@@ -166,18 +167,18 @@ Sobre **todo** `src/**` la cobertura se mantiene por encima del umbral configura
 | Grupo | Líneas | Ramas | Archivos |
 |---|---:|---:|---:|
 | `core/services` | 100% | 96.1% | 10 |
-| `core/auth` | 97.1% | 93.0% | 4 |
+| `core/auth` | 97.3% | 93.0% | 4 |
 | `core/utils` | 100% | 100% | 2 |
-| `core/constants` | 96.0% | 80.0% | 3 |
+| `core/constants` | 100% | 90.0% | 3 |
 | `core/interceptors` | 100% | 72.7% | 1 |
 | `core/components` | 100% | 100% | 1 |
 | `shared/services` | 100% | 100% | 2 |
-| `shared/components` | 93.8% | 91.7% | 17 |
-| `features/state` | 96.2% | 88.4% | 9 |
-| `features/components` | 90.1% | 81.1% | 27 |
-| `features/pages` | 69.4% | 68.7% | 13 |
-| `features/routes` | 90.0% | n/a | 8 |
-| `layout` | 83.8% | 90.4% | 3 |
+| `shared/components` | 92.4% | 90.8% | 18 |
+| `features/state` | 96.2% | 88.6% | 9 |
+| `features/components` | 90.2% | 81.0% | 25 |
+| `features/pages` | 73.0% | 72.1% | 14 |
+| `features/routes` | 85.7% | n/a | 8 |
+| `layout` | 97.3% | 97.7% | 3 |
 | `app.routes.ts` / `app.ts` | 100% | 90% | 2 |
 | `core/models` | n/a (interfaces) | n/a | 20 |
 
@@ -185,6 +186,7 @@ Sobre **todo** `src/**` la cobertura se mantiene por encima del umbral configura
 
 | Archivo | Líneas sin cubrir / total | Causa |
 |---|---:|---|
+| `admin/users/pages/users.ts` | 87 / 183 | Handlers de modales, CRUD, orden/paginación y ramas de error no ejercitados |
 | `parametrization/categories/pages/categories.ts` | 51 / 137 | Ramas de error, orden alternativo y estados de UI no ejercitados |
 | `products/components/product-images-modal.component.ts` | 50 / 250 | Código sin UI (`previewItem`, `openPreview`, `retryUpload`, `updateItemStatus`) |
 | `parametrization/units/pages/units.ts` | 47 / 137 | Ramas de error y unidades relacionadas |
@@ -193,8 +195,7 @@ Sobre **todo** `src/**` la cobertura se mantiene por encima del umbral configura
 | `parametrization/warehouses/pages/warehouses.ts` | 38 / 110 | Idem |
 | `products/components/product-form.component.ts` | 36 / 284 | Ramas de validación no disparadas |
 | `suppliers/components/supplier-form.component.ts` | 20 / 186 | Validaciones secundarias |
-| `units/components/unit-form.component.ts` | 19 / 184 | Validaciones secundarias |
-| `units/components/unit-edit-modal.component.ts` | 12 / 92 | Ramas de error |
+| `auth/pages/register/register.ts` | 20 / 97 | Errores de red y ramas de registro no ejercitadas |
 
 ### Umbral
 
@@ -212,7 +213,7 @@ por cobertura.
 
 No son comparables 1:1: JaCoCo instrumenta bytecode y v8 instrumenta el JS
 compilado. El umbral se fija con la misma **filosofía**, no con el mismo número
-porque el backend ya está en 95.0/85.3.
+porque el backend ya está en 95.1/85.9.
 
 ## 4. Convenciones
 
@@ -310,29 +311,20 @@ se corrigieron en esta iteración.
    conservan el `selectedDetail` anterior si el `GET /{id}` falla.
 8. **`ModalService.open(TemplateRef)` no resetea callbacks previos**: un
    `confirm()` posterior puede ejecutar el `onConfirm` de una apertura anterior.
-9. **`admin`: confirmar con datos inválidos cierra el modal**, porque
-   `onConfirm` devuelve `void` en lugar de `false`.
-10. **`ProductForm`/`UnitForm` no re-sincronizan si el input cambia** después
+9. **`ProductForm`/`UnitForm` no re-sincronizan si el input cambia** después
     de crear el componente: el `effect()` lee los valores dentro de
     `untracked()`. En el flujo real funciona porque el detalle se carga antes
     de abrir el modal.
-11. **`unit-form`: `formIsBaseUnit` se ignora en modo crear** (default `true`).
-12. **`product-form`: en edición solo el SKU es read-only**; stock mínimo y
+10. **`unit-form`: `formIsBaseUnit` se ignora en modo crear** (default `true`).
+11. **`product-form`: en edición solo el SKU es read-only**; stock mínimo y
     máximo siguen editables.
-13. **El carrito del registro de movimientos vive en el componente**, no en
+12. **El carrito del registro de movimientos vive en el componente**, no en
     `MovementRegisterStateService`; `loadFormOptions` usa un flag compartido
     que puede quedar en `true` si falla una dependencia.
-14. **`dashboard` tiene stats y actividades hardcodeadas**, sin API ni estado
+13. **`dashboard` tiene stats y actividades hardcodeadas**, sin API ni estado
     de carga.
-15. **`reports` no muestra el nombre del producto** (solo SKU) ni usa separador
+14. **`reports` no muestra el nombre del producto** (solo SKU) ni usa separador
     de miles.
-
-### Seguridad (prioridad alta)
-
-1. **`login.onSubmit()` imprime email y contraseña en consola**, y no hay
-   autenticación real.
-2. **`admin` registra en consola el email del usuario creado** (y equivalentes
-   en edición/eliminación).
 
 ### Accesibilidad
 
@@ -360,7 +352,7 @@ se corrigieron en esta iteración.
 
 ### Cobertura pendiente
 
-1. `features/pages` está en 69.4%: faltan ramas de error y combinaciones de
+1. `features/pages` está en 73.0%: faltan ramas de error y combinaciones de
    orden/filtro en los cinco listados.
 2. `product-images-modal` (50/250) y `product-form` (36/284) concentran el
    resto.

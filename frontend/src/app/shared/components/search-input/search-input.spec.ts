@@ -8,8 +8,10 @@ import { SearchInput } from './search-input';
   template: `
     <bt-search-input
       placeholder="Buscar producto"
+      ariaLabel="Buscar productos"
       [value]="value()"
-      (searchChange)="onSearch($event)" />
+      (searchChange)="onSearch($event)"
+    />
   `,
 })
 class Host {
@@ -73,5 +75,34 @@ describe('SearchInput', () => {
 
     expect(input.getAttribute('placeholder')).toBe('Buscar producto');
     expect(element.querySelector('.material-symbols-outlined')?.textContent?.trim()).toBe('search');
+  });
+
+  it('expone una etiqueta accesible para lectores de pantalla', () => {
+    const { input } = setup();
+
+    expect(input.getAttribute('aria-label')).toBe('Buscar productos');
+  });
+
+  it('no muestra el botón de limpiar cuando el campo está vacío', () => {
+    const { element } = setup();
+
+    expect(element.querySelector('button[aria-label="Limpiar búsqueda"]')).toBeNull();
+  });
+
+  it('limpia el campo al pulsar el botón y devuelve el foco al input', () => {
+    const { fixture, host, element, input } = setup();
+    input.value = 'laptop';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    const clearButton = element.querySelector(
+      'button[aria-label="Limpiar búsqueda"]',
+    ) as HTMLButtonElement;
+    clearButton.click();
+    fixture.detectChanges();
+
+    expect(host.searches).toEqual(['laptop', '']);
+    expect(input.value).toBe('');
+    expect(document.activeElement).toBe(input);
   });
 });

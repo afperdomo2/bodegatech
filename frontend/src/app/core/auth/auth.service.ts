@@ -2,7 +2,14 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom, map, tap } from 'rxjs';
 import { ApiService } from '../services/api';
 import type { ApiResponse } from '../models/api.models';
-import type { AuthUser, LoginRequest, RegisterRequest, UserRole } from '../models/auth.models';
+import type {
+  AuthUser,
+  ChangePasswordRequest,
+  LoginRequest,
+  RegisterRequest,
+  UpdateProfileRequest,
+  UserRole,
+} from '../models/auth.models';
 
 @Injectable({
   providedIn: 'root',
@@ -49,6 +56,23 @@ export class AuthService {
 
   logout() {
     return this.api.post<void>('/auth/logout', {}).pipe(tap(() => this._user.set(null)));
+  }
+
+  /**
+   * Actualiza el nombre del usuario y refleja la respuesta en el estado global.
+   */
+  updateProfile(request: UpdateProfileRequest) {
+    return this.api.patch<ApiResponse<AuthUser>>('/auth/me', request).pipe(
+      tap((response) => this._user.set(response.data)),
+      map((response) => response.data),
+    );
+  }
+
+  /**
+   * Cambia la contraseña del usuario autenticado. La sesión actual se conserva.
+   */
+  changePassword(request: ChangePasswordRequest) {
+    return this.api.patch<void>('/auth/password', request);
   }
 
   clearSession(): void {

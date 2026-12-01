@@ -25,7 +25,8 @@ ADR.
 | [0008](0008-flujo-de-ramas-develop-y-main.md) | Flujo de ramas `develop` → `main` con PR y checks obligatorios | Aceptada | 2026-11-30 |
 | [0009](0009-versionado-y-releases-con-semantic-release.md) | Versionado y releases automáticas con semantic-release | Aceptada | 2026-11-30 |
 | [0010](0010-autenticacion-con-sesion-http-only.md) | Autenticación con sesión `HttpOnly` y remember-me persistente | Aceptada | 2026-11-30 |
-| [0011](0011-gestion-de-usuarios-multi-rol-y-soft-delete.md) | Gestión de usuarios con multi-rol, soft delete y autorización por método | Aceptada | 2026-12-01 |
+| [0011](0011-gestion-de-usuarios-multi-rol-y-soft-delete.md) | Gestión de usuarios con multi-rol, soft delete y autorización por método | Aceptada (reset sustituido por 0012) | 2026-12-01 |
+| [0012](0012-autoservicio-de-perfil-y-contrasena.md) | Autoservicio de perfil y contraseña; sin reset administrativo | Aceptada | 2026-12-01 |
 
 > Las seis primeras decisiones se tomaron antes de crear este registro y se reconstruyeron a
 > posteriori; por eso todas llevan la misma fecha. A partir de ahora cada ADR se escribe cuando se

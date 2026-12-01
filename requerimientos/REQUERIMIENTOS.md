@@ -41,7 +41,7 @@ El MVP es la versión funcional mínima que entrega valor real al usuario. Inclu
 
 | # | Módulo | Descripción |
 |---|--------|-------------|
-| 1 | 🔐 **Autenticación** | Login con JWT, roles básicos (admin / operador) |
+| 1 | 🔐 **Autenticación** | Login con sesión HTTP, roles básicos (admin / operador) |
 | 2 | 🗂️ **Parametrización** | CRUD de Categorías y Unidades de Medida completamente funcional en frontend |
 | 3 | 📦 **Productos** | CRUD completo con imágenes (S3), SKU auto-generado, asignación de categoría y unidad |
 | 4 | 🚚 **Proveedores** | CRUD de proveedores con datos de contacto |
@@ -58,7 +58,7 @@ El MVP es la versión funcional mínima que entrega valor real al usuario. Inclu
 
 ### 🔐 Módulo: Autenticación y Seguridad
 
-**Objetivo:** Controlar el acceso al sistema mediante autenticación JWT y roles de usuario.
+**Objetivo:** Controlar el acceso al sistema mediante sesión HTTP y roles de usuario.
 
 **Estado:** ✅ Autenticación y autorización por roles implementadas. Gestión de usuarios disponible en `/admin`.
 
@@ -73,7 +73,8 @@ El MVP es la versión funcional mínima que entrega valor real al usuario. Inclu
 - [x] Protección de `/api/users/**` con `@PreAuthorize`
 - [x] Gestión de usuarios desde `/admin`
 - [x] Soft delete con `deleted_at` y desactivación con `is_active`
-- [x] Restablecimiento de contraseña y último acceso
+- [x] Cambio de contraseña propio desde `Mi perfil` (verifica la actual)
+- [x] Último acceso visible en el perfil
 
 #### Entidad
 ```
@@ -416,7 +417,6 @@ StockMovement
 - [x] Crear usuario con uno o varios roles
 - [x] Editar usuario (nombre, email, roles, estado)
 - [x] Activar / desactivar usuario con revocación de sesión
-- [x] Restablecer contraseña
 - [x] Eliminación lógica (`deletedAt`)
 - [x] El administrador no puede cambiar su rol, desactivarse ni eliminarse
 
@@ -428,8 +428,10 @@ StockMovement
 | GET | `/api/users/{id}` | Detalle |
 | POST | `/api/users` | Crear usuario con roles |
 | PATCH | `/api/users/{id}` | Editar datos, roles o estado |
-| PATCH | `/api/users/{id}/password` | Restablecer contraseña |
 | DELETE | `/api/users/{id}` | Eliminación lógica |
+
+> El administrador no restablece contraseñas. Cada usuario cambia la suya desde `Mi perfil`
+> con `PATCH /api/auth/password` (ADR-0012).
 
 #### Roles del sistema
 | Rol | Descripción |

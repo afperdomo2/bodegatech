@@ -1,5 +1,6 @@
 package com.afperdomo.bodegatech.module.auth;
 
+import com.afperdomo.bodegatech.common.exception.BusinessException;
 import com.afperdomo.bodegatech.common.exception.EmailAlreadyExistsException;
 import com.afperdomo.bodegatech.common.exception.RegistrationDisabledException;
 import com.afperdomo.bodegatech.module.auth.controller.AuthController;
@@ -24,6 +25,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -156,5 +158,87 @@ class AuthApiContractTest {
 
         mockMvc.perform(post(BASE_PATH + "/logout").principal(authentication))
                 .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void updateProfileReturnsUpdatedEnvelope() throws Exception {
+        Authentication authentication = UsernamePasswordAuthenticationToken
+                .authenticated("ana@example.com", null, List.of());
+        when(authService.updateProfile(any(), any(Authentication.class))).thenReturn(userDto());
+
+        mockMvc.perform(patch(BASE_PATH + "/me")
+                        .principal(authentication)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Ana Pérez"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.message").value("Perfil actualizado exitosamente"))
+                .andExpect(jsonPath("$.data.email").value("ana@example.com"));
+    }
+
+    @Test
+    void updateProfileReturnsValidationProblemForEmptyName() throws Exception {
+        Authentication authentication = UsernamePasswordAuthenticationToken
+                .authenticated("ana@example.com", null, List.of());
+
+        mockMvc.perform(patch(BASE_PATH + "/me")
+                        .principal(authentication)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errors.name").exists());
+    }
+
+    @Test
+    void changePasswordReturnsNoContent() throws Exception {
+        Authentication authentication = UsernamePasswordAuthenticationToken
+                .authenticated("ana@example.com", null, List.of());
+        doNothing().when(authService).changePassword(any(), any(Authentication.class), any());
+
+        mockMvc.perform(patch(BASE_PATH + "/password")
+                        .principal(authentication)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"currentPassword":"Actual123!","newPassword":"Nueva123!"}
+                                """))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void changePasswordReturnsValidationProblemWhenFieldsAreMissing() throws Exception {
+        Authentication authentication = UsernamePasswordAuthenticationToken
+                .authenticated("ana@example.com", null, List.of());
+
+        mockMvc.perform(patch(BASE_PATH + "/password")
+                        .principal(authentication)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errors.currentPassword").exists())
+                .andExpect(jsonPath("$.errors.newPassword").exists());
+    }
+
+    @Test
+    void changePasswordReturnsConflictWhenCurrentPasswordIsWrong() throws Exception {
+        Authentication authentication = UsernamePasswordAuthenticationToken
+                .authenticated("ana@example.com", null, List.of());
+        org.mockito.Mockito.doThrow(new BusinessException(
+                        "INVALID_CURRENT_PASSWORD", "La contraseña actual no es correcta"))
+                .when(authService).changePassword(any(), any(Authentication.class), any());
+
+        mockMvc.perform(patch(BASE_PATH + "/password")
+                        .principal(authentication)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"currentPassword":"Mala123!","newPassword":"Nueva123!"}
+                                """))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type").value("https://bodegatech.com/errors/conflict"))
+                .andExpect(jsonPath("$.detail").value("La contraseña actual no es correcta"));
     }
 }

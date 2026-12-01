@@ -1,10 +1,14 @@
 package com.afperdomo.bodegatech.module.auth;
 
+import com.afperdomo.bodegatech.common.exception.BusinessException;
 import com.afperdomo.bodegatech.common.exception.EmailAlreadyExistsException;
 import com.afperdomo.bodegatech.common.exception.RegistrationDisabledException;
 import com.afperdomo.bodegatech.config.JsonRememberMeServices;
+import com.afperdomo.bodegatech.config.SessionRevocationService;
+import com.afperdomo.bodegatech.module.auth.dto.request.ChangePasswordRequest;
 import com.afperdomo.bodegatech.module.auth.dto.request.LoginRequest;
 import com.afperdomo.bodegatech.module.auth.dto.request.RegisterRequest;
+import com.afperdomo.bodegatech.module.auth.dto.request.UpdateProfileRequest;
 import com.afperdomo.bodegatech.module.auth.dto.response.AuthUserDto;
 import com.afperdomo.bodegatech.module.user.entity.User;
 import com.afperdomo.bodegatech.module.user.enums.UserRole;
@@ -70,6 +74,8 @@ class AuthServiceTest {
     private JsonRememberMeServices rememberMeServices;
     @Mock
     private LogoutHandler logoutHandler;
+    @Mock
+    private SessionRevocationService sessionRevocationService;
 
     private AuthService authService;
 
@@ -89,6 +95,7 @@ class AuthServiceTest {
                 sessionAuthenticationStrategy,
                 rememberMeServices,
                 logoutHandler,
+                sessionRevocationService,
                 clock);
         ReflectionTestUtils.setField(authService, "registrationEnabled", true);
         userId = UUID.randomUUID();
@@ -273,6 +280,86 @@ class AuthServiceTest {
 
         assertThatThrownBy(() -> authService.me(authentication))
                 .isInstanceOf(UsernameNotFoundException.class);
+    }
+
+    @Test
+    void updateProfileTrimsNameAndReturnsDto() {
+        Authentication authentication = UsernamePasswordAuthenticationToken
+                .authenticated("ana@example.com", null, List.of());
+        when(userRepository.findByEmailIgnoreCase("ana@example.com")).thenReturn(Optional.of(user));
+        when(userRepository.save(user)).thenReturn(user);
+        when(userMapper.toDto(user)).thenReturn(userDto);
+
+        AuthUserDto result = authService.updateProfile(
+                UpdateProfileRequest.builder().name("  Ana Actualizada  ").build(),
+                authentication);
+
+        assertThat(result).isSameAs(userDto);
+        assertThat(user.getName()).isEqualTo("Ana Actualizada");
+        verify(userRepository).save(user);
+    }
+
+    @Test
+    void changePasswordVerifiesCurrentAndRevokesOtherSessions() {
+        Authentication authentication = UsernamePasswordAuthenticationToken
+                .authenticated("ana@example.com", null, List.of());
+        when(userRepository.findByEmailIgnoreCase("ana@example.com")).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("Actual123!", "encoded")).thenReturn(true);
+        when(passwordEncoder.matches("Nueva123!", "encoded")).thenReturn(false);
+        when(passwordEncoder.encode("Nueva123!")).thenReturn("new-hash");
+        when(userRepository.save(user)).thenReturn(user);
+
+        authService.changePassword(
+                ChangePasswordRequest.builder()
+                        .currentPassword("Actual123!")
+                        .newPassword("Nueva123!")
+                        .build(),
+                authentication,
+                "session-1");
+
+        assertThat(user.getPasswordHash()).isEqualTo("new-hash");
+        verify(sessionRevocationService).revokeOthers("ana@example.com", "session-1");
+    }
+
+    @Test
+    void changePasswordRejectsWrongCurrentPassword() {
+        Authentication authentication = UsernamePasswordAuthenticationToken
+                .authenticated("ana@example.com", null, List.of());
+        when(userRepository.findByEmailIgnoreCase("ana@example.com")).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("Mala123!", "encoded")).thenReturn(false);
+
+        assertThatThrownBy(() -> authService.changePassword(
+                ChangePasswordRequest.builder()
+                        .currentPassword("Mala123!")
+                        .newPassword("Nueva123!")
+                        .build(),
+                authentication,
+                "session-1"))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("contraseña actual no es correcta");
+
+        verify(userRepository, never()).save(any(User.class));
+        verifyNoInteractions(sessionRevocationService);
+    }
+
+    @Test
+    void changePasswordRejectsSamePassword() {
+        Authentication authentication = UsernamePasswordAuthenticationToken
+                .authenticated("ana@example.com", null, List.of());
+        when(userRepository.findByEmailIgnoreCase("ana@example.com")).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("Actual123!", "encoded")).thenReturn(true);
+
+        assertThatThrownBy(() -> authService.changePassword(
+                ChangePasswordRequest.builder()
+                        .currentPassword("Actual123!")
+                        .newPassword("Actual123!")
+                        .build(),
+                authentication,
+                "session-1"))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("diferente a la actual");
+
+        verify(userRepository, never()).save(any(User.class));
     }
 
     @Test

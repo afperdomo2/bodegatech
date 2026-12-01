@@ -131,8 +131,8 @@ o `Specification`. La definición de terminado y la matriz de decisión están e
 | `unit` | `/api/units` | `GET`, `GET /{id}`, `GET /{id}/related`, `POST`, `PATCH /{id}`, `DELETE /{id}` |
 | `inventory` | `/api/inventories` | `GET`, `GET /{id}` (consulta; los cambios entran por movimientos) |
 | `inventorymovement` | `/api/movements` | `GET`, `GET /{id}`, `POST`, `POST /{id}/details` |
-| `auth` | `/api/auth` | `POST /register`, `POST /login`, `GET /me`, `POST /logout` |
-| `user` | `/api/users` | `GET`, `GET /stats`, `GET /{id}`, `POST`, `PATCH /{id}`, `PATCH /{id}/password`, `DELETE /{id}` (solo ADMIN) |
+| `auth` | `/api/auth` | `POST /register`, `POST /login`, `GET /me`, `PATCH /me`, `PATCH /password`, `POST /logout` |
+| `user` | `/api/users` | `GET`, `GET /stats`, `GET /{id}`, `POST`, `PATCH /{id}`, `DELETE /{id}` (solo ADMIN) |
 
 ### 🔁 Flujo de una petición
 
@@ -232,6 +232,7 @@ frontend/src/app/
     ├── inventory/     ← inventory/ + movements/ + movements-register/
     ├── parametrization/ ← products, categories, units, suppliers, warehouses
     ├── reports/
+    ├── profile/       ← /profile: datos propios y cambio de contraseña
     └── admin/         ← users/: gestión de usuarios (solo ADMIN)
 ```
 
@@ -260,6 +261,8 @@ Page (smart)
   `/login` y `/register` quedan **fuera** del layout y usan `guestGuard`.
 - El layout raíz usa `authGuard`; una ruta protegida sin sesión redirige a
   `/login?returnUrl=...`.
+- `/profile` está disponible para cualquier usuario autenticado; el menú de cuenta del topbar
+  (`bt-user-menu`) lleva a él y a cerrar sesión.
 - `/admin` añade `roleGuard` con `data.roles: ['ADMIN']`; el sidebar oculta la entrada a
   usuarios sin ese rol.
 - Comodín `**` y raíz redirigen a `/dashboard`.
@@ -493,6 +496,7 @@ Cada decisión, con su contexto, alternativas y consecuencias, vive como **ADR**
 | Testcontainers | Docker es requisito para `./gradlew test` | [0006](adr/0006-testcontainers-para-tests-de-integracion.md) |
 | Autenticación con sesión `HttpOnly` + remember-me | Revocación inmediata; sin JWT; mobile futuro con token opaco | [0010](adr/0010-autenticacion-con-sesion-http-only.md) |
 | Multi-rol + soft delete de usuarios | Tabla `user_roles`, `deleted_at` separado de `is_active`, revocación de sesiones | [0011](adr/0011-gestion-de-usuarios-multi-rol-y-soft-delete.md) |
+| Perfil y contraseña autoservicio | `PATCH /api/auth/me` y `/password`; sin reset administrativo | [0012](adr/0012-autoservicio-de-perfil-y-contrasena.md) |
 
 ---
 

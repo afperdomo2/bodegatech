@@ -5,7 +5,6 @@ import com.afperdomo.bodegatech.common.response.PagedResponse;
 import com.afperdomo.bodegatech.common.util.Pagination;
 import com.afperdomo.bodegatech.common.util.Sorting;
 import com.afperdomo.bodegatech.module.user.dto.request.CreateUserRequest;
-import com.afperdomo.bodegatech.module.user.dto.request.ResetPasswordRequest;
 import com.afperdomo.bodegatech.module.user.dto.request.UpdateUserRequest;
 import com.afperdomo.bodegatech.module.user.dto.response.UserDetail;
 import com.afperdomo.bodegatech.module.user.dto.response.UserDto;
@@ -99,15 +98,6 @@ public class UserController {
             Authentication authentication) {
         UserDto result = userService.update(id, request, authentication.getName());
         return ResponseEntity.ok(ApiResponse.success("Usuario actualizado exitosamente", result));
-    }
-
-    @PatchMapping("/{id}/password")
-    @Operation(summary = "Restablecer contraseña", description = "Cambia la contraseña y revoca las sesiones del usuario.")
-    public ResponseEntity<Void> resetPassword(
-            @PathVariable("id") UUID id,
-            @Valid @RequestBody ResetPasswordRequest request) {
-        userService.resetPassword(id, request);
-        return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/{id}")

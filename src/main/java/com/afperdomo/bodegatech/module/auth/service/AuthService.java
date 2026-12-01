@@ -1,9 +1,13 @@
 package com.afperdomo.bodegatech.module.auth.service;
 
+import com.afperdomo.bodegatech.common.exception.BusinessException;
 import com.afperdomo.bodegatech.common.exception.EmailAlreadyExistsException;
 import com.afperdomo.bodegatech.common.exception.RegistrationDisabledException;
+import com.afperdomo.bodegatech.config.SessionRevocationService;
+import com.afperdomo.bodegatech.module.auth.dto.request.ChangePasswordRequest;
 import com.afperdomo.bodegatech.module.auth.dto.request.LoginRequest;
 import com.afperdomo.bodegatech.module.auth.dto.request.RegisterRequest;
+import com.afperdomo.bodegatech.module.auth.dto.request.UpdateProfileRequest;
 import com.afperdomo.bodegatech.module.auth.dto.response.AuthUserDto;
 import com.afperdomo.bodegatech.module.user.entity.User;
 import com.afperdomo.bodegatech.module.user.enums.UserRole;
@@ -55,6 +59,7 @@ public class AuthService {
     private final SessionAuthenticationStrategy sessionAuthenticationStrategy;
     private final JsonRememberMeServices rememberMeServices;
     private final LogoutHandler logoutHandler;
+    private final SessionRevocationService sessionRevocationService;
     private final Clock clock;
 
     @Value("${app.auth.registration-enabled:true}")
@@ -130,6 +135,48 @@ public class AuthService {
             throw new UsernameNotFoundException("Usuario no autenticado");
         }
         return userMapper.toDto(findUser(authentication.getName()));
+    }
+
+    /**
+     * Actualiza el nombre del usuario autenticado.
+     *
+     * <p>Email y roles quedan fuera del autoservicio: los gestiona un
+     * administrador.
+     */
+    public AuthUserDto updateProfile(UpdateProfileRequest request, Authentication authentication) {
+        User user = findUser(authentication.getName());
+        user.setName(request.getName().trim());
+        user = userRepository.save(user);
+        log.info("Perfil actualizado: {}", user.getEmail());
+        return userMapper.toDto(user);
+    }
+
+    /**
+     * Cambia la contraseña del usuario autenticado.
+     *
+     * <p>Verifica la contraseña actual antes de guardar la nueva. Conserva la
+     * sesión desde la que se hace el cambio y revoca las demás sesiones y los
+     * tokens de remember-me.
+     */
+    public void changePassword(ChangePasswordRequest request, Authentication authentication,
+            String currentSessionId) {
+
+        User user = findUser(authentication.getName());
+        if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPasswordHash())) {
+            throw new BusinessException(
+                    "INVALID_CURRENT_PASSWORD",
+                    "La contraseña actual no es correcta");
+        }
+        if (passwordEncoder.matches(request.getNewPassword(), user.getPasswordHash())) {
+            throw new BusinessException(
+                    "PASSWORD_UNCHANGED",
+                    "La nueva contraseña debe ser diferente a la actual");
+        }
+
+        user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+        userRepository.save(user);
+        sessionRevocationService.revokeOthers(user.getEmail(), currentSessionId);
+        log.info("Contraseña actualizada por el propio usuario: {}", user.getEmail());
     }
 
     /**

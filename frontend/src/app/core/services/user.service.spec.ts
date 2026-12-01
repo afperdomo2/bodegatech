@@ -97,16 +97,6 @@ describe('UserService', () => {
     expect(api.patch).toHaveBeenCalledWith('/users/user-1', { isActive: false });
   });
 
-  it('resetPassword hace PATCH del endpoint de contraseña', () => {
-    api.patch.mockReturnValue(of(void 0));
-
-    service.resetPassword('user-1', { newPassword: 'Nueva123!' }).subscribe();
-
-    expect(api.patch).toHaveBeenCalledWith('/users/user-1/password', {
-      newPassword: 'Nueva123!',
-    });
-  });
-
   it('delete hace DELETE por id', () => {
     api.delete.mockReturnValue(of(void 0));
 

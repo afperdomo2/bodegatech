@@ -27,24 +27,13 @@
       ></span>
     </button>
 
-    <!-- User Avatar & Name -->
-    <div class="flex items-center gap-3 pl-4 border-l border-outline-variant">
-      <div class="hidden sm:flex flex-col items-end">
-        <span class="text-sm font-medium text-on-surface">{{ userName() }}</span>
-        <span class="text-xs text-on-surface-variant">{{ userEmail() }}</span>
-      </div>
-      <div
-        class="w-10 h-10 bg-primary/10 text-primary rounded-full flex items-center justify-center font-bold"
-        [attr.aria-label]="userName()"
-      >
-        {{ userInitial() }}
-      </div>
-      <bt-dropdown-menu
-        [label]="''"
-        icon="more_vert"
-        [items]="userMenuItems"
-        ariaLabel="Menú de usuario"
-        (itemSelect)="onUserMenuAction($event)"
+    <!-- User account menu -->
+    <div class="pl-4 border-l border-outline-variant">
+      <bt-user-menu
+        [user]="user()"
+        [isLoggingOut]="isLoggingOut()"
+        (profileSelected)="onProfileSelected()"
+        (logoutSelected)="onLogoutSelected()"
       />
     </div>
   </div>

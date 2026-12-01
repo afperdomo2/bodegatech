@@ -14,7 +14,3 @@ export interface UpdateUserRequest {
   roles?: UserRole[];
   isActive?: boolean;
 }
-
-export interface ResetPasswordRequest {
-  newPassword: string;
-}

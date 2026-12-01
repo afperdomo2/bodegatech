@@ -13,7 +13,6 @@ describe('UserStateService', () => {
     getById: ReturnType<typeof vi.fn>;
     create: ReturnType<typeof vi.fn>;
     update: ReturnType<typeof vi.fn>;
-    resetPassword: ReturnType<typeof vi.fn>;
     delete: ReturnType<typeof vi.fn>;
   };
 
@@ -35,7 +34,6 @@ describe('UserStateService', () => {
       getById: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
-      resetPassword: vi.fn(),
       delete: vi.fn(),
     };
     TestBed.configureTestingModule({
@@ -74,10 +72,9 @@ describe('UserStateService', () => {
     expect(state.isLoading()).toBe(false);
   });
 
-  it('create, update y resetPassword incrementan operationSuccess', () => {
+  it('create y update incrementan operationSuccess', () => {
     userService.create.mockReturnValue(of(ok(user)));
     userService.update.mockReturnValue(of(ok(user)));
-    userService.resetPassword.mockReturnValue(of(void 0));
 
     state.create({
       name: 'Ana',
@@ -87,9 +84,8 @@ describe('UserStateService', () => {
       isActive: true,
     });
     state.update('user-1', { isActive: false });
-    state.resetPassword('user-1', { newPassword: 'Nueva123!' });
 
-    expect(state.operationSuccess()).toBe(3);
+    expect(state.operationSuccess()).toBe(2);
   });
 
   it('delete quita el usuario del listado', () => {

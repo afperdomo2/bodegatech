@@ -6,6 +6,8 @@ export interface AuthUser {
   email: string;
   roles: UserRole[];
   isActive: boolean;
+  lastLoginAt: string | null;
+  createdAt: string;
 }
 
 export interface LoginRequest {
@@ -18,4 +20,13 @@ export interface RegisterRequest {
   name: string;
   email: string;
   password: string;
+}
+
+export interface UpdateProfileRequest {
+  name: string;
+}
+
+export interface ChangePasswordRequest {
+  currentPassword: string;
+  newPassword: string;
 }

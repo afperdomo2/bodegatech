@@ -3,8 +3,8 @@ package com.afperdomo.bodegatech.module.user;
 import com.afperdomo.bodegatech.common.exception.BusinessException;
 import com.afperdomo.bodegatech.common.exception.EmailAlreadyExistsException;
 import com.afperdomo.bodegatech.common.exception.ResourceNotFoundException;
+import com.afperdomo.bodegatech.config.SessionRevocationService;
 import com.afperdomo.bodegatech.module.user.dto.request.CreateUserRequest;
-import com.afperdomo.bodegatech.module.user.dto.request.ResetPasswordRequest;
 import com.afperdomo.bodegatech.module.user.dto.request.UpdateUserRequest;
 import com.afperdomo.bodegatech.module.user.dto.response.UserDetail;
 import com.afperdomo.bodegatech.module.user.dto.response.UserDto;
@@ -26,11 +26,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
-import org.springframework.security.core.session.SessionInformation;
-import org.springframework.security.core.session.SessionRegistry;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.web.authentication.rememberme.PersistentTokenRepository;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -61,9 +57,7 @@ class UserServiceTest {
     @Mock
     private PasswordEncoder passwordEncoder;
     @Mock
-    private SessionRegistry sessionRegistry;
-    @Mock
-    private PersistentTokenRepository persistentTokenRepository;
+    private SessionRevocationService sessionRevocationService;
 
     private final Clock clock = Clock.fixed(Instant.parse("2026-11-30T12:00:00Z"), ZoneOffset.UTC);
 
@@ -80,8 +74,7 @@ class UserServiceTest {
                 userRepository,
                 userMapper,
                 passwordEncoder,
-                sessionRegistry,
-                persistentTokenRepository,
+                sessionRevocationService,
                 clock);
         userId = UUID.randomUUID();
         user = User.builder()
@@ -242,19 +235,13 @@ class UserServiceTest {
         when(userRepository.existsByEmailIgnoreCaseAndIdNot("nueva@example.com", userId)).thenReturn(false);
         when(userRepository.save(user)).thenReturn(user);
         when(userMapper.toDto(user)).thenReturn(userDto);
-        UserDetails principal = mock(UserDetails.class);
-        when(principal.getUsername()).thenReturn("ana@example.com");
-        when(sessionRegistry.getAllPrincipals()).thenReturn(List.of(principal));
-        SessionInformation session = mock(SessionInformation.class);
-        when(sessionRegistry.getAllSessions(principal, false)).thenReturn(List.of(session));
 
         service.update(userId, UpdateUserRequest.builder()
                 .email("NUEVA@Example.COM")
                 .build(), "admin@example.com");
 
         assertThat(user.getEmail()).isEqualTo("nueva@example.com");
-        verify(session).expireNow();
-        verify(persistentTokenRepository).removeUserTokens("ana@example.com");
+        verify(sessionRevocationService).revokeAll("ana@example.com");
     }
 
     @Test
@@ -273,18 +260,6 @@ class UserServiceTest {
     }
 
     @Test
-    void resetPasswordEncodesAndRevokesSessions() {
-        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
-        when(passwordEncoder.encode("Nueva123!")).thenReturn("new-hash");
-        when(userRepository.save(user)).thenReturn(user);
-
-        service.resetPassword(userId, ResetPasswordRequest.builder().newPassword("Nueva123!").build());
-
-        assertThat(user.getPasswordHash()).isEqualTo("new-hash");
-        verify(persistentTokenRepository).removeUserTokens("ana@example.com");
-    }
-
-    @Test
     void deleteSoftDeletesAndRevokesAccess() {
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
         when(userRepository.save(user)).thenReturn(user);
@@ -293,7 +268,7 @@ class UserServiceTest {
 
         assertThat(user.getDeletedAt()).isNotNull();
         assertThat(user.getIsActive()).isFalse();
-        verify(persistentTokenRepository).removeUserTokens("ana@example.com");
+        verify(sessionRevocationService).revokeAll("ana@example.com");
     }
 
     @Test

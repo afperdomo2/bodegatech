@@ -16,18 +16,18 @@ describe('UsersComponent', () => {
     getById: ReturnType<typeof vi.fn>;
     create: ReturnType<typeof vi.fn>;
     update: ReturnType<typeof vi.fn>;
-    resetPassword: ReturnType<typeof vi.fn>;
     delete: ReturnType<typeof vi.fn>;
   };
+  let queryParams: Record<string, string>;
 
   beforeEach(async () => {
+    queryParams = {};
     userService = {
       getAll: vi.fn(() => of(pagedOk([]))),
       getStats: vi.fn(() => of(ok({ total: 0, active: 0, inactive: 0, deleted: 0 }))),
       getById: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
-      resetPassword: vi.fn(),
       delete: vi.fn(),
     };
 
@@ -50,25 +50,32 @@ describe('UsersComponent', () => {
         },
         {
           provide: ActivatedRoute,
-          useValue: {
-            queryParamMap: of(convertToParamMap({})),
-            snapshot: { queryParamMap: convertToParamMap({}) },
-          },
+          useFactory: () => ({
+            queryParamMap: of(convertToParamMap(queryParams)),
+            snapshot: { queryParamMap: convertToParamMap(queryParams) },
+          }),
         },
         { provide: Router, useValue: { navigate: vi.fn().mockResolvedValue(true) } },
       ],
     }).compileComponents();
   });
 
-  it('renderiza la gestión de usuarios y el estado vacío', () => {
+  function setup() {
     const fixture = TestBed.createComponent(UsersComponent);
     fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    const router = TestBed.inject(Router) as unknown as { navigate: ReturnType<typeof vi.fn> };
+    return { fixture, element, router };
+  }
 
-    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+  it('renderiza la gestión de usuarios y el estado vacío', () => {
+    const { element } = setup();
+
+    const text = element.textContent ?? '';
 
     expect(text).toContain('Usuarios');
     expect(text).toContain('Nuevo usuario');
-    expect(text).toContain('No hay usuarios registrados');
+    expect(text).toContain('Aún no hay usuarios registrados');
     expect(userService.getAll).toHaveBeenCalled();
     expect(userService.getStats).toHaveBeenCalled();
   });
@@ -82,5 +89,72 @@ describe('UsersComponent', () => {
 
     expect(modalService.isOpen()).toBe(true);
     expect(modalService.template()).toBeTruthy();
+  });
+
+  it('muestra chips de los filtros activos y explica el estado vacío', () => {
+    queryParams = { q: 'ana', role: 'ADMIN' };
+    const { element } = setup();
+
+    const text = element.textContent ?? '';
+
+    expect(text).toContain('Rol: Administrador');
+    expect(text).toContain('«ana»');
+    expect(text).toContain('Sin resultados para «ana» con el rol Administrador');
+  });
+
+  it('limpia búsqueda y rol sin cambiar la vista', () => {
+    queryParams = { q: 'ana', role: 'ADMIN', status: 'active' };
+    const { element, router } = setup();
+
+    const clearButton = Array.from(element.querySelectorAll('button')).find(
+      (button) => button.textContent?.trim() === 'Limpiar filtros',
+    );
+    clearButton?.click();
+
+    expect(router.navigate).toHaveBeenCalledWith(
+      [],
+      expect.objectContaining({ queryParams: { q: null, role: null, page: null } }),
+    );
+  });
+
+  it('quita el filtro de rol desde su chip', () => {
+    queryParams = { role: 'ADMIN' };
+    const { element, router } = setup();
+
+    const chipButton = element.querySelector(
+      'button[aria-label="Quitar filtro de rol"]',
+    ) as HTMLButtonElement;
+    chipButton.click();
+
+    expect(router.navigate).toHaveBeenCalledWith(
+      [],
+      expect.objectContaining({ queryParams: { role: null, page: null } }),
+    );
+  });
+
+  it('espera el debounce antes de consultar y limpia de inmediato', () => {
+    const fixture = TestBed.createComponent(UsersComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    const router = TestBed.inject(Router) as unknown as { navigate: ReturnType<typeof vi.fn> };
+
+    vi.useFakeTimers();
+    try {
+      component.onSearch('an');
+      component.onSearch('ana');
+      expect(router.navigate).not.toHaveBeenCalled();
+
+      vi.advanceTimersByTime(300);
+      expect(router.navigate).toHaveBeenCalledTimes(1);
+      expect(router.navigate).toHaveBeenCalledWith(
+        [],
+        expect.objectContaining({ queryParams: { q: 'ana', page: null } }),
+      );
+
+      component.onSearch('');
+      expect(router.navigate).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

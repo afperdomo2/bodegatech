@@ -50,6 +50,7 @@ describe('app routes', () => {
       'dashboard',
       'inventory',
       'reports',
+      'profile',
       'admin',
       'parametrization',
       '',
@@ -59,7 +60,7 @@ describe('app routes', () => {
   it('todas las secciones del layout usan loadChildren perezoso', () => {
     const sections = layoutChildren().filter((route) => route.path !== '');
 
-    expect(sections).toHaveLength(5);
+    expect(sections).toHaveLength(6);
     for (const section of sections) {
       expect(typeof section.loadChildren).toBe('function');
       expect(section.loadComponent).toBeUndefined();
@@ -82,7 +83,7 @@ describe('app routes', () => {
   it('cada loadChildren resuelve a un arreglo de rutas', async () => {
     const lazyRoutes = layoutChildren().filter((route) => typeof route.loadChildren === 'function');
 
-    expect(lazyRoutes.length).toBe(5);
+    expect(lazyRoutes.length).toBe(6);
     for (const route of lazyRoutes) {
       const loaded = (await route.loadChildren?.()) as Routes;
       expect(Array.isArray(loaded)).toBe(true);

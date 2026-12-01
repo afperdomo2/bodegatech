@@ -17,6 +17,8 @@ describe('RegisterComponent', () => {
     email: 'ana@example.com',
     roles: ['OPERADOR'],
     isActive: true,
+    lastLoginAt: null,
+    createdAt: '2026-11-30T12:00:00',
   };
 
   beforeEach(async () => {

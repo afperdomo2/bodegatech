@@ -13,17 +13,17 @@
 
 | Métrica | Valor |
 |---|---|
-| Archivos de test | 46 |
-| Tests definidos | 391 |
-| Tests ejecutados | 391 |
+| Archivos de test | 47 |
+| Tests definidos | 403 |
+| Tests ejecutados | 403 |
 | Tests omitidos | 0 |
 | Fallos | 0 |
-| Tests unitarios | 284 |
-| Tests de contrato HTTP | 62 |
-| Tests de integración | 44 |
+| Tests unitarios | 290 |
+| Tests de contrato HTTP | 66 |
+| Tests de integración | 46 |
 | Smoke | 1 |
-| Cobertura de líneas (JaCoCo) | 95.0% |
-| Cobertura de ramas (JaCoCo) | 85.3% |
+| Cobertura de líneas (JaCoCo) | 95.1% |
+| Cobertura de ramas (JaCoCo) | 85.9% |
 
 Verificado con `./gradlew test jacocoTestReport` (Docker en ejecución).
 Duración aproximada: **65 s** solo tests, **70 s** incluyendo el reporte.
@@ -33,14 +33,14 @@ Duración aproximada: **65 s** solo tests, **70 s** incluyendo el reporte.
 | Técnica | Tests | Dónde |
 |---|---|---|
 | Unitarios sin Mockito | 76 | SKU, paginación, errores, API key, entry points y mappers |
-| Unitarios con Mockito | 208 | Servicios, controladores, auth, usuarios e imágenes |
-| Contrato HTTP (`@WebMvcTest`) | 62 | Todos los controladores, incluidos auth y usuarios |
-| Integración con Testcontainers | 44 | Repositorios, Specifications, Actuator, seguridad y usuarios |
+| Unitarios con Mockito | 214 | Servicios, controladores, auth, usuarios e imágenes |
+| Contrato HTTP (`@WebMvcTest`) | 66 | Todos los controladores, incluidos auth y usuarios |
+| Integración con Testcontainers | 46 | Repositorios, Specifications, Actuator, seguridad y usuarios |
 | Smoke | 1 | Arranque del contexto completo |
 
 ## 2. Inventario de suites
 
-### Unitarios (284)
+### Unitarios (290)
 
 | Archivo | Tests | Qué cubre |
 |---|---|---|
@@ -53,8 +53,9 @@ Duración aproximada: **65 s** solo tests, **70 s** incluyendo el reporte.
 | `config/CustomUserDetailsServiceTest` | 3 | Carga por email, rol y cuenta desactivada |
 | `config/RestAuthenticationEntryPointTest` | 1 | 401 `ProblemDetail` |
 | `config/RestAccessDeniedHandlerTest` | 1 | 403 `ProblemDetail` |
-| `module/auth/AuthServiceTest` | 11 | Registro, login, sesión, remember-me, `/me` y logout |
-| `module/user/UserServiceTest` | 13 | CRUD, soft delete, multi-rol, autoprotección y revocación |
+| `config/SessionRevocationServiceTest` | 3 | Expiración de sesiones, exclusión de la actual y tokens de remember-me |
+| `module/auth/AuthServiceTest` | 15 | Registro, login, sesión, remember-me, `/me`, perfil, cambio de contraseña y logout |
+| `module/user/UserServiceTest` | 12 | CRUD, soft delete, multi-rol, autoprotección y revocación |
 | `module/product/ProductServiceTest` | 33 | Reglas de producto: SKU, barcode, stock, unidad, proveedor, estado |
 | `module/product/ProductControllerTest` | 13 | Delegación, envelope y ordenamiento |
 | `module/product/ProductImageServiceTest` | 22 | Presigned, confirmación, principal, borrado S3, estados |
@@ -68,7 +69,7 @@ Duración aproximada: **65 s** solo tests, **70 s** incluyendo el reporte.
 | `module/inventorymovement/mapper/InventoryMovementMapperTest` | 7 | Resumen, detalles, URLs y nulls |
 | `module/product/mapper/ProductMapperTest` | 8 | Relaciones, imágenes READY, URLs y nulls |
 
-### Contrato HTTP (62)
+### Contrato HTTP (66)
 
 | Archivo | Tests | Qué cubre |
 |---|---|---|
@@ -81,10 +82,10 @@ Duración aproximada: **65 s** solo tests, **70 s** incluyendo el reporte.
 | `module/inventory/InventoryApiContractTest` | 3 | list con filtros, get y 404 |
 | `module/inventorymovement/InventoryMovementApiContractTest` | 3 | create, get y stock insuficiente |
 | `module/product/ProductImageApiContractTest` | 5 | presigned, confirm, set-main, get y delete |
-| `module/auth/AuthApiContractTest` | 8 | Registro, login, `/me`, logout, 400, 401, 403 y 409 |
-| `module/user/UserApiContractTest` | 10 | Listado, stats, detalle, CRUD, password y errores |
+| `module/auth/AuthApiContractTest` | 13 | Registro, login, `/me`, perfil, contraseña, logout, 400, 401, 403 y 409 |
+| `module/user/UserApiContractTest` | 9 | Listado, stats, detalle, CRUD y errores |
 
-### Integración (44)
+### Integración (46)
 
 | Archivo | Tests | Qué cubre |
 |---|---|---|
@@ -95,7 +96,7 @@ Duración aproximada: **65 s** solo tests, **70 s** incluyendo el reporte.
 | `module/product/ProductImageRepositoryTest` | 3 | `existsBy...`, listado por estado, `setAllImagesNotMain` |
 | `module/inventory/SpecificationsTest` | 5 | `lowStock`, filtros de inventario, categoría y unidad |
 | `common/observability/ActuatorHealthIntegrationTest` | 4 | Health, liveness, readiness y Swagger |
-| `module/auth/AuthSecurityIntegrationTest` | 5 | 401, registro/login, `/me`, logout y CSRF |
+| `module/auth/AuthSecurityIntegrationTest` | 7 | 401, registro/login, `/me`, perfil, contraseña propia, logout y CSRF |
 | `module/user/UserSecurityIntegrationTest` | 5 | ADMIN/OPERADOR, creación y revocación de sesión |
 | `module/user/UserSpecificationsTest` | 1 | Filtros por rol, estado, búsqueda y eliminados |
 | `module/user/UserRepositoryTest` | 1 | Búsqueda por email case-insensitive y rol |
@@ -131,11 +132,11 @@ Duración aproximada: **65 s** solo tests, **70 s** incluyendo el reporte.
 
 | Contador | Cobertura |
 |---|---|
-| Líneas | 95.0% (1466/1544) |
-| Ramas | 85.3% (428/502) |
-| Instrucciones | 95.7% |
-| Métodos | 92.9% (353/380) |
-| Clases | 100% (67/67) |
+| Líneas | 95.1% (1486/1563) |
+| Ramas | 85.9% (440/512) |
+| Instrucciones | 95.8% |
+| Métodos | 93.0% (359/386) |
+| Clases | 100% (68/68) |
 
 El reporte excluye `**/*MapperImpl*.class` (código generado por MapStruct). Los
 mappers con lógica propia (`ProductMapper`, `InventoryMapper`,
@@ -218,7 +219,7 @@ make test                  # backend + frontend
 > separar por tipo usa **el sufijo**, no el paquete: `module.product.*` mezcla
 > unitarios, contrato y repositorio.
 
-### Unitarios — 284 tests, sin Docker
+### Unitarios — 290 tests, sin Docker
 
 ```bash
 ./gradlew test \
@@ -232,7 +233,7 @@ make test                  # backend + frontend
 
 `*ServiceTest` también incluye `ProductImageServiceTest`.
 
-### Contrato HTTP — 62 tests, sin Docker
+### Contrato HTTP — 66 tests, sin Docker
 
 ```bash
 ./gradlew test \
@@ -248,7 +249,7 @@ make test                  # backend + frontend
   --tests "*SpecificationsTest"
 ```
 
-### Integración (Actuator y seguridad) — 14 tests, con Docker
+### Integración (Actuator y seguridad) — 16 tests, con Docker
 
 ```bash
 ./gradlew test --tests "*IntegrationTest"
@@ -260,7 +261,7 @@ make test                  # backend + frontend
 ./gradlew test --tests "*ApplicationTests"
 ```
 
-### Suite completa — 391 tests, con Docker
+### Suite completa — 403 tests, con Docker
 
 ```bash
 ./gradlew test

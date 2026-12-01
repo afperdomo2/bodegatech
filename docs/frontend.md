@@ -120,11 +120,15 @@ Definidos en `src/tailwind.css`. **No inventar duraciones ni easings por compone
 - `authInterceptor` añade `withCredentials` y `X-XSRF-TOKEN` solo a `environment.apiUrl`
   (nunca al PUT directo a S3) y gestiona el `401` global.
 - `/login` y `/register` están fuera de `MainLayout`; el resto de rutas exigen sesión.
-- El topbar muestra el usuario real y permite cerrar sesión.
+- El topbar usa `bt-user-menu` (avatar + nombre + chevron) con `Mi perfil` y `Cerrar sesión`;
+  no reutiliza `bt-dropdown-menu`, que es para filtros y orden.
+- `/profile` permite editar el nombre y cambiar la contraseña con la actual; email y roles son
+  de solo lectura. El cambio conserva la sesión y cierra las demás.
 - `/admin` exige `roleGuard` con `data.roles: ['ADMIN']`; el sidebar oculta la entrada a
   usuarios sin ese rol. Un OPERADOR que entre manualmente vuelve al dashboard.
 - La gestión de usuarios vive en `features/admin/users/`: tabla con estado/roles/búsqueda,
-  crear, editar, activar/desactivar, eliminar lógicamente y restablecer contraseña.
+  crear, editar, activar/desactivar y eliminar lógicamente. No hay reset administrativo de
+  contraseña.
 - Los roles se muestran con `USER_ROLE_OPTIONS` (`ADMIN` = Administrador,
   `OPERADOR` = Operador); no usar los antiguos `Admin/Editor/Viewer` de la maqueta.
 
