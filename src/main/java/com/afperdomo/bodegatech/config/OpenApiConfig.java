@@ -1,5 +1,8 @@
 package com.afperdomo.bodegatech.config;
 
+import io.swagger.v3.oas.annotations.enums.SecuritySchemeIn;
+import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
+import io.swagger.v3.oas.annotations.security.SecurityScheme;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.PathItem;
@@ -12,6 +15,7 @@ import io.swagger.v3.oas.models.media.ObjectSchema;
 import io.swagger.v3.oas.models.media.StringSchema;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.responses.ApiResponses;
+import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.servers.Server;
 import io.swagger.v3.oas.models.tags.Tag;
 import org.springdoc.core.customizers.OpenApiCustomizer;
@@ -32,6 +36,18 @@ import java.util.List;
  * {@code springdoc.show-actuator}.
  */
 @Configuration
+@SecurityScheme(
+        name = "sessionAuth",
+        type = SecuritySchemeType.APIKEY,
+        in = SecuritySchemeIn.COOKIE,
+        paramName = "BODEGATECH_SESSION",
+        description = "Sesión creada por POST /api/auth/login. La cookie es HttpOnly.")
+@SecurityScheme(
+        name = "internalApiKey",
+        type = SecuritySchemeType.APIKEY,
+        in = SecuritySchemeIn.HEADER,
+        paramName = "X-Internal-Api-Key",
+        description = "Secreto compartido para callbacks internos de Lambda.")
 public class OpenApiConfig {
 
     private static final String OBSERVABILITY_TAG = "Observabilidad";
@@ -61,6 +77,7 @@ public class OpenApiConfig {
                                 .name("PolyForm Noncommercial 1.0.0")
                                 .url("https://github.com/afperdomo2/bodegatech/blob/main/LICENSE.md"))
                 )
+                .addSecurityItem(new SecurityRequirement().addList("sessionAuth"))
                 .addTagsItem(new Tag()
                         .name(OBSERVABILITY_TAG)
                         .description("Endpoints de salud para orquestadores y monitoreo"));
@@ -98,6 +115,7 @@ public class OpenApiConfig {
                 .tags(List.of(OBSERVABILITY_TAG))
                 .summary(summary)
                 .description(description)
+                .security(List.of())
                 .responses(new ApiResponses()
                         .addApiResponse("200", healthResponse("Servicio saludable (UP)", "UP"))
                         .addApiResponse("503", healthResponse("Servicio no disponible (DOWN)", "DOWN"))));

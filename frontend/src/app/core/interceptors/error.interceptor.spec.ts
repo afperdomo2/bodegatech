@@ -30,9 +30,7 @@ describe('errorInterceptor', () => {
       },
     });
 
-    httpMock
-      .expectOne('/api/products')
-      .flush(body, { status, statusText: String(status) });
+    httpMock.expectOne('/api/products').flush(body, { status, statusText: String(status) });
 
     if (!captured) {
       throw new Error('El interceptor no emitió un AppError');
@@ -50,7 +48,12 @@ describe('errorInterceptor', () => {
 
   it('normaliza un 409 con datos de negocio', () => {
     const error = triggerError(
-      problemDetail({ status: 409, detail: 'Categoría en uso', categoryName: 'Electrónica', productCount: 4 }),
+      problemDetail({
+        status: 409,
+        detail: 'Categoría en uso',
+        categoryName: 'Electrónica',
+        productCount: 4,
+      }),
       409,
     );
 

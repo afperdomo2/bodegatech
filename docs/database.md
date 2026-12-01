@@ -47,39 +47,10 @@ este documento explica el *porqué* del modelo y qué se rompe si se cambia sin 
 
 ## 🗺 Vista por dominios
 
-```mermaid
-flowchart TB
-    subgraph CATALOGO["Catálogo"]
-        CAT["categories"]
-        UNIT["measurement_units"]
-        SUP["suppliers"]
-        PROD["products"]
-        IMG["product_images"]
-    end
-
-    subgraph STOCK["Stock"]
-        INV["inventories"]
-        WH["warehouses"]
-    end
-
-    subgraph MOVS["Movimientos"]
-        MOV["inventory_movements"]
-        DET["movement_details"]
-    end
-
-    S3[("S3<br/>objetos")]
-
-    CAT --> PROD
-    UNIT --> PROD
-    SUP -.->|"opcional"| PROD
-    PROD --> IMG
-    IMG -.->|"claves"| S3
-    PROD --> INV
-    WH --> INV
-    WH --> MOV
-    MOV --> DET
-    PROD --> DET
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/database-domains-dark.png">
+  <img alt="Vista por dominios: catálogo con categories, measurement_units, suppliers, products y product_images; stock con warehouses e inventories; movimientos con inventory_movements y movement_details" src="images/database-domains.png">
+</picture>
 
 - **Catálogo**: datos maestros (categorías, unidades, proveedores, productos e imágenes).
 - **Stock**: existencias por combinación producto × bodega; una fila por par.
@@ -89,24 +60,13 @@ flowchart TB
 
 ## 🧩 Modelo entidad-relación
 
-Cardinalidades en notación Mermaid (`||` = exactamente uno, `|o` = cero o uno,
-`o{` = cero o muchos). Las columnas concretas están en el
-[catálogo de tablas](#-catálogo-de-tablas).
+Cardinalidades en notación `1:N` (uno a muchos) y `0..1:N` (opcional a muchos). Las columnas
+concretas están en el [catálogo de tablas](#-catálogo-de-tablas).
 
-```mermaid
-erDiagram
-    measurement_units ||--o{ measurement_units : "unidad base"
-    measurement_units ||--o{ products : "unidad de venta"
-    categories ||--o{ products : "clasifica"
-    suppliers |o--o{ products : "proveedor"
-    products ||--o{ product_images : "imágenes"
-    products ||--o{ inventories : "stock"
-    warehouses ||--o{ inventories : "depósito"
-    warehouses ||--o{ inventory_movements : "se registra en"
-    suppliers |o--o{ inventory_movements : "origen"
-    inventory_movements ||--o{ movement_details : "líneas"
-    products ||--o{ movement_details : "afectado"
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/database-er-dark.png">
+  <img alt="Modelo entidad-relación: products como centro; categories, measurement_units y suppliers alimentan products; products conecta con product_images, inventories y movement_details; warehouses se relaciona con inventories e inventory_movements" src="images/database-er.png">
+</picture>
 
 Lectura rápida:
 
@@ -129,6 +89,8 @@ Lectura rápida:
 | `suppliers` | `name`, `nit`, `contact_name`, `email`, `phone`, `address`, `is_active` | `nit` UNIQUE; todos los campos de contacto son `NOT NULL` |
 | `products` | `name`, `sku`, `barcode`, `sale_price`, `cost_price`, `min_stock`, `max_stock`, `category_id`, `unit_id`, `supplier_id`, `main_image_key`, `is_active` | `sku` y `barcode` UNIQUE; `category_id`/`unit_id` `NOT NULL`; `supplier_id` opcional |
 | `product_images` | `file_key`, `thumbnail_key`, `medium_key`, `is_main`, `status`, `product_id`, `created_at` | FK a producto con **ON DELETE CASCADE**; **sin** `updated_at` ni `version` |
+| `users` | `name`, `email`, `password_hash`, `is_active`, `last_login_at`, `deleted_at` | `email` UNIQUE; soft delete con `deleted_at`; `is_active` para desactivación rápida |
+| `user_roles` | `user_id`, `role` | PK `(user_id, role)`; FK a `users` con **ON DELETE CASCADE**; `role` en (`ADMIN`, `OPERADOR`) |
 
 ### 📦 Stock
 
@@ -164,6 +126,7 @@ Lectura rápida:
 | `inventory_movements` | `suppliers` | `supplier_id` | * → 0..1 | sí | `SET NULL` |
 | `movement_details` | `inventory_movements` | `movement_id` | * → 1 | no | `CASCADE` |
 | `movement_details` | `products` | `product_id` | * → 1 | no | `RESTRICT` |
+| `user_roles` | `users` | `user_id` | * → 1 | no | `CASCADE` |
 
 `RESTRICT` en el DDL equivale a **no declarar** `ON DELETE`: PostgreSQL rechaza el borrado del
 padre mientras existan hijos.
@@ -177,14 +140,12 @@ padre mientras existan hijos.
 | `UnitType` | `MASS`, `VOLUME`, `LENGTH`, `AREA`, `QUANTITY`, `TIME`, `TEMPERATURE` | Tipo de `measurement_units`; una unidad derivada debe compartir el tipo de su base |
 | `MovementType` | `PURCHASE_ENTRY`, `SALE_EXIT`, `TRANSFER_ENTRY`, `TRANSFER_EXIT`, `ADJUSTMENT_POS`, `ADJUSTMENT_NEG` | Define si el movimiento suma o resta stock |
 | `ImageStatus` | `PROCESSING`, `READY`, `FAILED` | Ciclo de vida del procesamiento en Lambda |
+| `UserRole` | `ADMIN`, `OPERADOR` | Roles de `user_roles`; un usuario puede tener varios |
 
-```mermaid
-stateDiagram-v2
-    [*] --> PROCESSING : confirm
-    PROCESSING --> READY : callback Lambda
-    PROCESSING --> FAILED : no se usa hoy
-    READY --> [*] : delete
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/image-status-dark.png">
+  <img alt="Estados de product_images.status: PROCESSING pasa a READY con el callback de Lambda, PROCESSING podría pasar a FAILED pero no se usa, y READY se elimina" src="images/image-status.png">
+</picture>
 
 - Solo las imágenes `READY` se exponen como `thumbnailUrl`/`mediumUrl` del producto.
 - `FAILED` existe en el enum pero **ningún código lo asigna**: si Lambda falla de forma
@@ -280,7 +241,7 @@ no se repite; un UNIQUE compuesto cubre su primera columna.
 | `products` | `is_active`, `category_id`, `unit_id`, `supplier_id` | Filtros y joins del catálogo |
 | `product_images` | `product_id`, `(product_id, created_at)`, `status` | Galería ordenada por fecha y barrido por estado |
 | `inventories` | `warehouse_id`, `product_id` | Stock por bodega/producto |
-| `inventory_movements` | `warehouse_id`, `supplier_id` | Historial filtrado |
+| `inventory_movements` | `warehouse_id`, `supplier_id`, `created_at` | Historial filtrado y resumen diario del dashboard |
 | `movement_details` | `movement_id`, `product_id` | Detalle del movimiento y trazabilidad por producto |
 
 Además de la PK, cuentan los índices implícitos de cada UNIQUE. Eso deja **7 índices** en
@@ -300,10 +261,19 @@ Además de la PK, cuentan los índices implícitos de cada UNIQUE. Eso deja **7 
 | `V20260510006` | `create_product_images.sql` | `product_images` |
 | `V20260510007` | `create_inventories.sql` | `inventories` |
 | `V20260510008` | `create_inventory_movements.sql` | `inventory_movements` + `movement_details` |
+| `V20261130001` | `create_users_and_remember_me.sql` | `users` + `persistent_logins` |
+| `V20261130002` | `user_roles_soft_delete_and_last_login.sql` | `user_roles`, `last_login_at`, `deleted_at` |
+| `V20261201001` | `add_idx_inventory_movements_created_at.sql` | Índice `created_at` para el resumen del dashboard |
 
 Orden de aplicación: el de los `include` en `db.changelog-master.yaml`, que es cronológico.
 Nunca se modifica un archivo ya aplicado (ver
 [arquitectura](architecture.md#-base-de-datos-y-migraciones-liquibase)).
+
+> **Datos semilla (solo dev):** `db/changelog/seed/V20261201003__seed_dev_data.sql` no forma parte
+> del changelog maestro. Se incluye desde `db.changelog-dev.yaml` y solo se aplica con el perfil
+> `dev`, cuando las tablas de catálogo/stock están vacías. No cambia el esquema ni el modelo; se
+> recarga con `make seed` (borra el volumen). Ver
+> [ADR-0015](adr/0015-datos-semilla-solo-en-desarrollo.md).
 
 ---
 

@@ -9,7 +9,10 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RichSelectComponent, type RichSelectOption } from '../../../../shared/components/rich-select/rich-select.component';
+import {
+  RichSelectComponent,
+  type RichSelectOption,
+} from '../../../../shared/components/rich-select/rich-select.component';
 import type { MovementDetailRequest } from '../../../../core/models/requests/movement.requests';
 
 interface MovementItem {
@@ -36,9 +39,7 @@ interface MovementItem {
           <span class="material-symbols-outlined text-lg">inventory_2</span>
           Productos del Movimiento
         </h3>
-        <span class="text-xs text-on-surface-variant">
-          {{ items().length }} item(s)
-        </span>
+        <span class="text-xs text-on-surface-variant"> {{ items().length }} item(s) </span>
       </div>
 
       <!-- Items list -->
@@ -47,7 +48,8 @@ interface MovementItem {
           <div
             class="flex flex-col sm:flex-row sm:items-start gap-3 p-3 bg-surface-container rounded-lg border border-outline-variant
                    transition-all duration-200 hover:border-outline-focus"
-            [class.border-error]="item.touched && hasItemErrors(item)">
+            [class.border-error]="item.touched && hasItemErrors(item)"
+          >
             <!-- Product select -->
             <div class="flex-1 min-w-0 order-1 sm:order-none">
               <bt-rich-select
@@ -57,7 +59,8 @@ interface MovementItem {
                 [required]="true"
                 [fieldError]="getItemError(item, 'productId')"
                 [selectedValue]="item.productId"
-                (selectedValueChange)="updateItemProduct(item.id, $event)" />
+                (selectedValueChange)="updateItemProduct(item.id, $event)"
+              />
             </div>
 
             <!-- Quantity input -->
@@ -78,7 +81,8 @@ interface MovementItem {
                        placeholder:text-on-surface-variant
                        focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20
                        transition-colors"
-                placeholder="0" />
+                placeholder="0"
+              />
               @if (item.touched && getItemError(item, 'quantity')) {
                 <p class="flex items-center gap-1 text-xs text-error mt-1">
                   <span class="material-symbols-outlined text-sm">error</span>
@@ -96,7 +100,8 @@ interface MovementItem {
                 [class.opacity-50]="items().length === 1"
                 [class.cursor-not-allowed]="items().length === 1"
                 class="p-2 rounded-lg text-on-surface-variant hover:bg-error/10 hover:text-error transition-colors"
-                title="Eliminar">
+                title="Eliminar"
+              >
                 <span class="material-symbols-outlined">delete</span>
               </button>
             </div>
@@ -105,7 +110,9 @@ interface MovementItem {
 
         <!-- Duplicate product warning -->
         @if (duplicateProducts().length > 0) {
-          <div class="flex items-center gap-2 p-3 bg-warning/10 border border-warning/30 rounded-lg">
+          <div
+            class="flex items-center gap-2 p-3 bg-warning/10 border border-warning/30 rounded-lg"
+          >
             <span class="material-symbols-outlined text-warning">warning</span>
             <p class="text-sm text-warning">
               Los siguientes productos están repetidos:
@@ -121,7 +128,8 @@ interface MovementItem {
         (click)="addItem()"
         class="flex items-center gap-2 px-4 py-2.5 border border-dashed border-outline-variant rounded-lg
                text-on-surface-variant hover:border-primary hover:text-primary
-               transition-colors duration-200 w-full justify-center">
+               transition-colors duration-200 w-full justify-center"
+      >
         <span class="material-symbols-outlined">add</span>
         Agregar Producto
       </button>
@@ -133,9 +141,13 @@ interface MovementItem {
       </div>
     </div>
   `,
-  styles: [`
-    :host { display: block; }
-  `],
+  styles: [
+    `
+      :host {
+        display: block;
+      }
+    `,
+  ],
 })
 export class MovementItemsFormComponent {
   products = input.required<RichSelectOption[]>();
@@ -146,9 +158,7 @@ export class MovementItemsFormComponent {
   itemsChange = output<MovementDetailRequest[]>();
   hasErrors = output<boolean>();
 
-  protected items = signal<MovementItem[]>([
-    this.createEmptyItem(),
-  ]);
+  protected items = signal<MovementItem[]>([this.createEmptyItem()]);
 
   private usedProductLabels = computed(() => {
     const items = this.items();
@@ -215,20 +225,18 @@ export class MovementItemsFormComponent {
 
   updateItemProduct(id: string, productId: string | null): void {
     this.items.update((items) =>
-      items.map((item) => (item.id === id ? { ...item, productId } : item))
+      items.map((item) => (item.id === id ? { ...item, productId } : item)),
     );
   }
 
   touchItem(id: string): void {
     this.items.update((items) =>
-      items.map((item) => (item.id === id ? { ...item, touched: true } : item))
+      items.map((item) => (item.id === id ? { ...item, touched: true } : item)),
     );
   }
 
   markAllTouched(): void {
-    this.items.update((items) =>
-      items.map((item) => ({ ...item, touched: true }))
-    );
+    this.items.update((items) => items.map((item) => ({ ...item, touched: true })));
   }
 
   private validateItems(): MovementItem[] {

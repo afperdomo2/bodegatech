@@ -4,15 +4,23 @@ import lombok.Getter;
 import lombok.Setter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.web.servlet.config.annotation.CorsRegistry;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
+import java.util.Arrays;
+import java.util.List;
+
 /**
  * Configuración web de CORS e interceptores.
- * Registra el ApiKeyInterceptor únicamente en rutas internas (callbacks de Lambda).
- * Los endpoints públicos y futuros endpoints JWT no son afectados.
+ *
+ * <p>El bean {@link CorsConfigurationSource} lo consume Spring Security; así la
+ * cadena de seguridad y MVC comparten exactamente la misma política y no se
+ * duplican cabeceras CORS.
  */
 @Configuration
 @ConfigurationProperties(prefix = "app.cors")
@@ -33,25 +41,18 @@ public class WebConfig implements WebMvcConfigurer {
 
     private long maxAge;
 
-    @Override
-    public void addCorsMappings(CorsRegistry registry) {
-        String[] origins = allowedOrigins.split(",");
-        String[] methods = allowedMethods.split(",");
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration configuration = new CorsConfiguration();
+        configuration.setAllowedOrigins(splitAndTrim(allowedOrigins));
+        configuration.setAllowedMethods(splitAndTrim(allowedMethods));
+        configuration.setAllowedHeaders(splitAndTrim(allowedHeaders));
+        configuration.setAllowCredentials(allowCredentials);
+        configuration.setMaxAge(maxAge);
 
-        // Trim whitespace from each origin and method
-        for (int i = 0; i < origins.length; i++) {
-            origins[i] = origins[i].trim();
-        }
-        for (int i = 0; i < methods.length; i++) {
-            methods[i] = methods[i].trim();
-        }
-
-        registry.addMapping("/**")
-                .allowedOrigins(origins)
-                .allowedMethods(methods)
-                .allowedHeaders(allowedHeaders)
-                .allowCredentials(allowCredentials)
-                .maxAge(maxAge);
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", configuration);
+        return source;
     }
 
     @Override
@@ -59,5 +60,12 @@ public class WebConfig implements WebMvcConfigurer {
         // Solo aplica a endpoints internos de Lambda — no afecta otros endpoints
         registry.addInterceptor(apiKeyInterceptor)
                 .addPathPatterns("/api/product-images/*/processed");
+    }
+
+    private List<String> splitAndTrim(String value) {
+        return Arrays.stream(value.split(","))
+                .map(String::trim)
+                .filter(item -> !item.isEmpty())
+                .toList();
     }
 }

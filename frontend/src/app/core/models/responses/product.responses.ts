@@ -26,7 +26,6 @@ export interface ProductDto {
   createdAt: string;
 }
 
-
 export type ProductSummaryDto = ProductDto;
 
 export interface ProductStatsDto {
@@ -34,7 +33,6 @@ export interface ProductStatsDto {
   active: number;
   inactive: number;
 }
-
 
 export interface ProductDetail extends ProductSummaryDto {
   costPrice: number;

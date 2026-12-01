@@ -138,7 +138,8 @@
             size="lg"
             icon="restart_alt"
             [disabled]="isFormEmpty() || isLoading()"
-            (click)="resetForm()">
+            (click)="resetForm()"
+          >
             Limpiar
           </bt-button>
 
@@ -148,7 +149,8 @@
             icon="check_circle"
             [loading]="isLoading()"
             loadingLabel="Registrando..."
-            minWidth="200px">
+            minWidth="200px"
+          >
             Registrar Movimiento
           </bt-button>
         </div>

@@ -21,7 +21,11 @@ import {
   statusToIsActive,
   updateTableQueryParams,
 } from '../../../../../core/utils/query-params.utils';
-import { DataTable, type DataTableColumn, type TableSortEvent } from '../../../../../shared/components/data-table/data-table';
+import {
+  DataTable,
+  type DataTableColumn,
+  type TableSortEvent,
+} from '../../../../../shared/components/data-table/data-table';
 import { BtCellDirective } from '../../../../../shared/components/data-table/data-table-cell.directive';
 import { PageHeader } from '../../../../../shared/components/page-header/page-header';
 import { Button } from '../../../../../shared/components/button/button';
@@ -108,7 +112,7 @@ export class UnitsComponent {
   ];
 
   readonly sortLabel = computed(
-    () => this.sortItems.find(item => item.value === this.sortValue())?.label ?? 'Ordenar',
+    () => this.sortItems.find((item) => item.value === this.sortValue())?.label ?? 'Ordenar',
   );
 
   readonly statusOptions = computed<SegmentedOption[]>(() => {
@@ -138,7 +142,13 @@ export class UnitsComponent {
   tableColumns: DataTableColumn[] = [
     { key: 'isBaseUnit', label: 'Base', type: 'checkbox-disabled', align: 'center' },
     { key: 'name', label: 'Nombre', type: 'text', align: 'left', sortKey: 'name' },
-    { key: 'abbreviation', label: 'Abreviación', type: 'text', align: 'center', sortKey: 'abbreviation' },
+    {
+      key: 'abbreviation',
+      label: 'Abreviación',
+      type: 'text',
+      align: 'center',
+      sortKey: 'abbreviation',
+    },
     {
       key: 'type',
       label: 'Tipo',
@@ -160,7 +170,13 @@ export class UnitsComponent {
       const sortBy = this.sortField();
       const direction = this.sortDirection();
       untracked(() =>
-        this.state.loadUnits(page, this.state.pageSize(), statusToIsActive(status), sortBy, direction),
+        this.state.loadUnits(
+          page,
+          this.state.pageSize(),
+          statusToIsActive(status),
+          sortBy,
+          direction,
+        ),
       );
     });
 
@@ -204,7 +220,9 @@ export class UnitsComponent {
           this.formType.set(detail.type);
           this.formIsBaseUnit.set(detail.isBaseUnit);
           this.formBaseUnitId.set(detail.baseUnitId);
-          this.formConversionFactor.set(detail.conversionFactor ? detail.conversionFactor.toString() : '');
+          this.formConversionFactor.set(
+            detail.conversionFactor ? detail.conversionFactor.toString() : '',
+          );
         }
       }
     });

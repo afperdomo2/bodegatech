@@ -13,7 +13,13 @@ import { ModalService } from '../../../../../shared/services/modal.service';
 import { ToastService } from '../../../../../shared/services/toast.service';
 import { WarehouseService } from '../../../../../core/services/warehouse.service';
 import { mockRouterQuery, type RouterQueryStub } from '../../../../../../testing/mocks';
-import { inventory, inventoryStats, inventorySummary, pagedOk, warehouse } from '../../../../../../testing/fixtures';
+import {
+  inventory,
+  inventoryStats,
+  inventorySummary,
+  pagedOk,
+  warehouse,
+} from '../../../../../../testing/fixtures';
 import { InventoryStateService } from '../../state/inventory-state.service';
 import { InventoryComponent } from './inventory';
 
@@ -82,7 +88,7 @@ describe('InventoryComponent', () => {
   it('carga el listado con los valores de la URL al iniciar', async () => {
     await setup({ page: '2', warehouse: 'wh-1', lowStock: 'true', sort: 'quantity', dir: 'asc' });
 
-    expect(state.loadInventories).toHaveBeenCalledWith(2, 10, 'wh-1', true, 'quantity', 'asc');
+    expect(state.loadInventories).toHaveBeenCalledWith(2, 10, 'wh-1', true, 'quantity', 'asc', '');
   });
 
   it('usa los valores por defecto cuando la URL no trae parámetros', async () => {
@@ -95,7 +101,30 @@ describe('InventoryComponent', () => {
       undefined,
       'createdAt',
       'desc',
+      '',
     );
+  });
+
+  it('carga el listado con la búsqueda de la URL', async () => {
+    await setup({ q: 'laptop' });
+
+    expect(state.loadInventories).toHaveBeenCalledWith(
+      1,
+      10,
+      undefined,
+      undefined,
+      'createdAt',
+      'desc',
+      'laptop',
+    );
+  });
+
+  it('guarda la búsqueda en la URL y reinicia la página', async () => {
+    const fixture = await setup({ page: '3' });
+
+    fixture.componentInstance.onSearch('  laptop  ');
+
+    expect(lastNavigationParams()).toEqual({ q: 'laptop', page: null });
   });
 
   it('carga los conteos respetando la bodega de la URL', async () => {
@@ -151,7 +180,12 @@ describe('InventoryComponent', () => {
     expect(lastNavigationParams()).toEqual({ sort: 'quantity', dir: 'desc', page: null });
 
     fixture.componentInstance.clearFilters();
-    expect(lastNavigationParams()).toEqual({ warehouse: null, lowStock: null, page: null });
+    expect(lastNavigationParams()).toEqual({
+      warehouse: null,
+      lowStock: null,
+      q: null,
+      page: null,
+    });
   });
 
   it('carga el detalle al pulsar una fila y abre el modal cuando llega', async () => {

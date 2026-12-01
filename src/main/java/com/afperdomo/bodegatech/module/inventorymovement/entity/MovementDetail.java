@@ -8,6 +8,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 
 import java.math.BigDecimal;
 
@@ -25,6 +26,8 @@ public class MovementDetail extends BaseEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "movement_id", nullable = false)
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
     private InventoryMovement movement;
 
     @ManyToOne(fetch = FetchType.LAZY)

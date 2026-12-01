@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, untracked, ViewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  untracked,
+  ViewChild,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -9,10 +17,15 @@ import {
   parseSortField,
   updateTableQueryParams,
 } from '../../../../../core/utils/query-params.utils';
-import { DataTable, type DataTableColumn, type TableSortEvent } from '../../../../../shared/components/data-table/data-table';
+import {
+  DataTable,
+  type DataTableColumn,
+  type TableSortEvent,
+} from '../../../../../shared/components/data-table/data-table';
 import { BtCellDirective } from '../../../../../shared/components/data-table/data-table-cell.directive';
 import { PageHeader } from '../../../../../shared/components/page-header/page-header';
 import { Button } from '../../../../../shared/components/button/button';
+import { SearchInput } from '../../../../../shared/components/search-input/search-input';
 import {
   DropdownMenu,
   type DropdownMenuItem,
@@ -39,6 +52,7 @@ const MOVEMENT_SORT_FIELDS = ['createdAt'] as const;
     DataTable,
     BtCellDirective,
     DropdownMenu,
+    SearchInput,
     MovementTypeBadge,
     MovementDetailModalComponent,
   ],
@@ -58,6 +72,7 @@ export class MovementsComponent {
 
   private queryParams = toSignal(this.route.queryParamMap, { requireSync: true });
   readonly page = computed(() => parsePage(this.queryParams().get('page')));
+  readonly search = computed(() => this.queryParams().get('q')?.trim() ?? '');
   readonly sortField = computed(() =>
     parseSortField(this.queryParams().get('sort'), MOVEMENT_SORT_FIELDS, 'createdAt'),
   );
@@ -74,7 +89,7 @@ export class MovementsComponent {
   ];
 
   readonly sortLabel = computed(
-    () => this.sortItems.find(item => item.value === this.sortValue())?.label ?? 'Ordenar',
+    () => this.sortItems.find((item) => item.value === this.sortValue())?.label ?? 'Ordenar',
   );
 
   tableColumns: DataTableColumn[] = [
@@ -91,8 +106,9 @@ export class MovementsComponent {
       const page = this.page();
       const sortBy = this.sortField();
       const direction = this.sortDirection();
+      const search = this.search();
       untracked(() =>
-        this.state.loadMovements(page, this.state.pageSize(), sortBy, direction),
+        this.state.loadMovements(page, this.state.pageSize(), sortBy, direction, search),
       );
     });
 
@@ -141,12 +157,20 @@ export class MovementsComponent {
     this.onSortChange(`${event.field}:${event.direction}`);
   }
 
+  onSearch(value: string): void {
+    updateTableQueryParams(this.router, this.route, {
+      q: value.trim() || null,
+      page: null,
+    });
+  }
+
   onRefresh(): void {
     this.state.loadMovements(
       this.page(),
       this.state.pageSize(),
       this.sortField(),
       this.sortDirection(),
+      this.search(),
     );
   }
 

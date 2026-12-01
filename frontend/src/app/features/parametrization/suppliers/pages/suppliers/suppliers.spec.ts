@@ -3,7 +3,10 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import type { Params } from '@angular/router';
 import { vi } from 'vitest';
-import type { SupplierDetail, SupplierDto } from '../../../../../core/models/responses/supplier.responses';
+import type {
+  SupplierDetail,
+  SupplierDto,
+} from '../../../../../core/models/responses/supplier.responses';
 import type { StatusStatsDto } from '../../../../../core/models/api.models';
 import { ModalService } from '../../../../../shared/services/modal.service';
 import { ToastService } from '../../../../../shared/services/toast.service';

@@ -1,9 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  ViewChild,
-  input,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, ViewChild, input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import type { TemplateRef } from '@angular/core';
 

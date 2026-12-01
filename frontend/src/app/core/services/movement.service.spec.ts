@@ -33,9 +33,7 @@ describe('MovementService', () => {
 
     service.getAll(4, 50, 'type', 'asc').subscribe();
 
-    expect(api.get).toHaveBeenCalledWith(
-      '/movements?page=4&size=50&sortBy=type&direction=ASC',
-    );
+    expect(api.get).toHaveBeenCalledWith('/movements?page=4&size=50&sortBy=type&direction=ASC');
   });
 
   it('create hace POST del movimiento con su tipo y detalles', () => {

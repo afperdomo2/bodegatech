@@ -17,10 +17,7 @@ import type { CreateWarehouseRequest } from '../../../../core/models/requests/wa
   host: { style: 'display: none' },
   template: `
     <ng-template #createModalTemplate>
-      <bt-warehouse-form
-        [submitTrigger]="submitCount()"
-        (formChange)="currentValues.set($event)"
-      />
+      <bt-warehouse-form [submitTrigger]="submitCount()" (formChange)="currentValues.set($event)" />
     </ng-template>
   `,
 })
@@ -44,7 +41,7 @@ export class WarehouseCreateModalComponent {
   });
 
   triggerSubmit(): false | CreateWarehouseRequest {
-    this.submitCount.update(c => c + 1);
+    this.submitCount.update((c) => c + 1);
     if (this.hasErrors()) return false;
     const vals = this.currentValues();
     return {

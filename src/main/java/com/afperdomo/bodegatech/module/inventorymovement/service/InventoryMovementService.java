@@ -11,6 +11,7 @@ import com.afperdomo.bodegatech.module.inventorymovement.entity.MovementDetail;
 import com.afperdomo.bodegatech.module.inventorymovement.entity.MovementType;
 import com.afperdomo.bodegatech.module.inventorymovement.mapper.InventoryMovementMapper;
 import com.afperdomo.bodegatech.module.inventorymovement.repository.InventoryMovementRepository;
+import com.afperdomo.bodegatech.module.inventorymovement.repository.InventoryMovementSpecifications;
 import com.afperdomo.bodegatech.module.product.entity.Product;
 import com.afperdomo.bodegatech.module.product.repository.ProductRepository;
 import com.afperdomo.bodegatech.module.supplier.entity.Supplier;
@@ -29,7 +30,10 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -45,8 +49,12 @@ public class InventoryMovementService {
     private final InventoryMovementMapper mapper;
 
     @Transactional(readOnly = true)
-    public Page<InventoryMovementSummaryDto> findAll(Pageable pageable) {
-        return movementRepository.findAll(pageable).map(mapper::toSummaryDto);
+    public Page<InventoryMovementSummaryDto> findAll(Pageable pageable, String search) {
+        log.info("Obteniendo movimientos. Página: {}, Tamaño: {}, búsqueda: {}",
+                pageable.getPageNumber(), pageable.getPageSize(), search);
+        return movementRepository
+                .findAll(InventoryMovementSpecifications.matchesSearch(search), pageable)
+                .map(mapper::toSummaryDto);
     }
 
     @Transactional(readOnly = true)
@@ -80,9 +88,10 @@ public class InventoryMovementService {
                 .observations(request.getObservations())
                 .build();
 
-        for (CreateMovementRequest.MovementDetailRequest detailReq : request.getDetails()) {
-            addDetail(movement, detailReq.getProductId(), detailReq.getQuantity(), type, warehouse);
-        }
+        List<DetailInput> details = request.getDetails().stream()
+                .map(detail -> new DetailInput(detail.getProductId(), detail.getQuantity()))
+                .toList();
+        applyDetails(movement, details, type, warehouse);
 
         InventoryMovement saved = movementRepository.save(movement);
         log.info("Movimiento creado exitosamente. id={}, detailCount={}", saved.getId(), saved.getDetails().size());
@@ -99,9 +108,10 @@ public class InventoryMovementService {
         MovementType type = movement.getType();
         Warehouse warehouse = movement.getWarehouse();
 
-        for (AddMovementDetailsRequest.MovementDetailItem detailItem : request.getDetails()) {
-            addDetail(movement, detailItem.getProductId(), detailItem.getQuantity(), type, warehouse);
-        }
+        List<DetailInput> details = request.getDetails().stream()
+                .map(item -> new DetailInput(item.getProductId(), item.getQuantity()))
+                .toList();
+        applyDetails(movement, details, type, warehouse);
 
         InventoryMovement saved = movementRepository.save(movement);
         log.info("Detalles agregados al movimiento {}. Total detalles={}", movementId, saved.getDetails().size());
@@ -109,63 +119,102 @@ public class InventoryMovementService {
         return toDto(saved);
     }
 
-    private void addDetail(InventoryMovement movement, UUID productId, BigDecimal quantity,
-                           MovementType type, Warehouse warehouse) {
+    /**
+     * Aplica las líneas del movimiento actualizando el stock de cada producto.
+     *
+     * <p>Carga todos los productos y todos los inventarios de la bodega en dos
+     * consultas (no una por línea) y persiste el stock una sola vez al final.
+     * Las líneas repetidas del mismo producto se acumulan en orden.
+     *
+     * @param movement movimiento al que se añaden los detalles
+     * @param details  líneas con producto y cantidad
+     * @param type     tipo de movimiento, define si suma o resta stock
+     * @param warehouse bodega sobre la que se aplica el movimiento
+     * @throws ResourceNotFoundException si algún producto no existe
+     * @throws BusinessException si una salida supera el stock disponible
+     */
+    private void applyDetails(InventoryMovement movement, List<DetailInput> details,
+                              MovementType type, Warehouse warehouse) {
+        if (details.isEmpty()) {
+            return;
+        }
 
-        Product product = productRepository.findById(productId)
-                .orElseThrow(() -> new ResourceNotFoundException("Producto", productId));
-
-        Inventory inventory = inventoryRepository
-                .findByProductIdAndWarehouseId(productId, warehouse.getId())
-                .orElseGet(() -> createInventory(product, warehouse));
-
-        BigDecimal previousStock = inventory.getQuantity();
-        BigDecimal available = previousStock.subtract(inventory.getReservedQuantity());
-        BigDecimal currentStock;
+        Map<UUID, Product> products = loadProducts(details);
+        Map<UUID, Inventory> inventories = loadInventories(details, warehouse);
 
         boolean isEntry = isEntryType(type);
+        LocalDateTime now = LocalDateTime.now();
 
-        if (!isEntry && available.compareTo(quantity) < 0) {
-            throw new BusinessException(
-                    "INSUFFICIENT_STOCK",
-                    String.format("Stock insuficiente para el producto '%s' en bodega '%s'. Disponible: %s, solicitado: %s",
-                            product.getName(), warehouse.getName(), available, quantity)
-            );
+        for (DetailInput detail : details) {
+            Product product = products.get(detail.productId());
+            Inventory inventory = inventories.computeIfAbsent(detail.productId(),
+                    productId -> Inventory.builder()
+                            .product(product)
+                            .warehouse(warehouse)
+                            .quantity(BigDecimal.ZERO)
+                            .reservedQuantity(BigDecimal.ZERO)
+                            .build());
+
+            BigDecimal previousStock = inventory.getQuantity();
+            BigDecimal available = previousStock.subtract(inventory.getReservedQuantity());
+
+            if (!isEntry && available.compareTo(detail.quantity()) < 0) {
+                throw new BusinessException(
+                        "INSUFFICIENT_STOCK",
+                        String.format("Stock insuficiente para el producto '%s' en bodega '%s'. Disponible: %s, solicitado: %s",
+                                product.getName(), warehouse.getName(), available, detail.quantity())
+                );
+            }
+
+            BigDecimal currentStock = isEntry
+                    ? previousStock.add(detail.quantity())
+                    : previousStock.subtract(detail.quantity());
+
+            inventory.setQuantity(currentStock);
+            inventory.setLastMovementAt(now);
+
+            movement.addDetail(MovementDetail.builder()
+                    .product(product)
+                    .quantity(detail.quantity())
+                    .previousStock(previousStock)
+                    .currentStock(currentStock)
+                    .build());
         }
 
-        if (isEntry) {
-            currentStock = previousStock.add(quantity);
-        } else {
-            currentStock = previousStock.subtract(quantity);
+        inventoryRepository.saveAll(inventories.values());
+    }
+
+    /**
+     * Carga de una sola consulta los productos referenciados por las líneas.
+     *
+     * @throws ResourceNotFoundException si alguno de los IDs no existe
+     */
+    private Map<UUID, Product> loadProducts(List<DetailInput> details) {
+        List<UUID> productIds = details.stream().map(DetailInput::productId).distinct().toList();
+
+        Map<UUID, Product> products = productRepository.findAllById(productIds).stream()
+                .collect(Collectors.toMap(Product::getId, Function.identity()));
+
+        for (UUID productId : productIds) {
+            if (!products.containsKey(productId)) {
+                throw new ResourceNotFoundException("Producto", productId);
+            }
         }
+        return products;
+    }
 
-        inventory.setQuantity(currentStock);
-        inventory.setLastMovementAt(LocalDateTime.now());
-        inventoryRepository.save(inventory);
+    /**
+     * Carga de una sola consulta los inventarios de la bodega para los productos dados.
+     */
+    private Map<UUID, Inventory> loadInventories(List<DetailInput> details, Warehouse warehouse) {
+        List<UUID> productIds = details.stream().map(DetailInput::productId).distinct().toList();
 
-        MovementDetail detail = MovementDetail.builder()
-                .product(product)
-                .quantity(quantity)
-                .previousStock(previousStock)
-                .currentStock(currentStock)
-                .build();
-        movement.addDetail(detail);
+        return inventoryRepository.findByWarehouseIdAndProductIdIn(warehouse.getId(), productIds).stream()
+                .collect(Collectors.toMap(inventory -> inventory.getProduct().getId(), Function.identity()));
     }
 
     private boolean isEntryType(MovementType type) {
-        return type == MovementType.PURCHASE_ENTRY
-                || type == MovementType.TRANSFER_ENTRY
-                || type == MovementType.ADJUSTMENT_POS;
-    }
-
-    private Inventory createInventory(Product product, Warehouse warehouse) {
-        Inventory inventory = Inventory.builder()
-                .product(product)
-                .warehouse(warehouse)
-                .quantity(BigDecimal.ZERO)
-                .reservedQuantity(BigDecimal.ZERO)
-                .build();
-        return inventoryRepository.save(inventory);
+        return type.isStockIncrease();
     }
 
     private InventoryMovementDto toDto(InventoryMovement movement) {
@@ -184,5 +233,11 @@ public class InventoryMovementService {
                         ? movement.getDetails().stream().map(m -> mapper.toDetailDto(m)).toList()
                         : List.of())
                 .build();
+    }
+
+    /**
+     * Línea de detalle desacoplada del DTO de request.
+     */
+    private record DetailInput(UUID productId, BigDecimal quantity) {
     }
 }

@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked, ViewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+  ViewChild,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -11,7 +20,11 @@ import {
   statusToIsActive,
   updateTableQueryParams,
 } from '../../../../../core/utils/query-params.utils';
-import { DataTable, type DataTableColumn, type TableSortEvent } from '../../../../../shared/components/data-table/data-table';
+import {
+  DataTable,
+  type DataTableColumn,
+  type TableSortEvent,
+} from '../../../../../shared/components/data-table/data-table';
 import { BtCellDirective } from '../../../../../shared/components/data-table/data-table-cell.directive';
 import { PageHeader } from '../../../../../shared/components/page-header/page-header';
 import { Button } from '../../../../../shared/components/button/button';
@@ -88,7 +101,7 @@ export class SuppliersComponent {
   ];
 
   readonly sortLabel = computed(
-    () => this.sortItems.find(item => item.value === this.sortValue())?.label ?? 'Ordenar',
+    () => this.sortItems.find((item) => item.value === this.sortValue())?.label ?? 'Ordenar',
   );
 
   readonly statusOptions = computed<SegmentedOption[]>(() => {
@@ -118,8 +131,23 @@ export class SuppliersComponent {
   private _editPending = signal(false);
 
   tableColumns: DataTableColumn[] = [
-    { key: 'name', label: 'Proveedor', type: 'stacked', subtitleKey: 'nit', align: 'left', width: '13rem', sortKey: 'name' },
-    { key: 'contactName', label: 'Contacto', type: 'stacked', subtitleKey: 'phone', align: 'left', width: '11rem' },
+    {
+      key: 'name',
+      label: 'Proveedor',
+      type: 'stacked',
+      subtitleKey: 'nit',
+      align: 'left',
+      width: '13rem',
+      sortKey: 'name',
+    },
+    {
+      key: 'contactName',
+      label: 'Contacto',
+      type: 'stacked',
+      subtitleKey: 'phone',
+      align: 'left',
+      width: '11rem',
+    },
     { key: 'email', label: 'Email', type: 'truncate', align: 'left', width: '14rem' },
     { key: 'isActive', label: 'Estado', type: 'badge', align: 'center' },
     { key: 'createdAt', label: 'Creado', type: 'date', sortKey: 'createdAt' },
@@ -134,7 +162,13 @@ export class SuppliersComponent {
       const sortBy = this.sortField();
       const direction = this.sortDirection();
       untracked(() =>
-        this.state.loadSuppliers(page, this.state.pageSize(), statusToIsActive(status), sortBy, direction),
+        this.state.loadSuppliers(
+          page,
+          this.state.pageSize(),
+          statusToIsActive(status),
+          sortBy,
+          direction,
+        ),
       );
     });
 

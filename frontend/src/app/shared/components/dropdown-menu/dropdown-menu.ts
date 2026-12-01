@@ -32,7 +32,8 @@ export interface DropdownMenuItem {
         class="inline-flex items-center gap-2 rounded-lg border border-outline-variant bg-surface-container px-3 py-2 text-sm font-medium text-on-surface transition-colors duration-fast hover:border-outline hover:bg-surface-container-high"
         aria-haspopup="menu"
         [attr.aria-label]="ariaLabel() || null"
-        [attr.aria-expanded]="isOpen()">
+        [attr.aria-expanded]="isOpen()"
+      >
         @if (icon()) {
           <span class="material-symbols-outlined text-lg">{{ icon() }}</span>
         }
@@ -43,21 +44,27 @@ export interface DropdownMenuItem {
       @if (isOpen()) {
         <div
           class="absolute right-0 z-30 mt-2 w-[16rem] animate-fade-in rounded-xl border border-outline-variant bg-surface-container-lowest p-1.5 shadow-lg"
-          role="menu">
+          role="menu"
+        >
           @for (item of items(); track item.value) {
             <button
               type="button"
               role="menuitemradio"
               [attr.aria-checked]="item.value === value()"
               (click)="choose(item.value)"
-              [class]="'flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors ' +
-                       (item.value === value()
-                         ? 'bg-primary/5 font-medium text-primary'
-                         : 'text-on-surface hover:bg-surface-container')">
+              [class]="
+                'flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors ' +
+                (item.value === value()
+                  ? 'bg-primary/5 font-medium text-primary'
+                  : 'text-on-surface hover:bg-surface-container')
+              "
+            >
               @if (item.value === value()) {
                 <span class="material-symbols-outlined text-lg">check</span>
               } @else if (item.icon) {
-                <span class="material-symbols-outlined text-lg text-on-surface-variant">{{ item.icon }}</span>
+                <span class="material-symbols-outlined text-lg text-on-surface-variant">{{
+                  item.icon
+                }}</span>
               }
               <span>{{ item.label }}</span>
             </button>
@@ -81,7 +88,7 @@ export class DropdownMenu {
   readonly isOpen = signal(false);
 
   toggle(): void {
-    this.isOpen.update(open => !open);
+    this.isOpen.update((open) => !open);
   }
 
   choose(value: string): void {

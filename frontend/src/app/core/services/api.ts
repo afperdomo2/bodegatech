@@ -1,31 +1,31 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { environment } from '../../../environments/environment';
+import { RuntimeConfigService } from '../config/runtime-config.service';
 
 @Injectable({
   providedIn: 'root',
 })
 export class ApiService {
   private http = inject(HttpClient);
-  private apiUrl = environment.apiUrl;
+  private config = inject(RuntimeConfigService);
 
   get<T>(endpoint: string) {
-    return this.http.get<T>(`${this.apiUrl}${endpoint}`);
+    return this.http.get<T>(`${this.config.apiUrl()}${endpoint}`);
   }
 
   post<T, B = unknown>(endpoint: string, body: B) {
-    return this.http.post<T>(`${this.apiUrl}${endpoint}`, body);
+    return this.http.post<T>(`${this.config.apiUrl()}${endpoint}`, body);
   }
 
   put<T, B = unknown>(endpoint: string, body: B) {
-    return this.http.put<T>(`${this.apiUrl}${endpoint}`, body);
+    return this.http.put<T>(`${this.config.apiUrl()}${endpoint}`, body);
   }
 
   patch<T, B = unknown>(endpoint: string, body: B) {
-    return this.http.patch<T>(`${this.apiUrl}${endpoint}`, body);
+    return this.http.patch<T>(`${this.config.apiUrl()}${endpoint}`, body);
   }
 
   delete<T>(endpoint: string) {
-    return this.http.delete<T>(`${this.apiUrl}${endpoint}`);
+    return this.http.delete<T>(`${this.config.apiUrl()}${endpoint}`);
   }
 }

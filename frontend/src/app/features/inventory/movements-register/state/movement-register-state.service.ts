@@ -47,7 +47,7 @@ export class MovementRegisterStateService {
   readonly isLoadingOptions = this._isLoadingOptions.asReadonly();
 
   readonly hasError = computed(
-    () => this._generalError() !== null || Object.keys(this._fieldErrors()).length > 0
+    () => this._generalError() !== null || Object.keys(this._fieldErrors()).length > 0,
   );
 
   loadFormOptions(): void {

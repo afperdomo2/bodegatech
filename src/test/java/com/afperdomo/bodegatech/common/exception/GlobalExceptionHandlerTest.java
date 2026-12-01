@@ -16,6 +16,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.mock.http.MockHttpInputMessage;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.authentication.InsufficientAuthenticationException;
 import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.core.MethodParameter;
@@ -237,6 +241,75 @@ class GlobalExceptionHandlerTest {
         assertThat(response.getBody()).isNotNull();
         String timestamp = (String) response.getBody().getProperties().get("timestamp");
         assertThat(timestamp).matches("\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}");
+    }
+
+    @Test
+    void emailAlreadyExistsMapsTo409WithFieldError() {
+        ResponseEntity<ProblemDetail> response = handler.handleEmailAlreadyExists(
+                new EmailAlreadyExistsException("ana@example.com"), request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getType().toString())
+                .isEqualTo(BASE_TYPE + "email-already-exists");
+        assertThat(response.getBody().getProperties().get("errors"))
+                .isEqualTo(Map.of("email", "Ya existe una cuenta con el email 'ana@example.com'"));
+    }
+
+    @Test
+    void registrationDisabledMapsTo403() {
+        ResponseEntity<ProblemDetail> response = handler.handleRegistrationDisabled(
+                new RegistrationDisabledException(), request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getType().toString())
+                .isEqualTo(BASE_TYPE + "registration-disabled");
+    }
+
+    @Test
+    void badCredentialsMapsTo401() {
+        ResponseEntity<ProblemDetail> response = handler.handleBadCredentials(
+                new BadCredentialsException("bad"), request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getType().toString())
+                .isEqualTo(BASE_TYPE + "invalid-credentials");
+        assertThat(response.getBody().getDetail()).isEqualTo("Email o contraseña incorrectos");
+    }
+
+    @Test
+    void disabledAccountMapsTo403() {
+        ResponseEntity<ProblemDetail> response = handler.handleDisabledAccount(
+                new DisabledException("disabled"), request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getType().toString())
+                .isEqualTo(BASE_TYPE + "account-disabled");
+    }
+
+    @Test
+    void authenticationExceptionMapsTo401() {
+        ResponseEntity<ProblemDetail> response = handler.handleAuthentication(
+                new InsufficientAuthenticationException("sin sesión"), request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getType().toString())
+                .isEqualTo(BASE_TYPE + "unauthorized");
+    }
+
+    @Test
+    void accessDeniedMapsTo403() {
+        ResponseEntity<ProblemDetail> response = handler.handleAccessDenied(
+                new AccessDeniedException("csrf"), request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getType().toString())
+                .isEqualTo(BASE_TYPE + "forbidden");
     }
 
     private MethodArgumentNotValidException validationException(Map<String, String> fieldErrors) throws Exception {

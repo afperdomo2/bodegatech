@@ -4,6 +4,13 @@
 
 app:
   api-key: test-api-key
+  auth:
+    registration-enabled: true
+  security:
+    remember-me-key: test-remember-me-key
+  admin:
+    bootstrap:
+      enabled: false
   cors:
     allowed-origins: http://localhost:4200
     allowed-methods: GET,POST,PUT,PATCH,DELETE,OPTIONS
@@ -25,3 +32,11 @@ logging:
     com.afperdomo.bodegatech: WARN
     org.springframework: WARN
     org.hibernate: WARN
+
+# Habilita las estadísticas de Hibernate para que los tests de repositorio
+# puedan verificar cuántas sentencias SQL ejecuta una operación (detección de N+1).
+spring:
+  jpa:
+    properties:
+      hibernate:
+        generate_statistics: true

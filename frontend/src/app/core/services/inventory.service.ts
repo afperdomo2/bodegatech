@@ -1,6 +1,10 @@
 import { Injectable, inject } from '@angular/core';
 import { ApiService } from './api';
-import type { InventoryDto, InventorySummaryDto, InventoryStatsDto } from '../models/responses/inventory.responses';
+import type {
+  InventoryDto,
+  InventorySummaryDto,
+  InventoryStatsDto,
+} from '../models/responses/inventory.responses';
 import type { ApiResponse, PagedResponse } from '../models/api.models';
 import type { SortDirection } from '../utils/query-params.utils';
 
@@ -16,11 +20,13 @@ export class InventoryService {
     lowStock?: boolean,
     sortBy = 'createdAt',
     direction: SortDirection = 'desc',
+    search = '',
   ) {
     let url = `/inventories?page=${page}&size=${size}&sortBy=${sortBy}&direction=${direction.toUpperCase()}`;
     if (warehouseId) url += `&warehouseId=${warehouseId}`;
     if (productId) url += `&productId=${productId}`;
     if (lowStock === true) url += `&lowStock=true`;
+    if (search) url += `&q=${encodeURIComponent(search)}`;
     return this.api.get<ApiResponse<PagedResponse<InventorySummaryDto>>>(url);
   }
 

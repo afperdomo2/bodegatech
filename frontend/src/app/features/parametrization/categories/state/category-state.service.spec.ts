@@ -59,7 +59,9 @@ describe('CategoryStateService', () => {
   });
 
   it('loadCategories expone el error, apaga isLoading y queda vacío', () => {
-    categoryService.getAll.mockReturnValue(throwError(() => appError({ message: 'Fallo categorías' })));
+    categoryService.getAll.mockReturnValue(
+      throwError(() => appError({ message: 'Fallo categorías' })),
+    );
 
     state.loadCategories();
 
@@ -94,7 +96,11 @@ describe('CategoryStateService', () => {
   it('createCategory asigna fieldErrors ante un 400', () => {
     categoryService.create.mockReturnValue(
       throwError(() =>
-        appError({ status: 400, message: 'Error de validación', fieldErrors: { name: 'Requerido' } }),
+        appError({
+          status: 400,
+          message: 'Error de validación',
+          fieldErrors: { name: 'Requerido' },
+        }),
       ),
     );
 
@@ -108,7 +114,9 @@ describe('CategoryStateService', () => {
   });
 
   it('createCategory usa generalError ante un 409', () => {
-    categoryService.create.mockReturnValue(throwError(() => appError({ message: 'Categoría duplicada' })));
+    categoryService.create.mockReturnValue(
+      throwError(() => appError({ message: 'Categoría duplicada' })),
+    );
 
     state.createCategory(createRequest);
 
@@ -118,7 +126,9 @@ describe('CategoryStateService', () => {
   });
 
   it('updateCategory reemplaza la categoría de la lista', () => {
-    categoryService.getAll.mockReturnValue(of(pagedOk([category(), category({ id: 'cat-2', name: 'Oficina' })])));
+    categoryService.getAll.mockReturnValue(
+      of(pagedOk([category(), category({ id: 'cat-2', name: 'Oficina' })])),
+    );
     state.loadCategories();
 
     categoryService.update.mockReturnValue(of(ok(category({ id: 'cat-2', name: 'Papelería' }))));
@@ -131,7 +141,9 @@ describe('CategoryStateService', () => {
   });
 
   it('deleteCategory remueve la categoría y reporta el 409 si está en uso', () => {
-    categoryService.getAll.mockReturnValue(of(pagedOk([category(), category({ id: 'cat-2' })], { totalElements: 2 })));
+    categoryService.getAll.mockReturnValue(
+      of(pagedOk([category(), category({ id: 'cat-2' })], { totalElements: 2 })),
+    );
     state.loadCategories();
 
     categoryService.delete.mockReturnValue(of(void 0));
@@ -144,7 +156,13 @@ describe('CategoryStateService', () => {
     expect(state.isDeleting()).toBe(false);
 
     categoryService.delete.mockReturnValue(
-      throwError(() => appError({ message: 'Categoría con productos asignados', categoryName: 'Electrónica', productCount: 3 })),
+      throwError(() =>
+        appError({
+          message: 'Categoría con productos asignados',
+          categoryName: 'Electrónica',
+          productCount: 3,
+        }),
+      ),
     );
     state.deleteCategory('cat-2');
 
@@ -161,7 +179,9 @@ describe('CategoryStateService', () => {
     expect(state.selectedDetail()).toEqual(categoryDetail());
     expect(state.isLoadingDetail()).toBe(false);
 
-    categoryService.getById.mockReturnValue(throwError(() => appError({ message: 'No encontrada' })));
+    categoryService.getById.mockReturnValue(
+      throwError(() => appError({ message: 'No encontrada' })),
+    );
     state.loadCategoryById('cat-1');
 
     expect(state.generalError()).toBe('No encontrada');

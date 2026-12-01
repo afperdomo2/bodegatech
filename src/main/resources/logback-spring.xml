@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Logback de BodegaTech.
+
+  El perfil `dev` usa un patrón propio con color por nivel (%levelColor, ver
+  LevelColorConverter) para que los logs se lean en la consola de Gradle y de VSCode.
+  El resto de perfiles conserva el appender CONSOLE por defecto de Spring Boot, sin
+  colores, igual que antes de existir este archivo.
+-->
+<configuration>
+
+	<conversionRule conversionWord="levelColor"
+			class="com.afperdomo.bodegatech.common.logging.LevelColorConverter"/>
+
+	<include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+	<include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+
+	<springProfile name="dev">
+		<appender name="CONSOLE_DEV" class="ch.qos.logback.core.ConsoleAppender">
+			<filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+				<level>${CONSOLE_LOG_THRESHOLD}</level>
+			</filter>
+			<encoder>
+				<pattern>%clr(%d{HH:mm:ss.SSS}){faint} %levelColor(%5p) %clr([%15.15t]){faint} %clr(%-40.40logger{39}){cyan}%clr(:){faint} %m%n%wEx</pattern>
+				<charset>${CONSOLE_LOG_CHARSET}</charset>
+			</encoder>
+		</appender>
+
+		<root level="INFO">
+			<appender-ref ref="CONSOLE_DEV"/>
+		</root>
+	</springProfile>
+
+	<springProfile name="!dev">
+		<root level="INFO">
+			<appender-ref ref="CONSOLE"/>
+		</root>
+	</springProfile>
+
+</configuration>

@@ -3,91 +3,133 @@
   <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
     <bt-page-header
       title="Reportes y Analítica"
-      subtitle="Rendimiento operativo de tu inventario">
-    </bt-page-header>
-    <div class="flex flex-wrap gap-2 bg-surface-container-lowest rounded-lg p-1 border border-outline-variant">
-      <button
-        type="button"
-        (click)="dateRange.set('7')"
-        [attr.aria-pressed]="dateRange() === '7'"
-        [class.bg-primary]="dateRange() === '7'"
-        [class.text-on-primary]="dateRange() === '7'"
-        class="px-3 md:px-4 py-2 rounded-lg font-medium transition-colors text-sm"
-        [class.text-on-surface-variant]="dateRange() !== '7'">
-        7 Días
-      </button>
-      <button
-        type="button"
-        (click)="dateRange.set('30')"
-        [attr.aria-pressed]="dateRange() === '30'"
-        [class.bg-primary]="dateRange() === '30'"
-        [class.text-on-primary]="dateRange() === '30'"
-        class="px-3 md:px-4 py-2 rounded-lg font-medium transition-colors text-sm"
-        [class.text-on-surface-variant]="dateRange() !== '30'">
-        30 Días
-      </button>
-      <button
-        type="button"
-        (click)="dateRange.set('90')"
-        [attr.aria-pressed]="dateRange() === '90'"
-        [class.bg-primary]="dateRange() === '90'"
-        [class.text-on-primary]="dateRange() === '90'"
-        class="px-3 md:px-4 py-2 rounded-lg font-medium transition-colors text-sm"
-        [class.text-on-surface-variant]="dateRange() !== '90'">
-        Trimestre
-      </button>
-      <button type="button"
-        class="flex items-center justify-center gap-2 px-3 md:px-4 py-2 text-on-surface-variant hover:bg-surface-container rounded-lg transition-colors text-sm whitespace-nowrap">
-        <span class="material-symbols-outlined text-lg">calendar_month</span>
-        <span class="hidden sm:inline">Personalizado</span>
-      </button>
+      subtitle="Rendimiento operativo de tu inventario"
+    ></bt-page-header>
+    <div
+      class="flex flex-wrap gap-2 bg-surface-container-lowest rounded-lg p-1 border border-outline-variant"
+      role="group"
+      aria-label="Periodo del reporte"
+    >
+      @for (range of ranges; track range.days) {
+        <button
+          type="button"
+          (click)="selectRange(range.days)"
+          [attr.aria-pressed]="dateRange() === range.days"
+          [class.bg-primary]="dateRange() === range.days"
+          [class.text-on-primary]="dateRange() === range.days"
+          [class.text-on-surface-variant]="dateRange() !== range.days"
+          class="px-3 md:px-4 py-2 rounded-lg font-medium transition-colors text-sm"
+        >
+          {{ range.label }}
+        </button>
+      }
     </div>
   </div>
 
+  @if (state.hasError()) {
+    <div
+      class="flex flex-col sm:flex-row sm:items-center gap-3 rounded-lg border border-error/30 bg-error-container p-4 text-on-error-container"
+      role="alert"
+    >
+      <span class="material-symbols-outlined" aria-hidden="true">error</span>
+      <p class="flex-1 text-sm">{{ state.error() }}</p>
+      <button
+        type="button"
+        class="text-sm font-medium underline underline-offset-2"
+        (click)="reload()"
+      >
+        Reintentar
+      </button>
+    </div>
+  }
+
   <!-- KPI Cards -->
   <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 md:gap-6">
-    @for (stat of stats(); track stat.title) {
-      <bt-stat-card
-        [title]="stat.title"
-        [value]="stat.value"
-        [trendValue]="stat.trendValue"
-        [trendIcon]="stat.trendIcon"
-        [icon]="stat.icon"
-        [variant]="stat.variant">
-      </bt-stat-card>
+    @if (state.isLoading() && !state.summary()) {
+      @for (placeholder of cardPlaceholders; track placeholder) {
+        <div class="bg-white rounded-lg p-6 shadow-sm border border-surface-200" aria-hidden="true">
+          <bt-skeleton variant="circle" width="3rem" height="3rem" />
+          <div class="mt-4 space-y-2">
+            <bt-skeleton variant="text" />
+            <bt-skeleton variant="text" width="70%" />
+          </div>
+        </div>
+      }
+    } @else {
+      @for (stat of stats(); track stat.title) {
+        <bt-stat-card
+          [title]="stat.title"
+          [value]="stat.value"
+          [trendValue]="stat.trendValue"
+          [trendIcon]="stat.trendIcon"
+          [trendTone]="stat.trendTone"
+          [icon]="stat.icon"
+          [variant]="stat.variant"
+        ></bt-stat-card>
+      }
     }
   </div>
 
   <!-- Charts and Top Products Grid -->
   <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6">
     <!-- Line Chart -->
-    <div class="lg:col-span-2 bg-surface-container-lowest rounded-lg p-4 md:p-6 shadow-sm border border-outline-variant">
-      <h2 class="text-lg font-semibold text-on-surface mb-4">Tendencias de Entradas vs Salidas</h2>
+    <div
+      class="lg:col-span-2 bg-surface-container-lowest rounded-lg p-4 md:p-6 shadow-sm border border-outline-variant"
+    >
+      <h2 class="text-lg font-semibold text-on-surface">Tendencias de Entradas vs Salidas</h2>
+      <p class="text-sm text-on-surface-variant mb-4">
+        Unidades movidas en los últimos {{ dateRange() }} días
+      </p>
       <div class="relative h-72">
-        <canvas #lineChartCanvas></canvas>
-      </div>
-    </div>
-
-    <!-- Top Products Table -->
-    <div class="bg-surface-container-lowest rounded-lg p-4 md:p-6 shadow-sm border border-outline-variant">
-      <h2 class="text-lg font-semibold text-on-surface mb-4">Productos con Mayor Salida</h2>
-      <div class="space-y-3 max-h-96 overflow-y-auto">
-        @for (product of topProducts(); track product.sku) {
-          <div class="flex items-center justify-between p-3 bg-surface-container rounded-lg hover:bg-surface-container-high transition-colors">
-            <div class="flex-1 min-w-0">
-              <p class="text-sm font-mono text-on-surface-variant truncate">{{ product.sku }}</p>
-              <p class="text-sm font-medium text-on-surface truncate">{{ product.volume }}</p>
-            </div>
-            <span [class]="'material-symbols-outlined font-bold flex-shrink-0 ' + getTrendColor(product.trend)">
-              {{ getTrendIcon(product.trend) }}
-            </span>
+        <canvas
+          #lineChartCanvas
+          role="img"
+          aria-label="Unidades de entrada y salida por periodo"
+        ></canvas>
+        @if (state.isLoading() && !state.summary()) {
+          <div class="absolute inset-0 bg-surface-container-lowest" aria-hidden="true">
+            <bt-skeleton height="100%" />
           </div>
         }
       </div>
-      <button type="button"
-        class="w-full mt-4 text-center text-sm text-primary font-medium hover:text-primary-700 transition-colors">
-        Ver reporte completo →
-      </button>
+    </div>
+
+    <!-- Top Products -->
+    <div
+      class="bg-surface-container-lowest rounded-lg p-4 md:p-6 shadow-sm border border-outline-variant"
+    >
+      <h2 class="text-lg font-semibold text-on-surface mb-4">Productos con Mayor Salida</h2>
+      <div class="space-y-3 max-h-96 overflow-y-auto">
+        @for (product of topProducts(); track product.sku) {
+          <div
+            class="flex items-center justify-between gap-3 p-3 bg-surface-container rounded-lg hover:bg-surface-container-high transition-colors"
+          >
+            <div class="flex-1 min-w-0">
+              <p class="text-sm font-mono text-on-surface-variant truncate">{{ product.sku }}</p>
+              <p class="text-sm font-medium text-on-surface truncate">{{ product.name }}</p>
+              <p class="text-xs text-on-surface-variant">{{ product.units }}</p>
+            </div>
+            <span
+              [class]="'material-symbols-outlined font-bold flex-shrink-0 ' + product.trendColor"
+              [attr.aria-label]="'Tendencia ' + product.trendIcon"
+            >
+              {{ product.trendIcon }}
+            </span>
+          </div>
+        } @empty {
+          @if (state.isLoading()) {
+            <div class="space-y-3" aria-hidden="true">
+              <bt-skeleton variant="block" height="4rem" />
+              <bt-skeleton variant="block" height="4rem" />
+              <bt-skeleton variant="block" height="4rem" />
+            </div>
+          } @else {
+            <p class="text-sm text-on-surface-variant">
+              Sin salidas registradas en el periodo seleccionado.
+            </p>
+          }
+        }
+      </div>
     </div>
   </div>
 </div>

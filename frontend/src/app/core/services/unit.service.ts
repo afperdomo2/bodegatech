@@ -70,7 +70,7 @@ export class UnitService {
 
   getBaseUnitsOfType(type: UnitType) {
     return this.api.get<ApiResponse<PagedResponse<MeasurementUnitSummaryDto>>>(
-      `/units?isBase=true&type=${type}&size=100`
+      `/units?isBase=true&type=${type}&size=100`,
     );
   }
 

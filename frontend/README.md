@@ -96,6 +96,7 @@ src/styles/                    # Estilos globales
 ## 💻 Pautas de desarrollo
 
 ### 1. Componentes Standalone
+
 Todos los componentes nuevos deben ser **standalone**:
 
 ```typescript
@@ -106,10 +107,11 @@ Todos los componentes nuevos deben ser **standalone**:
   styleUrl: './mi-componente.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class MiComponenteComponent { }
+export class MiComponenteComponent {}
 ```
 
 ### 2. Signals para estado reactivo
+
 Usar `signal()` y `computed()` en lugar de observables cuando sea posible:
 
 ```typescript
@@ -118,14 +120,15 @@ import { signal, computed } from '@angular/core';
 export class MiComponente {
   contador = signal(0);
   duplicado = computed(() => this.contador() * 2);
-  
+
   incrementar() {
-    this.contador.update(v => v + 1);
+    this.contador.update((v) => v + 1);
   }
 }
 ```
 
 ### 3. Prefijo `bt-` obligatorio
+
 Todos los selectores de componentes deben usar este prefijo:
 
 ```typescript
@@ -136,18 +139,21 @@ Todos los selectores de componentes deben usar este prefijo:
 ```
 
 ### 4. Lazy Loading
+
 Los features se cargan bajo demanda. Declarar rutas en `app.routes.ts`:
 
 ```typescript
 const routes: Routes = [
   {
     path: 'dashboard',
-    loadChildren: () => import('./features/dashboard/dashboard.routes').then(m => m.DASHBOARD_ROUTES),
+    loadChildren: () =>
+      import('./features/dashboard/dashboard.routes').then((m) => m.DASHBOARD_ROUTES),
   },
 ];
 ```
 
 ### 5. SCSS modular
+
 Cada componente tiene su propio archivo SCSS. Las variables globales van en `src/styles/`.
 
 ```scss
@@ -158,14 +164,15 @@ Cada componente tiene su propio archivo SCSS. Las variables globales van en `src
 ```
 
 ### 6. Tailwind first
+
 Preferir clases de Tailwind sobre CSS personalizado:
 
 ```html
 <!-- ✅ Preferible -->
 <div class="bg-blue-500 text-white px-4 py-2 rounded-lg">
-
-<!-- ❌ Evitar -->
-<div class="custom-button">
+  <!-- ❌ Evitar -->
+  <div class="custom-button"></div>
+</div>
 ```
 
 ---
@@ -173,21 +180,25 @@ Preferir clases de Tailwind sobre CSS personalizado:
 ## 🔧 Generar componentes
 
 ### Generar un componente
+
 ```bash
 pnpm ng generate component features/dashboard/pages/dashboard --standalone --skip-tests
 ```
 
 Genera:
+
 - `dashboard.ts` — componente
 - `dashboard.html` — template
 - `dashboard.scss` — estilos
 
 ### Generar un servicio
+
 ```bash
 pnpm ng generate service core/services/product
 ```
 
 ### Generar otros artefactos
+
 ```bash
 pnpm ng generate directive shared/directives/highlight
 pnpm ng generate pipe shared/pipes/currency-format
@@ -200,6 +211,7 @@ pnpm ng generate guard core/guards/auth
 ## 🏗 Build y deployment
 
 ### Build de desarrollo
+
 ```bash
 pnpm build
 # O: pnpm ng build
@@ -208,11 +220,13 @@ pnpm build
 Output en `dist/bodegatech-ui/`
 
 ### Build de producción
+
 ```bash
 pnpm build -- --configuration=production
 ```
 
 Optimizaciones:
+
 - Bundling y minificación
 - Tree-shaking de código muerto
 - Compresión de assets
@@ -228,7 +242,7 @@ Modificar en `src/environments/environment.ts`:
 ```typescript
 export const environment = {
   production: false,
-  apiUrl: 'http://localhost:8080/api',  // Cambiar aquí
+  apiUrl: 'http://localhost:8080/api', // Cambiar aquí
 };
 ```
 
@@ -238,30 +252,33 @@ Para producción, editar `src/environments/environment.prod.ts`.
 
 ## 📝 Convenciones de nombres
 
-| Tipo | Patrón | Ejemplo |
-|------|--------|---------|
-| Archivo componente | `kebab-case.ts` | `stat-card.ts` |
-| Clase componente | `PascalCaseComponent` | `StatCardComponent` |
-| Selector | `bt-kebab-case` | `bt-stat-card` |
-| Servicio | `*Service` | `ApiService` |
-| Interface | `PascalCase` | `Product`, `StatCard` |
+| Tipo               | Patrón                | Ejemplo               |
+| ------------------ | --------------------- | --------------------- |
+| Archivo componente | `kebab-case.ts`       | `stat-card.ts`        |
+| Clase componente   | `PascalCaseComponent` | `StatCardComponent`   |
+| Selector           | `bt-kebab-case`       | `bt-stat-card`        |
+| Servicio           | `*Service`            | `ApiService`          |
+| Interface          | `PascalCase`          | `Product`, `StatCard` |
 
 ---
 
 ## 🐛 Troubleshooting
 
 **Error: "Cannot find module '@angular/core'"**
+
 ```bash
 pnpm install
 ```
 
 **Tailwind CSS no funciona**
+
 ```bash
 pnpm build
 # Rebuild a veces es necesario
 ```
 
 **Puerto 4200 ocupado**
+
 ```bash
 pnpm ng serve --port 4201
 ```

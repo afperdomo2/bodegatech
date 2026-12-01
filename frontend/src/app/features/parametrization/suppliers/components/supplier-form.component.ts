@@ -20,172 +20,180 @@ import type { SupplierDetail } from '../../../../core/models/responses/supplier.
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="space-y-4">
-       <!-- Nombre & NIT -->
-       <div class="grid grid-cols-2 gap-4">
-         <div>
-           <label class="block text-sm font-medium text-on-surface mb-1">
-             Nombre <span class="text-error font-semibold">*</span>
-           </label>
-           <input
-             type="text"
-             [(ngModel)]="name"
-             (blur)="nameTouched.set(true)"
-             placeholder="Ej: Distribuidora del Valle S.A.S"
-             maxlength="255"
-             required
-             [class.border-error]="nameError()"
-             [class.focus:ring-error/20]="nameError()"
-             class="w-full px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface
+      <!-- Nombre & NIT -->
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-sm font-medium text-on-surface mb-1">
+            Nombre <span class="text-error font-semibold">*</span>
+          </label>
+          <input
+            type="text"
+            [(ngModel)]="name"
+            (blur)="nameTouched.set(true)"
+            placeholder="Ej: Distribuidora del Valle S.A.S"
+            maxlength="255"
+            required
+            [class.border-error]="nameError()"
+            [class.focus:ring-error/20]="nameError()"
+            class="w-full px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface
                     placeholder:text-on-surface-variant text-sm
                     focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors"
-           />
-           @if (nameError()) {
-             <p class="flex items-center gap-1.5 text-xs text-error animate-fade-in font-medium mt-1">
-               <span class="material-symbols-outlined text-sm flex-shrink-0">error</span>
-               {{ nameError() }}
-             </p>
-           }
-         </div>
+          />
+          @if (nameError()) {
+            <p
+              class="flex items-center gap-1.5 text-xs text-error animate-fade-in font-medium mt-1"
+            >
+              <span class="material-symbols-outlined text-sm flex-shrink-0">error</span>
+              {{ nameError() }}
+            </p>
+          }
+        </div>
 
-         <div>
-           <label class="block text-sm font-medium text-on-surface mb-1">
-             NIT <span class="text-error font-semibold">*</span>
-           </label>
-           <input
-             type="text"
-             [(ngModel)]="nit"
-             (blur)="nitTouched.set(true)"
-             placeholder="Ej: 900123456-7"
-             maxlength="50"
-             required
-             [class.border-error]="nitError()"
-             [class.focus:ring-error/20]="nitError()"
-             class="w-full px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface
+        <div>
+          <label class="block text-sm font-medium text-on-surface mb-1">
+            NIT <span class="text-error font-semibold">*</span>
+          </label>
+          <input
+            type="text"
+            [(ngModel)]="nit"
+            (blur)="nitTouched.set(true)"
+            placeholder="Ej: 900123456-7"
+            maxlength="50"
+            required
+            [class.border-error]="nitError()"
+            [class.focus:ring-error/20]="nitError()"
+            class="w-full px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface
                     placeholder:text-on-surface-variant text-sm
                     focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors"
-           />
-           @if (nitError()) {
-             <p class="flex items-center gap-1.5 text-xs text-error animate-fade-in font-medium mt-1">
-               <span class="material-symbols-outlined text-sm flex-shrink-0">error</span>
-               {{ nitError() }}
-             </p>
-           }
-         </div>
-       </div>
+          />
+          @if (nitError()) {
+            <p
+              class="flex items-center gap-1.5 text-xs text-error animate-fade-in font-medium mt-1"
+            >
+              <span class="material-symbols-outlined text-sm flex-shrink-0">error</span>
+              {{ nitError() }}
+            </p>
+          }
+        </div>
+      </div>
 
-       <!-- Nombre de contacto -->
-       <div>
-         <label class="block text-sm font-medium text-on-surface mb-1">
-           Nombre de Contacto <span class="text-error font-semibold">*</span>
-         </label>
-         <input
-           type="text"
-           [(ngModel)]="contactName"
-           (blur)="contactNameTouched.set(true)"
-           placeholder="Ej: Carlos Andrés Morales"
-           maxlength="255"
-           required
-           [class.border-error]="contactNameError()"
-           [class.focus:ring-error/20]="contactNameError()"
-           class="w-full px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface
+      <!-- Nombre de contacto -->
+      <div>
+        <label class="block text-sm font-medium text-on-surface mb-1">
+          Nombre de Contacto <span class="text-error font-semibold">*</span>
+        </label>
+        <input
+          type="text"
+          [(ngModel)]="contactName"
+          (blur)="contactNameTouched.set(true)"
+          placeholder="Ej: Carlos Andrés Morales"
+          maxlength="255"
+          required
+          [class.border-error]="contactNameError()"
+          [class.focus:ring-error/20]="contactNameError()"
+          class="w-full px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface
                   placeholder:text-on-surface-variant text-sm
                   focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors"
-         />
-         @if (contactNameError()) {
-           <p class="flex items-center gap-1.5 text-xs text-error animate-fade-in font-medium mt-1">
-             <span class="material-symbols-outlined text-sm flex-shrink-0">error</span>
-             {{ contactNameError() }}
-           </p>
-         }
-       </div>
+        />
+        @if (contactNameError()) {
+          <p class="flex items-center gap-1.5 text-xs text-error animate-fade-in font-medium mt-1">
+            <span class="material-symbols-outlined text-sm flex-shrink-0">error</span>
+            {{ contactNameError() }}
+          </p>
+        }
+      </div>
 
-       <!-- Email & Teléfono -->
-       <div class="grid grid-cols-2 gap-4">
-         <div>
-           <label class="block text-sm font-medium text-on-surface mb-1">
-             Email <span class="text-error font-semibold">*</span>
-           </label>
-           <input
-             type="email"
-             [(ngModel)]="email"
-             (blur)="emailTouched.set(true)"
-             placeholder="Ej: contacto@proveedor.com"
-             maxlength="255"
-             required
-             [class.border-error]="emailError()"
-             [class.focus:ring-error/20]="emailError()"
-             class="w-full px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface
+      <!-- Email & Teléfono -->
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-sm font-medium text-on-surface mb-1">
+            Email <span class="text-error font-semibold">*</span>
+          </label>
+          <input
+            type="email"
+            [(ngModel)]="email"
+            (blur)="emailTouched.set(true)"
+            placeholder="Ej: contacto@proveedor.com"
+            maxlength="255"
+            required
+            [class.border-error]="emailError()"
+            [class.focus:ring-error/20]="emailError()"
+            class="w-full px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface
                     placeholder:text-on-surface-variant text-sm
                     focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors"
-           />
-           @if (emailError()) {
-             <p class="flex items-center gap-1.5 text-xs text-error animate-fade-in font-medium mt-1">
-               <span class="material-symbols-outlined text-sm flex-shrink-0">error</span>
-               {{ emailError() }}
-             </p>
-           }
-         </div>
+          />
+          @if (emailError()) {
+            <p
+              class="flex items-center gap-1.5 text-xs text-error animate-fade-in font-medium mt-1"
+            >
+              <span class="material-symbols-outlined text-sm flex-shrink-0">error</span>
+              {{ emailError() }}
+            </p>
+          }
+        </div>
 
-         <div>
-           <label class="block text-sm font-medium text-on-surface mb-1">
-             Teléfono <span class="text-error font-semibold">*</span>
-           </label>
-           <input
-             type="text"
-             [(ngModel)]="phone"
-             (blur)="phoneTouched.set(true)"
-             placeholder="Ej: +57 312 456 7890"
-             maxlength="30"
-             required
-             [class.border-error]="phoneError()"
-             [class.focus:ring-error/20]="phoneError()"
-             class="w-full px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface
+        <div>
+          <label class="block text-sm font-medium text-on-surface mb-1">
+            Teléfono <span class="text-error font-semibold">*</span>
+          </label>
+          <input
+            type="text"
+            [(ngModel)]="phone"
+            (blur)="phoneTouched.set(true)"
+            placeholder="Ej: +57 312 456 7890"
+            maxlength="30"
+            required
+            [class.border-error]="phoneError()"
+            [class.focus:ring-error/20]="phoneError()"
+            class="w-full px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface
                     placeholder:text-on-surface-variant text-sm
                     focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors"
-           />
-           @if (phoneError()) {
-             <p class="flex items-center gap-1.5 text-xs text-error animate-fade-in font-medium mt-1">
-               <span class="material-symbols-outlined text-sm flex-shrink-0">error</span>
-               {{ phoneError() }}
-             </p>
-           }
-         </div>
-       </div>
+          />
+          @if (phoneError()) {
+            <p
+              class="flex items-center gap-1.5 text-xs text-error animate-fade-in font-medium mt-1"
+            >
+              <span class="material-symbols-outlined text-sm flex-shrink-0">error</span>
+              {{ phoneError() }}
+            </p>
+          }
+        </div>
+      </div>
 
-       <!-- Dirección -->
-       <div>
-         <label class="block text-sm font-medium text-on-surface mb-1">
-           Dirección <span class="text-error font-semibold">*</span>
-         </label>
-         <textarea
-           [(ngModel)]="address"
-           (blur)="addressTouched.set(true)"
-           placeholder="Ej: Cra 15 #80-45, Bogotá, Colombia"
-           rows="2"
-           [class.border-error]="addressError()"
-           [class.focus:ring-error/20]="addressError()"
-           class="w-full px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface
+      <!-- Dirección -->
+      <div>
+        <label class="block text-sm font-medium text-on-surface mb-1">
+          Dirección <span class="text-error font-semibold">*</span>
+        </label>
+        <textarea
+          [(ngModel)]="address"
+          (blur)="addressTouched.set(true)"
+          placeholder="Ej: Cra 15 #80-45, Bogotá, Colombia"
+          rows="2"
+          [class.border-error]="addressError()"
+          [class.focus:ring-error/20]="addressError()"
+          class="w-full px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface
                   placeholder:text-on-surface-variant text-sm
                   focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors resize-none"
-         ></textarea>
-         @if (addressError()) {
-           <p class="flex items-center gap-1.5 text-xs text-error animate-fade-in font-medium mt-1">
-             <span class="material-symbols-outlined text-sm flex-shrink-0">error</span>
-             {{ addressError() }}
-           </p>
-         }
-       </div>
+        ></textarea>
+        @if (addressError()) {
+          <p class="flex items-center gap-1.5 text-xs text-error animate-fade-in font-medium mt-1">
+            <span class="material-symbols-outlined text-sm flex-shrink-0">error</span>
+            {{ addressError() }}
+          </p>
+        }
+      </div>
 
-       <!-- Toggle isActive (solo en edición) -->
-       @if (isEditMode()) {
-         <div class="pt-2">
-           <bt-toggle-switch
-             [checked]="isActive()"
-             (checkedChange)="isActive.set($event)"
-             label="Proveedor activo"
-           />
-         </div>
-       }
+      <!-- Toggle isActive (solo en edición) -->
+      @if (isEditMode()) {
+        <div class="pt-2">
+          <bt-toggle-switch
+            [checked]="isActive()"
+            (checkedChange)="isActive.set($event)"
+            label="Proveedor activo"
+          />
+        </div>
+      }
     </div>
   `,
 })
@@ -275,14 +283,17 @@ export class SupplierFormComponent {
     return null;
   });
 
-  hasErrors = computed(() => !!(
-    this.nameError() ||
-    this.nitError() ||
-    this.contactNameError() ||
-    this.emailError() ||
-    this.phoneError() ||
-    this.addressError()
-  ));
+  hasErrors = computed(
+    () =>
+      !!(
+        this.nameError() ||
+        this.nitError() ||
+        this.contactNameError() ||
+        this.emailError() ||
+        this.phoneError() ||
+        this.addressError()
+      ),
+  );
 
   constructor() {
     effect(() => {
@@ -319,7 +330,7 @@ export class SupplierFormComponent {
           this.markAllTouched();
         }
       },
-      { allowSignalWrites: true }
+      { allowSignalWrites: true },
     );
   }
 

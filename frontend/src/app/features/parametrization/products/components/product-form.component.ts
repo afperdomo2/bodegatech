@@ -122,7 +122,9 @@ import type { ProductDetail } from '../../../../core/models/responses/product.re
             [class.focus:ring-error/20]="salePriceError()"
           />
           @if (salePriceError()) {
-            <p class="flex items-center gap-1.5 text-xs text-error animate-fade-in font-medium mt-1">
+            <p
+              class="flex items-center gap-1.5 text-xs text-error animate-fade-in font-medium mt-1"
+            >
               <span class="material-symbols-outlined text-sm flex-shrink-0">error</span>
               {{ salePriceError() }}
             </p>
@@ -148,7 +150,9 @@ import type { ProductDetail } from '../../../../core/models/responses/product.re
             [class.focus:ring-error/20]="costPriceError()"
           />
           @if (costPriceError()) {
-            <p class="flex items-center gap-1.5 text-xs text-error animate-fade-in font-medium mt-1">
+            <p
+              class="flex items-center gap-1.5 text-xs text-error animate-fade-in font-medium mt-1"
+            >
               <span class="material-symbols-outlined text-sm flex-shrink-0">error</span>
               {{ costPriceError() }}
             </p>
@@ -163,7 +167,9 @@ import type { ProductDetail } from '../../../../core/models/responses/product.re
             Categoría <span class="text-error font-semibold">*</span>
           </label>
           @if (isLoadingDeps()) {
-            <div class="w-full px-3 py-2 border border-outline-variant rounded-lg bg-surface-container text-on-surface-variant text-sm">
+            <div
+              class="w-full px-3 py-2 border border-outline-variant rounded-lg bg-surface-container text-on-surface-variant text-sm"
+            >
               Cargando...
             </div>
           } @else {
@@ -183,7 +189,9 @@ import type { ProductDetail } from '../../../../core/models/responses/product.re
             </select>
           }
           @if (categoryIdError()) {
-            <p class="flex items-center gap-1.5 text-xs text-error animate-fade-in font-medium mt-1">
+            <p
+              class="flex items-center gap-1.5 text-xs text-error animate-fade-in font-medium mt-1"
+            >
               <span class="material-symbols-outlined text-sm flex-shrink-0">error</span>
               {{ categoryIdError() }}
             </p>
@@ -195,7 +203,9 @@ import type { ProductDetail } from '../../../../core/models/responses/product.re
             Unidad de Medida <span class="text-error font-semibold">*</span>
           </label>
           @if (isLoadingDeps()) {
-            <div class="w-full px-3 py-2 border border-outline-variant rounded-lg bg-surface-container text-on-surface-variant text-sm">
+            <div
+              class="w-full px-3 py-2 border border-outline-variant rounded-lg bg-surface-container text-on-surface-variant text-sm"
+            >
               Cargando...
             </div>
           } @else {
@@ -215,7 +225,9 @@ import type { ProductDetail } from '../../../../core/models/responses/product.re
             </select>
           }
           @if (unitIdError()) {
-            <p class="flex items-center gap-1.5 text-xs text-error animate-fade-in font-medium mt-1">
+            <p
+              class="flex items-center gap-1.5 text-xs text-error animate-fade-in font-medium mt-1"
+            >
               <span class="material-symbols-outlined text-sm flex-shrink-0">error</span>
               {{ unitIdError() }}
             </p>
@@ -240,7 +252,9 @@ import type { ProductDetail } from '../../../../core/models/responses/product.re
             [class.focus:ring-error/20]="minStockError()"
           />
           @if (minStockError()) {
-            <p class="flex items-center gap-1.5 text-xs text-error animate-fade-in font-medium mt-1">
+            <p
+              class="flex items-center gap-1.5 text-xs text-error animate-fade-in font-medium mt-1"
+            >
               <span class="material-symbols-outlined text-sm flex-shrink-0">error</span>
               {{ minStockError() }}
             </p>
@@ -262,7 +276,9 @@ import type { ProductDetail } from '../../../../core/models/responses/product.re
             [class.focus:ring-error/20]="maxStockError()"
           />
           @if (maxStockError()) {
-            <p class="flex items-center gap-1.5 text-xs text-error animate-fade-in font-medium mt-1">
+            <p
+              class="flex items-center gap-1.5 text-xs text-error animate-fade-in font-medium mt-1"
+            >
               <span class="material-symbols-outlined text-sm flex-shrink-0">error</span>
               {{ maxStockError() }}
             </p>
@@ -274,7 +290,9 @@ import type { ProductDetail } from '../../../../core/models/responses/product.re
       <div>
         <label class="block text-sm font-medium text-on-surface mb-1">Proveedor sugerido</label>
         @if (isLoadingDeps()) {
-          <div class="w-full px-3 py-2 border border-outline-variant rounded-lg bg-surface-container text-on-surface-variant text-sm">
+          <div
+            class="w-full px-3 py-2 border border-outline-variant rounded-lg bg-surface-container text-on-surface-variant text-sm"
+          >
             Cargando...
           </div>
         } @else {
@@ -291,56 +309,60 @@ import type { ProductDetail } from '../../../../core/models/responses/product.re
         }
       </div>
 
-       <!-- SKU & Barcode -->
-       <div class="grid grid-cols-2 gap-4">
-         <!-- SKU (solo en edición) -->
-         @if (isEditMode()) {
-           <div>
-             <label class="block text-sm font-medium text-on-surface mb-1">
-               SKU <span class="text-on-surface-variant">(lectura)</span>
-             </label>
-             <input
-               type="text"
-               [(ngModel)]="skuLocal"
-               readonly
-               placeholder="Ej: ARZ-INT-001"
-               maxlength="50"
-               class="w-full px-3 py-2 border border-outline-variant rounded-lg bg-surface-container text-on-surface
+      <!-- SKU & Barcode -->
+      <div class="grid grid-cols-2 gap-4">
+        <!-- SKU (solo en edición) -->
+        @if (isEditMode()) {
+          <div>
+            <label class="block text-sm font-medium text-on-surface mb-1">
+              SKU <span class="text-on-surface-variant">(lectura)</span>
+            </label>
+            <input
+              type="text"
+              [(ngModel)]="skuLocal"
+              readonly
+              placeholder="Ej: ARZ-INT-001"
+              maxlength="50"
+              class="w-full px-3 py-2 border border-outline-variant rounded-lg bg-surface-container text-on-surface
                       placeholder:text-on-surface-variant text-sm
                       focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors
                       cursor-not-allowed opacity-75"
-             />
-             @if (skuError()) {
-               <p class="flex items-center gap-1.5 text-xs text-error animate-fade-in font-medium mt-1">
-                 <span class="material-symbols-outlined text-sm flex-shrink-0">error</span>
-                 {{ skuError() }}
-               </p>
-             }
-           </div>
-         }
+            />
+            @if (skuError()) {
+              <p
+                class="flex items-center gap-1.5 text-xs text-error animate-fade-in font-medium mt-1"
+              >
+                <span class="material-symbols-outlined text-sm flex-shrink-0">error</span>
+                {{ skuError() }}
+              </p>
+            }
+          </div>
+        }
 
-         <!-- Código de Barras -->
-         <div>
-           <label class="block text-sm font-medium text-on-surface mb-1">Código de Barras</label>
-           <input
-             type="text"
-             [(ngModel)]="barcodeLocal"
-             placeholder="Ej: 7896014250014"
-             maxlength="50"
-             class="w-full px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface
+        <!-- Código de Barras -->
+        <div>
+          <label class="block text-sm font-medium text-on-surface mb-1">Código de Barras</label>
+          <input
+            type="text"
+            [(ngModel)]="barcodeLocal"
+            placeholder="Ej: 7896014250014"
+            maxlength="50"
+            class="w-full px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface
                     placeholder:text-on-surface-variant text-sm
                     focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors"
-             [class.border-error]="barcodeError()"
-             [class.focus:ring-error/20]="barcodeError()"
-           />
-           @if (barcodeError()) {
-             <p class="flex items-center gap-1.5 text-xs text-error animate-fade-in font-medium mt-1">
-               <span class="material-symbols-outlined text-sm flex-shrink-0">error</span>
-               {{ barcodeError() }}
-             </p>
-           }
-         </div>
-       </div>
+            [class.border-error]="barcodeError()"
+            [class.focus:ring-error/20]="barcodeError()"
+          />
+          @if (barcodeError()) {
+            <p
+              class="flex items-center gap-1.5 text-xs text-error animate-fade-in font-medium mt-1"
+            >
+              <span class="material-symbols-outlined text-sm flex-shrink-0">error</span>
+              {{ barcodeError() }}
+            </p>
+          }
+        </div>
+      </div>
 
       @if (isEditMode()) {
         <!-- Toggle isActive (solo en edición) -->
@@ -563,7 +585,7 @@ export class ProductFormComponent {
           this.markAllTouched();
         }
       },
-      { allowSignalWrites: true }
+      { allowSignalWrites: true },
     );
   }
 
@@ -600,4 +622,3 @@ export class ProductFormComponent {
     this.unitIdTouched.set(true);
   }
 }
-

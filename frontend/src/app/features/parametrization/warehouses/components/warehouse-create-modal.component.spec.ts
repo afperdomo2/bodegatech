@@ -18,9 +18,7 @@ describe('WarehouseCreateModalComponent', () => {
   }
 
   function textInputs(root: HTMLElement): HTMLInputElement[] {
-    return Array.from(
-      root.querySelectorAll('input[type="text"]') as NodeListOf<HTMLInputElement>,
-    );
+    return Array.from(root.querySelectorAll('input[type="text"]') as NodeListOf<HTMLInputElement>);
   }
 
   function textareas(root: HTMLElement): HTMLTextAreaElement[] {

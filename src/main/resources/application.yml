@@ -1,8 +1,6 @@
 spring:
   application:
     name: bodegatech
-  config:
-    import: optional:file:./.env[.properties]
   jpa:
     hibernate:
       ddl-auto: validate
@@ -14,11 +12,13 @@ spring:
     open-in-view: false
   datasource:
     driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+      minimum-idle: ${DB_POOL_MIN_IDLE:5}
+      connection-timeout: ${DB_POOL_TIMEOUT:30000}
   liquibase:
     enabled: true
     change-log: classpath:db/changelog/db.changelog-master.yaml
-  profiles:
-    active: dev
 
 logging:
   level:
@@ -27,6 +27,14 @@ logging:
 
 server:
   port: 8080
+  servlet:
+    session:
+      timeout: ${SESSION_TIMEOUT:8h}
+      cookie:
+        name: ${SESSION_COOKIE_NAME:BODEGATECH_SESSION}
+        http-only: true
+        same-site: ${SESSION_COOKIE_SAME_SITE:lax}
+        secure: ${SESSION_COOKIE_SECURE:false}
 
 management:
   endpoints:
@@ -59,6 +67,20 @@ app:
     allow-credentials: ${CORS_ALLOW_CREDENTIALS:true}
     max-age: ${CORS_MAX_AGE:3600}
   api-key: ${API_KEY}
+  auth:
+    registration-enabled: ${APP_AUTH_REGISTRATION_ENABLED:true}
+  security:
+    remember-me-key: ${REMEMBER_ME_KEY:dev-only-remember-me-key-change-in-production}
+    remember-me-validity-days: ${REMEMBER_ME_VALIDITY_DAYS:30}
+    remember-me-cookie-name: ${REMEMBER_ME_COOKIE_NAME:BODEGATECH_REMEMBER_ME}
+    remember-me-secure-cookie: ${REMEMBER_ME_SECURE_COOKIE:false}
+    csrf-cookie-domain: ${CSRF_COOKIE_DOMAIN:}
+  admin:
+    bootstrap:
+      enabled: ${APP_ADMIN_BOOTSTRAP_ENABLED:false}
+    name: ${APP_ADMIN_NAME:Administrador}
+    email: ${APP_ADMIN_EMAIL:}
+    password: ${APP_ADMIN_PASSWORD:}
   aws:
     region: ${AWS_REGION:us-east-2}
     access-key-id: ${AWS_ACCESS_KEY_ID:}

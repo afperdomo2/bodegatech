@@ -6,7 +6,10 @@ import com.afperdomo.bodegatech.module.inventorymovement.dto.response.InventoryM
 import com.afperdomo.bodegatech.module.inventorymovement.service.InventoryMovementService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -15,6 +18,8 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -25,6 +30,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Tests de contrato HTTP de {@link InventoryMovementController}.
  */
+@AutoConfigureMockMvc(addFilters = false)
 @WebMvcTest(controllers = InventoryMovementController.class, properties = "app.api-key=test-api-key")
 class InventoryMovementApiContractTest {
 
@@ -112,5 +118,18 @@ class InventoryMovementApiContractTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.id").value(movementId.toString()))
                 .andExpect(jsonPath("$.data.type").value("PURCHASE_ENTRY"));
+    }
+
+    @Test
+    void listMovementsForwardsSearchTerm() throws Exception {
+        PageRequest pageable = PageRequest.of(0, 10);
+        when(movementService.findAll(any(), eq("fac-001")))
+                .thenReturn(new PageImpl<>(List.of(), pageable, 0));
+
+        mockMvc.perform(get(BASE_PATH).param("q", "fac-001"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.items").isEmpty());
+
+        verify(movementService).findAll(any(), eq("fac-001"));
     }
 }

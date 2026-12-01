@@ -158,10 +158,10 @@ class ProductControllerTest {
     void getAllProductsReturnsPagedResponse() {
         Pageable pageable = PageRequest.of(0, 10, Sort.by(Sort.Direction.DESC, "createdAt"));
         Page<ProductSummaryDto> page = new PageImpl<>(List.of(summaryDto), pageable, 1);
-        when(productService.findAllProducts(any(Pageable.class), any())).thenReturn(page);
+        when(productService.findAllProducts(any(Pageable.class), any(), any())).thenReturn(page);
 
         ResponseEntity<ApiResponse<PagedResponse<ProductSummaryDto>>> response =
-                productController.getAllProducts(1, 10, "createdAt", Sort.Direction.DESC, true);
+                productController.getAllProducts(1, 10, "createdAt", Sort.Direction.DESC, true, null);
 
         assertNotNull(response);
         assertEquals(HttpStatus.OK, response.getStatusCode());
@@ -170,32 +170,32 @@ class ProductControllerTest {
         assertEquals(1, response.getBody().getData().getItems().size());
         assertEquals(1, response.getBody().getData().getTotalElements());
         assertEquals(1, response.getBody().getData().getCurrentPage());
-        verify(productService).findAllProducts(any(Pageable.class), any());
+        verify(productService).findAllProducts(any(Pageable.class), any(), any());
     }
 
     @Test
     void getAllProductsPassesNullWhenNoStatusFilter() {
         Pageable pageable = PageRequest.of(0, 10, Sort.by(Sort.Direction.DESC, "createdAt"));
         Page<ProductSummaryDto> page = new PageImpl<>(List.of(summaryDto), pageable, 1);
-        when(productService.findAllProducts(any(Pageable.class), isNull())).thenReturn(page);
+        when(productService.findAllProducts(any(Pageable.class), isNull(), isNull())).thenReturn(page);
 
         ResponseEntity<ApiResponse<PagedResponse<ProductSummaryDto>>> response =
-                productController.getAllProducts(1, 10, "createdAt", Sort.Direction.DESC, null);
+                productController.getAllProducts(1, 10, "createdAt", Sort.Direction.DESC, null, null);
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
-        verify(productService).findAllProducts(any(Pageable.class), isNull());
+        verify(productService).findAllProducts(any(Pageable.class), isNull(), isNull());
     }
 
     @Test
     void getAllProductsFallsBackToCreatedAtWhenSortFieldIsNotAllowed() {
         Pageable pageable = PageRequest.of(0, 10, Sort.by(Sort.Direction.ASC, "createdAt"));
         Page<ProductSummaryDto> page = new PageImpl<>(List.of(summaryDto), pageable, 1);
-        when(productService.findAllProducts(any(Pageable.class), isNull())).thenReturn(page);
+        when(productService.findAllProducts(any(Pageable.class), isNull(), isNull())).thenReturn(page);
 
-        productController.getAllProducts(1, 10, "dropTable", Sort.Direction.ASC, null);
+        productController.getAllProducts(1, 10, "dropTable", Sort.Direction.ASC, null, null);
 
         ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
-        verify(productService).findAllProducts(pageableCaptor.capture(), isNull());
+        verify(productService).findAllProducts(pageableCaptor.capture(), isNull(), isNull());
         assertEquals(Sort.by(Sort.Direction.ASC, "createdAt"), pageableCaptor.getValue().getSort());
     }
 
@@ -203,12 +203,12 @@ class ProductControllerTest {
     void getAllProductsAddsCreatedAtTiebreakerForAllowedSortField() {
         Pageable pageable = PageRequest.of(0, 10, Sort.by(Sort.Direction.ASC, "name"));
         Page<ProductSummaryDto> page = new PageImpl<>(List.of(summaryDto), pageable, 1);
-        when(productService.findAllProducts(any(Pageable.class), isNull())).thenReturn(page);
+        when(productService.findAllProducts(any(Pageable.class), isNull(), isNull())).thenReturn(page);
 
-        productController.getAllProducts(1, 10, "name", Sort.Direction.ASC, null);
+        productController.getAllProducts(1, 10, "name", Sort.Direction.ASC, null, null);
 
         ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
-        verify(productService).findAllProducts(pageableCaptor.capture(), isNull());
+        verify(productService).findAllProducts(pageableCaptor.capture(), isNull(), isNull());
         assertEquals(
                 Sort.by(Sort.Direction.ASC, "name").and(Sort.by(Sort.Direction.DESC, "createdAt")),
                 pageableCaptor.getValue().getSort());

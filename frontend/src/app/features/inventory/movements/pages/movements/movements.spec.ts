@@ -1,7 +1,10 @@
 import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
-import type { InventoryMovementDto, InventoryMovementSummaryDto } from '../../../../../core/models/responses/movement.responses';
+import type {
+  InventoryMovementDto,
+  InventoryMovementSummaryDto,
+} from '../../../../../core/models/responses/movement.responses';
 import type { RouterQueryStub } from '../../../../../../testing/mocks';
 import { mockRouterQuery } from '../../../../../../testing/mocks';
 import { movement, movementSummary } from '../../../../../../testing/fixtures';
@@ -75,10 +78,32 @@ describe('MovementsComponent', () => {
   it('carga los movimientos según la página y el orden de la URL', () => {
     const { element } = setup();
 
-    expect(state.loadMovements).toHaveBeenCalledWith(2, 10, 'createdAt', 'asc');
+    expect(state.loadMovements).toHaveBeenCalledWith(2, 10, 'createdAt', 'asc', '');
     expect(element.textContent).toContain('Más antiguos');
     expect(element.textContent).toContain('Bodega principal');
     expect(element.textContent).toContain('BOD-01');
+  });
+
+  it('carga el listado con la búsqueda de la URL', () => {
+    const fixture = TestBed.createComponent(MovementsComponent);
+    fixture.detectChanges();
+    routeStub.setParams({ page: '2', dir: 'asc', q: 'fac-001' });
+    fixture.detectChanges();
+
+    expect(state.loadMovements).toHaveBeenLastCalledWith(2, 10, 'createdAt', 'asc', 'fac-001');
+  });
+
+  it('guarda la búsqueda en la URL y reinicia la página', () => {
+    const { component } = setup();
+
+    component.onSearch('  fac-001  ');
+
+    expect(routeStub.router.navigate).toHaveBeenCalledWith([], {
+      relativeTo: routeStub.route,
+      queryParams: { q: 'fac-001', page: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   });
 
   it('actualiza la URL al cambiar de página', () => {
@@ -135,7 +160,7 @@ describe('MovementsComponent', () => {
 
     component.onRefresh();
 
-    expect(state.loadMovements).toHaveBeenCalledWith(2, 10, 'createdAt', 'asc');
+    expect(state.loadMovements).toHaveBeenCalledWith(2, 10, 'createdAt', 'asc', '');
   });
 
   it('carga el detalle y abre el modal al seleccionar una fila', () => {

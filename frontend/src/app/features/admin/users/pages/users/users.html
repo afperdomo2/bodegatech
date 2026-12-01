@@ -1,0 +1,256 @@
+<div class="flex flex-col gap-6 p-6 md:p-8">
+  <bt-page-header
+    title="Usuarios"
+    subtitle="Administra las cuentas y roles del sistema"
+    [compact]="true"
+  >
+    <div class="flex flex-wrap items-center gap-2">
+      <bt-button
+        variant="secondary"
+        icon="refresh"
+        size="sm"
+        (click)="refresh()"
+        ariaLabel="Refrescar listado"
+      >
+        Refrescar
+      </bt-button>
+      <bt-button icon="person_add" (click)="openCreate()">Nuevo usuario</bt-button>
+    </div>
+  </bt-page-header>
+
+  <div class="rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
+    <div class="flex items-center gap-4">
+      <bt-segmented-control
+        class="min-w-0"
+        [options]="statusOptions()"
+        [value]="status()"
+        (valueChange)="onStatusChange($event)"
+      />
+    </div>
+
+    <div
+      class="mt-4 flex flex-col gap-2 border-t border-outline-variant/60 pt-4 sm:flex-row sm:flex-wrap sm:items-center"
+    >
+      <bt-search-input
+        class="w-full sm:max-w-[22rem]"
+        placeholder="Buscar por nombre o email..."
+        ariaLabel="Buscar usuarios"
+        [debounceMs]="300"
+        [value]="search()"
+        (searchChange)="onSearch($event)"
+      />
+
+      <div class="flex flex-wrap items-center gap-2 sm:ml-auto">
+        <bt-dropdown-menu
+          icon="badge"
+          [label]="roleFilterLabel()"
+          ariaLabel="Filtrar por rol"
+          [items]="roleItems"
+          [value]="role() ?? ''"
+          (itemSelect)="onRoleChange($event)"
+        />
+
+        <bt-dropdown-menu
+          icon="sort"
+          [label]="sortLabel()"
+          ariaLabel="Ordenar el listado"
+          [items]="sortItems"
+          [value]="sortValue()"
+          (itemSelect)="onSortChange($event)"
+        />
+      </div>
+    </div>
+
+    @if (hasActiveFilters()) {
+      <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-outline-variant/60 pt-3">
+        @if (role(); as activeRole) {
+          <span
+            class="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary"
+          >
+            Rol: {{ roleLabel(activeRole) }}
+            <button
+              type="button"
+              (click)="onRoleChange('')"
+              class="rounded-full p-0.5 transition-colors duration-fast hover:bg-primary/10"
+              aria-label="Quitar filtro de rol"
+            >
+              <span class="material-symbols-outlined text-sm">close</span>
+            </button>
+          </span>
+        }
+
+        @if (search()) {
+          <span
+            class="inline-flex max-w-[16rem] items-center gap-1.5 rounded-full bg-surface-container px-3 py-1 text-xs font-medium text-on-surface-variant"
+            [title]="search()"
+          >
+            <span class="truncate">«{{ search() }}»</span>
+            <button
+              type="button"
+              (click)="onSearch('')"
+              class="rounded-full p-0.5 transition-colors duration-fast hover:bg-surface-container-high"
+              aria-label="Quitar búsqueda"
+            >
+              <span class="material-symbols-outlined text-sm">close</span>
+            </button>
+          </span>
+        }
+      </div>
+    }
+  </div>
+
+  @if (state.generalError()) {
+    <div
+      class="flex items-start gap-3 rounded-xl border border-error/30 bg-error-container/60 px-4 py-3 text-sm text-on-error-container"
+      role="alert"
+    >
+      <span class="material-symbols-outlined mt-0.5 text-lg" aria-hidden="true">error</span>
+      <p>{{ state.generalError() }}</p>
+    </div>
+  }
+
+  @if (state.isEmpty()) {
+    <div class="flex items-center justify-center rounded-xl bg-surface-container py-12">
+      <div class="text-center">
+        <span class="material-symbols-outlined mb-4 text-5xl text-on-surface-variant/30"
+          >group</span
+        >
+        <p class="text-on-surface-variant">{{ emptyDescription() }}</p>
+        @if (!hasActiveFilters() && status() !== 'all') {
+          <bt-button class="mt-4" variant="link" size="sm" (click)="showAllUsers()"
+            >Ver todos los usuarios</bt-button
+          >
+        } @else if (!hasActiveFilters()) {
+          <bt-button class="mt-4" variant="link" size="sm" (click)="openCreate()"
+            >Crear el primer usuario</bt-button
+          >
+        }
+      </div>
+    </div>
+  } @else {
+    <bt-data-table
+      [columns]="tableColumns"
+      [data]="state.items()"
+      [currentPage]="state.currentPage()"
+      [pageSize]="state.pageSize()"
+      [totalItems]="state.totalElements()"
+      [loading]="state.isLoading()"
+      [showImagesAction]="false"
+      [sortField]="headerSortField()"
+      [sortDirection]="sortDirection()"
+      (pageChange)="onPageChange($event)"
+      (editClick)="openEdit($any($event))"
+      (deleteClick)="openDelete($any($event))"
+      (sortChange)="onSortChange($event)"
+    >
+      <ng-template btCell="roles" let-row="row">
+        <div class="flex flex-wrap gap-1">
+          @for (role of row.roles; track role) {
+            <span
+              [class]="
+                'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ' +
+                roleClass(role)
+              "
+            >
+              {{ roleLabel(role) }}
+            </span>
+          }
+        </div>
+      </ng-template>
+
+      <ng-template btCell="status" let-row="row">
+        <span
+          [class]="
+            'inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ' +
+            statusClass(row)
+          "
+        >
+          {{ statusLabel(row) }}
+        </span>
+      </ng-template>
+
+      <ng-template btCell="lastLoginAt" let-row="row">
+        @if (row.lastLoginAt) {
+          <span [title]="row.lastLoginAt">{{ row.lastLoginAt | date: 'short' }}</span>
+        } @else {
+          <span class="text-on-surface-variant">Nunca</span>
+        }
+      </ng-template>
+
+      <ng-template btCell="actions" let-row="row">
+        @if (!row.deletedAt) {
+          <div class="flex items-center justify-center gap-1">
+            <button
+              type="button"
+              (click)="openEdit(row)"
+              class="rounded-lg p-2 text-on-surface-variant transition-colors hover:bg-surface-container hover:text-on-surface"
+              aria-label="Editar usuario"
+            >
+              <span class="material-symbols-outlined text-xl">edit</span>
+            </button>
+            @if (!isSelf(row)) {
+              <button
+                type="button"
+                (click)="openToggleActive(row)"
+                class="rounded-lg p-2 text-on-surface-variant transition-colors hover:bg-surface-container hover:text-on-surface"
+                [attr.aria-label]="row.isActive ? 'Desactivar usuario' : 'Reactivar usuario'"
+              >
+                <span class="material-symbols-outlined text-xl">{{
+                  row.isActive ? 'power_settings_new' : 'play_circle'
+                }}</span>
+              </button>
+              <button
+                type="button"
+                (click)="openDelete(row)"
+                class="rounded-lg p-2 text-error transition-colors hover:bg-error/10"
+                aria-label="Eliminar usuario"
+              >
+                <span class="material-symbols-outlined text-xl">delete</span>
+              </button>
+            }
+          </div>
+        } @else {
+          <span class="text-xs text-on-surface-variant">Sin acciones</span>
+        }
+      </ng-template>
+    </bt-data-table>
+  }
+</div>
+
+<bt-user-create-modal [fieldErrors]="state.fieldErrors()" />
+<bt-user-edit-modal
+  [user]="state.selectedDetail()"
+  [loading]="state.isLoadingDetail()"
+  [lockAccess]="isSelf(state.selectedDetail())"
+  [fieldErrors]="state.fieldErrors()"
+/>
+
+<ng-template #deleteModal>
+  <div class="space-y-3 text-sm text-on-surface">
+    <p>
+      ¿Eliminar a <strong>{{ selectedUser()?.name }}</strong
+      >?
+    </p>
+    <p class="text-on-surface-variant">
+      La cuenta dejará de aparecer en el listado y no podrá iniciar sesión. Se conserva el historial
+      y sus relaciones. Esta acción no se puede deshacer desde la interfaz.
+    </p>
+  </div>
+</ng-template>
+
+<ng-template #toggleModal>
+  <div class="space-y-3 text-sm text-on-surface">
+    <p>
+      ¿{{ selectedUser()?.isActive ? 'Desactivar' : 'Reactivar' }} a
+      <strong>{{ selectedUser()?.name }}</strong
+      >?
+    </p>
+    <p class="text-on-surface-variant">
+      @if (selectedUser()?.isActive) {
+        Se cerrarán sus sesiones activas y no podrá iniciar sesión hasta que lo reactives.
+      } @else {
+        Podrá volver a iniciar sesión con su contraseña actual.
+      }
+    </p>
+  </div>
+</ng-template>

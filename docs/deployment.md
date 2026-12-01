@@ -12,7 +12,7 @@
 ## Desarrollo local
 
 ```bash
-# 1. Crear variables de entorno locales
+# 1. Crear variables de entorno locales (solo perfil dev)
 cp .env.example .env
 
 # 2. Levantar base de datos
@@ -20,12 +20,22 @@ docker compose -f compose.dev.yml up -d
 
 # 3. Backend
 ./gradlew bootRun
-# Activa perfil 'dev' por defecto: Liquibase aplica migraciones, Hibernate valida esquema
+# La tarea activa el perfil 'dev': Liquibase aplica migraciones, Hibernate valida esquema
 
 # 4. Frontend (en otra terminal)
 cd frontend
 pnpm start
 ```
+
+`.env` solo lo importa `application-dev.yml`. En producción no se lee ningún `.env`:
+las variables se inyectan desde el entorno del despliegue o un secret manager.
+
+### Datos de ejemplo (solo dev)
+
+El perfil `dev` usa `db/changelog-dev.yaml` (maestro + seed). Para recargarlos desde cero,
+`make seed` recrea el volumen de PostgreSQL y arranca el backend. `db.changelog-master.yaml` no
+incluye el seed, así que `test` y `prod` nunca reciben datos de ejemplo. Detalle en
+[ADR-0015](adr/0015-datos-semilla-solo-en-desarrollo.md).
 
 ## Build de producción
 
@@ -42,6 +52,22 @@ cd frontend
 pnpm build
 # Artefacto → frontend/dist/bodegatech-ui/
 ```
+
+El build de producción incrusta `environment.prod.ts` como **fallback**. La configuración real se
+inyecta en runtime desde variables de entorno:
+
+```bash
+API_URL=https://api.bodegatech.com/api REGISTRATION_ENABLED=false \
+  ./scripts/frontend-config.sh
+# o, desde la raíz: make config-frontend
+
+# Escribe frontend/dist/bodegatech-ui/browser/config.json:
+# { "apiUrl": "...", "registrationEnabled": false }
+```
+
+`config.json` debe servirse junto a `index.html` y con `Cache-Control: no-cache`. Si falta o trae
+valores vacíos, la SPA usa los del build. El mismo artefacto sirve para cualquier entorno cambiando
+solo ese archivo (ADR-0016).
 
 ## Releases y versión
 
@@ -61,14 +87,66 @@ No se edita la versión a mano. El proceso está en
 
 El perfil `prod` usa `ddl-auto: validate` (Hibernate solo valida, no modifica). Liquibase gestiona el esquema. Requiere estas variables:
 
-| Variable | Descripción |
-|----------|-------------|
-| `DB_URL` | JDBC URL de PostgreSQL |
-| `DB_USER` | Usuario de la BD |
-| `DB_PASSWORD` | Contraseña de la BD |
-| `SERVER_PORT` | Puerto del servidor (ej: `8080`) |
+| Variable | Obligatoria / default | Descripción |
+|----------|----------------------|-------------|
+| `DB_URL` | Obligatoria | JDBC URL de PostgreSQL |
+| `DB_USER` | Obligatoria | Usuario de la BD |
+| `DB_PASSWORD` | Obligatoria / secreta | Contraseña de la BD |
+| `SERVER_PORT` | `8080` | Puerto del servidor |
+| `API_KEY` | Obligatoria, no vacía / secreta | Secreto para callbacks internos de Lambda. La app no arranca si está vacía |
+| `REMEMBER_ME_KEY` | Obligatoria / secreta | Firma los tokens de remember-me. Sin default en prod |
+| `REMEMBER_ME_VALIDITY_DAYS` | `30` | Días de validez del token persistente |
+| `REMEMBER_ME_SECURE_COOKIE` | `true` | Cookie remember-me con `Secure` |
+| `REMEMBER_ME_COOKIE_NAME` | `BODEGATECH_REMEMBER_ME` | Nombre de la cookie persistente |
+| `SESSION_TIMEOUT` | `8h` | Inactividad máxima de la sesión |
+| `SESSION_COOKIE_NAME` | `BODEGATECH_SESSION` | Nombre de la cookie de sesión |
+| `SESSION_COOKIE_SECURE` | `true` | Cookie de sesión con `Secure` (requiere HTTPS) |
+| `SESSION_COOKIE_SAME_SITE` | `lax` | `none` solo si frontend y API están en sitios distintos |
+| `CSRF_COOKIE_DOMAIN` | Vacío | `.bodegatech.com` si la SPA y la API están en subdominios distintos |
+| `SERVER_SERVLET_SESSION_COOKIE_DOMAIN` | Vacío | Dominio opcional de la cookie de sesión |
+| `APP_AUTH_REGISTRATION_ENABLED` | `false` | Registro público deshabilitado en prod |
+| `APP_ADMIN_BOOTSTRAP_ENABLED` | `false` | `true` solo durante la creación inicial del admin |
+| `APP_ADMIN_NAME` | `Administrador` | Nombre del admin inicial |
+| `APP_ADMIN_EMAIL` | Solo si bootstrap | Email del admin inicial |
+| `APP_ADMIN_PASSWORD` | Solo si bootstrap / secreta | Contraseña del admin inicial; retirar tras el primer arranque |
+| `CORS_ALLOWED_ORIGINS` | Obligatoria | Origen(es) permitidos; en prod usar el dominio real. La app no arranca si falta |
+| `CORS_ALLOWED_METHODS` | `GET,POST,PUT,DELETE,PATCH,OPTIONS` | Métodos permitidos |
+| `CORS_ALLOWED_HEADERS` | `*` | Headers permitidos (`X-XSRF-TOKEN` debe estar cubierto) |
+| `CORS_ALLOW_CREDENTIALS` | `true` | Necesario para cookies |
+| `CORS_MAX_AGE` | `3600` | Caché del preflight |
+| `AWS_S3_BUCKET_NAME` | Obligatoria | Bucket de imágenes. Sin default en prod |
+| `AWS_S3_PUBLIC_URL` | Obligatoria | URL pública/CDN de las imágenes. Sin default en prod |
+| `DB_POOL_SIZE` | `10` | Conexiones máximas del pool Hikari |
+| `DB_POOL_MIN_IDLE` | `5` | Conexiones mínimas inactivas del pool |
+| `DB_POOL_TIMEOUT` | `30000` | Timeout para obtener conexión, en milisegundos |
 
-Activar perfil: `java -jar bodegatech.jar --spring.profiles.active=prod`
+Activar perfil: `SPRING_PROFILES_ACTIVE=prod java -jar bodegatech.jar` (o `--spring.profiles.active=prod`).
+El artefacto **no** activa ningún perfil: sin esta variable arranca sin configuración de datasource y
+falla. Nunca se despliega con el perfil `dev`.
+
+### Credenciales AWS
+
+`AWS_ACCESS_KEY_ID` y `AWS_SECRET_ACCESS_KEY` son **opcionales**. Si están vacías, el SDK usa
+`DefaultCredentialsProvider` (rol IAM de la instancia, tarea ECS/EKS, perfil local o variables
+estándar). En AWS lo recomendado es no definir claves estáticas y dar permisos S3 al rol.
+
+### Autenticación y cookies
+
+- La sesión usa una cookie `HttpOnly` llamada `BODEGATECH_SESSION`, con `SameSite=Lax` y
+  `Secure` en producción. Requiere HTTPS.
+- El “mantener sesión iniciada” usa una segunda cookie `HttpOnly` y un token persistente en la
+  tabla `persistent_logins`. El token rota en cada uso y se revoca con el logout.
+- Si el frontend y la API están en dominios distintos, hay que configurar
+  `SameSite=None; Secure` y CORS con credenciales. Es más simple servirlos bajo el mismo origen
+  con un reverse proxy (`/api` → backend).
+- Sin una tabla de sesiones compartida, un reinicio del backend cierra las sesiones activas;
+  los usuarios con remember-me vuelven a entrar automáticamente. Para varias instancias o
+  sesiones persistentes, añadir Spring Session JDBC sobre PostgreSQL.
+- La revocación de sesiones al desactivar un usuario usa `SessionRegistry`, que es por
+  instancia. Con varias instancias, Spring Session JDBC/Redis es obligatorio para revocar
+  en todas.
+- El primer `ADMIN` se crea con `APP_ADMIN_BOOTSTRAP_ENABLED=true` y las variables
+  `APP_ADMIN_*`; el bootstrap es idempotente y no actualiza la contraseña si el admin ya existe.
 
 ## Docker Compose
 
@@ -148,8 +226,10 @@ promueve a `main` mediante PR; ver [`../CONTRIBUTING.md`](../CONTRIBUTING.md).
 2. Setup pnpm 10.30.3 + Node.js 22
 3. `pnpm install --frozen-lockfile` — descarga dependencias (lockfile es inmutable en CI)
 4. `pnpm lint` — ESLint
-5. `pnpm build` — lint + build producción (mismo orden que local)
-6. `pnpm test` — tests unitarios
+5. `pnpm format:check` — Prettier
+6. `pnpm build` — lint + build producción (mismo orden que local)
+7. `pnpm test:coverage` — tests unitarios + cobertura y umbral de Vitest
+8. Upload a Codecov (OIDC, flag `frontend`)
 
 **Implicación para agentes:**
 - Si cambias `frontend/package.json`, **debes actualizar `frontend/pnpm-lock.yaml`** o el CI falla en step 3
@@ -163,7 +243,11 @@ Se activa en push/PR a `main` y `develop` cuando cambian `src/main/**`, `src/tes
 1. Checkout del código
 2. Setup Java 25 (Temurin) con caché de Gradle
 3. `./gradlew test jacocoTestReport jacocoTestCoverageVerification --no-daemon`
-4. Subida de reportes de tests y JaCoCo como artefacto
+4. Upload a Codecov (OIDC, flag `backend`, `jacocoTestReport.xml`)
+5. Subida de reportes de tests y JaCoCo como artefacto
+
+La cobertura se publica en Codecov con OIDC (`id-token: write`), sin `CODECOV_TOKEN`. El
+repositorio debe tener instalada la GitHub App de Codecov; ver [`adr/0017`](adr/0017-publicacion-de-cobertura-en-codecov.md).
 
 Testcontainers usa el Docker del runner de GitHub Actions; no hace falta `docker compose`.
 

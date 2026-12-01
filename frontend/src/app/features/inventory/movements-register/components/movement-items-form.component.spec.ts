@@ -23,7 +23,9 @@ describe('MovementItemsFormComponent', () => {
 
   function quantityInputs(fixture: ReturnType<typeof create>): HTMLInputElement[] {
     return Array.from(
-      fixture.nativeElement.querySelectorAll('input[type="number"]') as NodeListOf<HTMLInputElement>,
+      fixture.nativeElement.querySelectorAll(
+        'input[type="number"]',
+      ) as NodeListOf<HTMLInputElement>,
     );
   }
 

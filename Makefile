@@ -15,9 +15,10 @@ HOST_ARCH := $(shell uname -m)
 CF_ARCH := $(if $(filter aarch64 arm64,$(HOST_ARCH)),arm64,amd64)
 
 .DEFAULT_GOAL := help
-.PHONY: help setup env up down reset logs psql backend build-backend \
+.PHONY: help setup env up down reset seed logs psql backend build-backend \
 	test-backend test-backend-coverage test-class health install frontend build-frontend \
-	test-frontend lint format build test clean adr hooks \
+	test-frontend lint format format-check lint-fix build test clean adr hooks \
+	config-frontend \
 	tf-fmt tf-validate tf-bootstrap tf-init tf-init-reconfigure tf-plan tf-apply tf-output tf-destroy \
 	tunnel-install tunnel
 
@@ -49,6 +50,12 @@ reset: ## Borra el volumen de PostgreSQL y lo recrea
 	$(COMPOSE) down -v
 	$(COMPOSE) up -d
 
+seed: ## Recrea la BD y arranca el backend con datos de ejemplo (borra el volumen)
+	$(COMPOSE) down -v
+	$(COMPOSE) up -d --wait
+	@echo "Arrancando backend: Liquibase aplicará esquema + datos semilla. Ctrl-C para salir."
+	$(GRADLE) bootRun
+
 logs: ## Sigue los logs de PostgreSQL
 	$(COMPOSE) logs -f postgres
 
@@ -77,10 +84,19 @@ frontend: ## Arranca el frontend en :4200
 build-frontend: ## Lint + build del frontend
 	cd $(FRONTEND) && $(PNPM) build
 
+config-frontend: ## Escribe config.json runtime desde API_URL/REGISTRATION_ENABLED
+	./scripts/frontend-config.sh
+
 lint: ## ESLint del frontend (sin corregir)
 	cd $(FRONTEND) && $(PNPM) lint
 
-format: ## ESLint del frontend con --fix
+format: ## Prettier del frontend (reescribe)
+	cd $(FRONTEND) && $(PNPM) format
+
+format-check: ## Prettier del frontend (comprueba, sin escribir)
+	cd $(FRONTEND) && $(PNPM) format:check
+
+lint-fix: ## ESLint del frontend con --fix
 	cd $(FRONTEND) && $(PNPM) lint:fix
 
 # --- Terraform (AWS dev) ---

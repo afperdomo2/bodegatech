@@ -5,10 +5,7 @@ import type {
   ProblemDetail,
   StatusStatsDto,
 } from '../app/core/models/api.models';
-import type {
-  CategoryDetail,
-  CategoryDto,
-} from '../app/core/models/responses/category.responses';
+import type { CategoryDetail, CategoryDto } from '../app/core/models/responses/category.responses';
 import type {
   InventoryDto,
   InventoryStatsDto,
@@ -19,6 +16,8 @@ import type {
   InventoryMovementSummaryDto,
   MovementDetailDto,
 } from '../app/core/models/responses/movement.responses';
+import type { DashboardSummaryDto } from '../app/core/models/responses/dashboard.responses';
+import type { ReportSummaryDto } from '../app/core/models/responses/report.responses';
 import type {
   ProductDetail,
   ProductDto,
@@ -41,10 +40,7 @@ export function ok<T>(data: T, message?: string): ApiResponse<T> {
 }
 
 /** Respuesta paginada con valores coherentes por defecto. */
-export function paged<T>(
-  items: T[],
-  overrides: Partial<PagedResponse<T>> = {},
-): PagedResponse<T> {
+export function paged<T>(items: T[], overrides: Partial<PagedResponse<T>> = {}): PagedResponse<T> {
   const pageSize = overrides.pageSize ?? (items.length || 10);
   const totalElements = overrides.totalElements ?? items.length;
   const totalPages = overrides.totalPages ?? Math.max(1, Math.ceil(totalElements / pageSize));
@@ -200,9 +196,7 @@ export function unit(overrides: Partial<MeasurementUnitDto> = {}): MeasurementUn
   };
 }
 
-export function unitDetail(
-  overrides: Partial<MeasurementUnitDetail> = {},
-): MeasurementUnitDetail {
+export function unitDetail(overrides: Partial<MeasurementUnitDetail> = {}): MeasurementUnitDetail {
   return {
     ...unit(),
     updatedAt: '2026-10-06T09:20:00',
@@ -314,9 +308,7 @@ export function inventory(overrides: Partial<InventoryDto> = {}): InventoryDto {
   };
 }
 
-export function inventoryStats(
-  overrides: Partial<InventoryStatsDto> = {},
-): InventoryStatsDto {
+export function inventoryStats(overrides: Partial<InventoryStatsDto> = {}): InventoryStatsDto {
   return { total: 15, lowStock: 4, ...overrides };
 }
 
@@ -338,9 +330,7 @@ export function movementSummary(
   };
 }
 
-export function movementDetail(
-  overrides: Partial<MovementDetailDto> = {},
-): MovementDetailDto {
+export function movementDetail(overrides: Partial<MovementDetailDto> = {}): MovementDetailDto {
   return {
     id: 'movd-1',
     productId: 'prod-1',
@@ -368,6 +358,71 @@ export function movement(overrides: Partial<InventoryMovementDto> = {}): Invento
     observations: 'Ingreso por compra',
     detailCount: 1,
     details: [movementDetail()],
+    ...overrides,
+  };
+}
+
+// ========== Dashboard ==========
+
+export function dashboardSummary(
+  overrides: Partial<DashboardSummaryDto> = {},
+): DashboardSummaryDto {
+  return {
+    kpis: {
+      inventoryValue: 1245000,
+      lowStockCount: 14,
+      criticalStockCount: 2,
+      activeWarehouses: 3,
+      inactiveWarehouses: 2,
+      movementsToday: 27,
+      movementsTrendPct: 8,
+    },
+    movementSeries: [
+      { date: '2026-11-25', entries: 120, exits: 85 },
+      { date: '2026-11-26', entries: 0, exits: 40 },
+    ],
+    recentMovements: [
+      {
+        id: 'mov-1',
+        type: MovementType.PURCHASE_ENTRY,
+        warehouseName: 'Bodega Central',
+        units: 50,
+        itemCount: 1,
+        occurredAt: '2026-11-20T14:00:00',
+      },
+      {
+        id: 'mov-2',
+        type: MovementType.SALE_EXIT,
+        warehouseName: 'Bodega Norte',
+        units: 5,
+        itemCount: 1,
+        occurredAt: '2026-11-19T09:00:00',
+      },
+    ],
+    ...overrides,
+  };
+}
+
+// ========== Reportes ==========
+
+export function reportSummary(overrides: Partial<ReportSummaryDto> = {}): ReportSummaryDto {
+  return {
+    kpis: {
+      exitVolume: 24592,
+      exitVolumeTrendPct: 12.5,
+      turnover: 4.8,
+      stockoutIncidents: 12,
+      stockoutIncidentsTrendPct: -14.3,
+    },
+    series: [
+      { periodStart: '2026-11-23', entries: 3000, exits: 3200 },
+      { periodStart: '2026-11-30', entries: 2800, exits: 3500 },
+    ],
+    topProducts: [
+      { sku: 'PS-400-001', name: 'Panel Solar 400W', units: 1250, trend: 'UP' },
+      { sku: 'CABLE-MC4-50', name: 'Cable Tipo MC4 50M', units: 890, trend: 'DOWN' },
+      { sku: 'INV-HYB-006', name: 'Inversor Híbrido 6kW', units: 456, trend: 'FLAT' },
+    ],
     ...overrides,
   };
 }

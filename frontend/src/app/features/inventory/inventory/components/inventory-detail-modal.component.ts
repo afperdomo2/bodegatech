@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, input, type TemplateRef, ViewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  input,
+  type TemplateRef,
+  ViewChild,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import type { InventoryDto } from '../../../../core/models/responses/inventory.responses';
 import { ImageThumbnail } from '../../../../shared/components/image-thumbnail/image-thumbnail';
@@ -37,15 +44,18 @@ import {
         </div>
       } @else if (detail()) {
         <div class="space-y-6">
-
           <!-- Producto Header -->
           <div class="flex items-start gap-4 p-4 bg-gray-50 border border-gray-200 rounded-lg">
             <bt-image-thumbnail [src]="detail()!.product.mainImageUrl" [size]="64" alt="producto" />
             <div class="flex-1 min-w-0">
-              <h3 class="text-lg font-semibold text-on-surface truncate">{{ detail()!.product.name }}</h3>
+              <h3 class="text-lg font-semibold text-on-surface truncate">
+                {{ detail()!.product.name }}
+              </h3>
               <p class="text-sm text-on-surface-variant">SKU: {{ detail()!.product.sku }}</p>
               @if (detail()!.quantity <= detail()!.product.minStock) {
-                <span class="inline-flex items-center gap-1 mt-1 px-2 py-0.5 bg-warning/10 text-warning text-xs font-medium rounded-full">
+                <span
+                  class="inline-flex items-center gap-1 mt-1 px-2 py-0.5 bg-warning/10 text-warning text-xs font-medium rounded-full"
+                >
                   <span class="material-symbols-outlined text-xs">warning</span>
                   Stock bajo
                 </span>
@@ -55,7 +65,6 @@ import {
 
           <!-- Grid: Producto + Bodega + Stock metrics -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-
             <!-- Sección: Producto -->
             <div class="p-4 bg-gray-50 border border-gray-200 rounded-lg space-y-3">
               <div class="flex items-center gap-2 text-on-surface font-medium">
@@ -65,11 +74,15 @@ import {
               <div class="space-y-2 text-sm">
                 <div class="flex justify-between">
                   <span class="text-on-surface-variant">Precio venta</span>
-                  <span class="text-on-surface font-medium">{{ formatCurrency(detail()!.product.salePrice) }}</span>
+                  <span class="text-on-surface font-medium">{{
+                    formatCurrency(detail()!.product.salePrice)
+                  }}</span>
                 </div>
                 <div class="flex justify-between">
                   <span class="text-on-surface-variant">Precio costo</span>
-                  <span class="text-on-surface">{{ formatCurrency(detail()!.product.costPrice) }}</span>
+                  <span class="text-on-surface">{{
+                    formatCurrency(detail()!.product.costPrice)
+                  }}</span>
                 </div>
                 <div class="flex justify-between">
                   <span class="text-on-surface-variant">Stock mínimo</span>
@@ -102,13 +115,17 @@ import {
                 @if (detail()!.warehouse.location) {
                   <div class="flex justify-between">
                     <span class="text-on-surface-variant">Ubicación</span>
-                    <span class="text-on-surface text-right max-w-[160px] truncate">{{ detail()!.warehouse.location }}</span>
+                    <span class="text-on-surface text-right max-w-[160px] truncate">{{
+                      detail()!.warehouse.location
+                    }}</span>
                   </div>
                 }
                 @if (detail()!.warehouse.description) {
                   <div>
                     <span class="text-on-surface-variant text-sm">Descripción</span>
-                    <p class="text-on-surface text-sm mt-0.5">{{ detail()!.warehouse.description }}</p>
+                    <p class="text-on-surface text-sm mt-0.5">
+                      {{ detail()!.warehouse.description }}
+                    </p>
                   </div>
                 }
               </div>
@@ -147,7 +164,6 @@ import {
                 </div>
               </div>
             </div>
-
           </div>
         </div>
       }

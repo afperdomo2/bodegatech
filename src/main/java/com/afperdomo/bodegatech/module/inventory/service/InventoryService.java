@@ -29,13 +29,14 @@ public class InventoryService {
     private final InventoryMapper inventoryMapper;
 
     @Transactional(readOnly = true)
-    public Page<InventorySummaryDto> findAll(Pageable pageable, UUID warehouseId, UUID productId, Boolean lowStock) {
-        log.info("Obteniendo inventario. warehouseId={}, productId={}, lowStock={}, page={}, size={}",
-                warehouseId, productId, lowStock, pageable.getPageNumber(), pageable.getPageSize());
+    public Page<InventorySummaryDto> findAll(Pageable pageable, UUID warehouseId, UUID productId, Boolean lowStock, String search) {
+        log.info("Obteniendo inventario. warehouseId={}, productId={}, lowStock={}, búsqueda={}, page={}, size={}",
+                warehouseId, productId, lowStock, search, pageable.getPageNumber(), pageable.getPageSize());
 
         Specification<Inventory> spec = Specification.allOf(
                 InventorySpecifications.hasWarehouseId(warehouseId),
-                InventorySpecifications.hasProductId(productId)
+                InventorySpecifications.hasProductId(productId),
+                InventorySpecifications.matchesSearch(search)
         );
 
         if (lowStock != null && lowStock) {

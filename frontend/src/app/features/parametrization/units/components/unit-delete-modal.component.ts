@@ -1,4 +1,10 @@
-import { Component, input, ViewChild, type TemplateRef, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  input,
+  ViewChild,
+  type TemplateRef,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 @Component({
@@ -18,21 +24,22 @@ import { CommonModule } from '@angular/common';
 
         <!-- Confirmation Message -->
         <p class="text-sm text-on-surface">
-          ¿Está seguro de que desea eliminar la unidad <strong>{{ unitName() }}</strong>?
+          ¿Está seguro de que desea eliminar la unidad <strong>{{ unitName() }}</strong
+          >?
         </p>
 
         <!-- Warning -->
-        <p class="text-xs text-on-surface-variant italic">
-          Esta acción no se puede deshacer.
-        </p>
+        <p class="text-xs text-on-surface-variant italic">Esta acción no se puede deshacer.</p>
       </div>
     </ng-template>
   `,
-  styles: [`
-    :host {
-      display: none;
-    }
-  `]
+  styles: [
+    `
+      :host {
+        display: none;
+      }
+    `,
+  ],
 })
 export class UnitDeleteModalComponent {
   @ViewChild('deleteModalTemplate') templateRef!: TemplateRef<unknown>;

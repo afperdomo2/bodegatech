@@ -47,6 +47,17 @@
 - pnpm 10.30.3
 - TypeScript 5.9
 
+## Configuración runtime (`config.json`)
+
+- `RuntimeConfigService` (`core/config/`) carga `config.json`, servido junto a `index.html`, en un
+  `provideAppInitializer` **antes** de restaurar la sesión.
+- Campos: `apiUrl` (string no vacío) y `registrationEnabled` (boolean). Valores vacíos, `null` o de
+  tipo incorrecto se ignoran y se conservan los de `environment.ts` / `environment.prod.ts`.
+- `ApiService`, `authInterceptor`, `login` y `register` leen del servicio; no importan `environment`.
+- En despliegue el archivo se genera desde variables de entorno:
+  `API_URL=... REGISTRATION_ENABLED=false ./scripts/frontend-config.sh` (o `make config-frontend`).
+  Ver [`deployment.md`](deployment.md) y ADR-0016.
+
 ## Comandos esenciales
 
 ```bash
@@ -109,6 +120,32 @@ Definidos en `src/tailwind.css`. **No inventar duraciones ni easings por compone
 - `FormsModule` + `[(ngModel)]` con signals locales para formularios en modales (no Reactive Forms)
 - Minimizar comentarios — el código debe ser auto-documentado
 
+## Autenticación en la SPA
+
+- `core/auth/auth.service.ts` mantiene el usuario en signals; no guarda tokens en
+  `localStorage`.
+- `provideAppInitializer` llama a `GET /api/auth/me` para hidratar la sesión antes de
+  arrancar el router.
+- `authGuard` protege el layout y redirige a `/login?returnUrl=...` si no hay sesión;
+  `guestGuard` evita que un usuario autenticado vuelva a login/registro.
+- `authInterceptor` añade `withCredentials` y `X-XSRF-TOKEN` solo a la URL de la API resuelta en
+  runtime (`RuntimeConfigService`), nunca al PUT directo a S3, y gestiona el `401` global.
+- `/login` y `/register` están fuera de `MainLayout`; el resto de rutas exigen sesión.
+- El topbar usa `bt-user-menu` (avatar + nombre + chevron) con `Mi perfil` y `Cerrar sesión`;
+  no reutiliza `bt-dropdown-menu`, que es para filtros y orden.
+- `/profile` permite editar el nombre y cambiar la contraseña con la actual; email y roles son
+  de solo lectura. El cambio conserva la sesión y cierra las demás.
+- El sidebar no tiene pie de navegación: se retiraron `Soporte` y `Configuración` porque no
+  existían sus rutas y el wildcard los devolvía al dashboard. Si se recuperan, deben traer su
+  ruta y su página; no se añaden enlaces sin destino.
+- `/admin` exige `roleGuard` con `data.roles: ['ADMIN']`; el sidebar oculta la entrada a
+  usuarios sin ese rol. Un OPERADOR que entre manualmente vuelve al dashboard.
+- La gestión de usuarios vive en `features/admin/users/`: tabla con estado/roles/búsqueda,
+  crear, editar, activar/desactivar y eliminar lógicamente. No hay reset administrativo de
+  contraseña.
+- Los roles se muestran con `USER_ROLE_OPTIONS` (`ADMIN` = Administrador,
+  `OPERADOR` = Operador); no usar los antiguos `Admin/Editor/Viewer` de la maqueta.
+
 ## Estado de tabla en la URL
 
 Las tablas guardan página, filtros y orden en query params para que F5 y los enlaces compartidos restauren el listado.
@@ -120,7 +157,7 @@ Contrato (Productos como referencia):
 | `status` | `active` \| `inactive` | `all` |
 | `sort` | `createdAt` \| `name` \| `salePrice` | `createdAt` |
 | `dir` | `asc` \| `desc` | `desc` |
-| `q` | texto de búsqueda (pendiente) | vacío |
+| `q` | texto de búsqueda | vacío |
 
 Reglas:
 
@@ -141,18 +178,19 @@ Toda tabla nueva (listado paginado con filtros) debe seguir este patrón.
 | Segmented control | `shared/components/segmented-control` | Filtros exclusivos con icono y contador (`Todos`, `Activos`, `Inactivos`) |
 | Menú de orden | `shared/components/dropdown-menu` | `sort`/`dir` accesible (`role="menu"`); **no** usar `<select>` nativo. El trigger muestra el orden activo (`sortLabel`), no un label fijo |
 | Encabezados ordenables | `bt-data-table` + `DataTableColumn.sortKey` | Clic alterna `asc -> desc -> sin orden` (vuelve al default); usar `[sortField]`, `[sortDirection]` y `(sortChange)` |
-| Chips de filtros activos | markup en la página | Chip con `×` + “Limpiar filtros” |
-| Toolbar | tarjeta bajo el header | Filtros y orden separados del título y de la acción primaria |
-| Header | `bt-page-header [compact]="true"` | Evita el doble margen con la toolbar |
+| Búsqueda | `shared/components/search-input` | `q` en la URL, `[debounceMs]="300"` y chip con `×` |
+| Chips de filtros activos | markup en la página | Chip con `×` para quitar el filtro, sin enlace “Limpiar filtros” |
+| Toolbar | tarjeta bajo el header | Solo filtros, búsqueda y orden; sin acciones de página |
+| Header | `bt-page-header [compact]="true"` | Título + refrescar + acción primaria, envueltas en `div.flex` con `gap-2` |
 | Fechas | `core/utils/date.utils.ts` | Relativas (`Hoy`, `Ayer`) con `title` absoluto |
 | Query params | `core/utils/query-params.utils.ts` | `parsePage`, `parseStatus`, `parseSortField`, `parseSortDirection`, `parseBooleanParam`, `statusToIsActive`, `updateTableQueryParams` |
 
 Estructura canónica:
 
 ```
-bt-page-header [compact]            -> título + acción primaria
-tarjeta toolbar                     -> segmented control + orden + refrescar
-chips (solo si hay filtros)         -> filtro activo × + limpiar
+bt-page-header [compact]            -> título + refrescar + acción primaria
+tarjeta toolbar                     -> segmented control + búsqueda + orden
+chips (solo si hay filtros)         -> filtro activo ×
 bt-data-table                       -> tabla + paginación
 ```
 
@@ -167,7 +205,7 @@ Checklist frontend para un módulo nuevo:
 - [ ] Columnas ordenables con `sortKey`, `[sortField]`, `[sortDirection]` y `(sortChange)`; tercer clic limpia el orden.
 - [ ] El trigger de orden muestra el label activo (`sortLabel`).
 - [ ] Chips y estado vacío contextual (“No hay … activos” + “Ver todos”).
-- [ ] Header con `[compact]="true"` y acción primaria solo en el header.
+- [ ] Header con `[compact]="true"` y acciones de página (refrescar + primaria) solo en el header.
 
 ## Patrón Smart/Dumb (componentización)
 

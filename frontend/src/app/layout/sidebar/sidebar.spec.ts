@@ -1,5 +1,7 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { AuthService } from '../../core/auth/auth.service';
 import { SidebarComponent } from './sidebar';
 
 function setViewportWidth(width: number): void {
@@ -11,10 +13,16 @@ function setViewportWidth(width: number): void {
 }
 
 describe('SidebarComponent', () => {
+  const isAdmin = signal(true);
+
   beforeEach(async () => {
+    isAdmin.set(true);
     await TestBed.configureTestingModule({
       imports: [SidebarComponent],
-      providers: [provideRouter([])],
+      providers: [
+        provideRouter([]),
+        { provide: AuthService, useValue: { isAdmin: () => isAdmin() } },
+      ],
     }).compileComponents();
   });
 
@@ -27,13 +35,28 @@ describe('SidebarComponent', () => {
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
 
     expect(text).toContain('Dashboard');
+    expect(text).toContain('Administración');
     expect(text).toContain('Inventario');
     expect(text).toContain('Productos');
     expect(text).toContain('Proveedores');
     expect(text).toContain('Bodegas');
+    expect(text).not.toContain('Soporte');
+    expect(text).not.toContain('Configuración');
 
     const links = (fixture.nativeElement as HTMLElement).querySelectorAll('a');
-    expect(links.length).toBe(13);
+    expect(links.length).toBe(11);
+  });
+
+  it('oculta Administración para usuarios sin rol ADMIN', () => {
+    isAdmin.set(false);
+    const fixture = TestBed.createComponent(SidebarComponent);
+    fixture.detectChanges();
+
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    const links = (fixture.nativeElement as HTMLElement).querySelectorAll('a');
+
+    expect(text).not.toContain('Administración');
+    expect(links.length).toBe(10);
   });
 
   it('emite sidebarToggled al pulsar el botón de cierre', () => {

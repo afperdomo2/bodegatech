@@ -25,7 +25,8 @@ type Row = Record<string, unknown>;
       (sortChange)="sortEvent = $event"
       (editClick)="edited = $event"
       (deleteClick)="deleted = $event"
-      (imagesClick)="images = $event">
+      (imagesClick)="images = $event"
+    >
       <ng-template btCell="custom" let-value>
         <span class="custom-cell">{{ value }}</span>
       </ng-template>
@@ -172,7 +173,10 @@ describe('DataTable', () => {
   it('emite las acciones de la fila', () => {
     const { fixture, host, element } = setup();
     const row = { id: 'prod-1', name: 'Laptop' };
-    host.columns.set([{ key: 'name', label: 'Nombre' }, { key: 'id', label: 'Acciones', type: 'actions' }]);
+    host.columns.set([
+      { key: 'name', label: 'Nombre' },
+      { key: 'id', label: 'Acciones', type: 'actions' },
+    ]);
     host.data.set([row]);
     fixture.detectChanges();
 

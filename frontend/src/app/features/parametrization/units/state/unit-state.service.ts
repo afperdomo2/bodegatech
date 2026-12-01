@@ -50,7 +50,7 @@ export class UnitStateService {
 
   private _selectedDetail = signal<MeasurementUnitDetail | null>(null);
   private _isLoadingDetail = signal(false);
-  
+
   private _isActiveFilter = signal<boolean | null>(null); // null = Todos, true = Activos, false = Inactivos
 
   private _relatedUnits = signal<MeasurementUnitRelatedDto[]>([]);
@@ -74,14 +74,14 @@ export class UnitStateService {
 
   readonly selectedDetail = this._selectedDetail.asReadonly();
   readonly isLoadingDetail = this._isLoadingDetail.asReadonly();
-  
+
   readonly isActiveFilter = this._isActiveFilter.asReadonly();
 
   readonly relatedUnits = this._relatedUnits.asReadonly();
   readonly isLoadingRelated = this._isLoadingRelated.asReadonly();
 
   readonly hasError = computed(
-    () => this._generalError() !== null || Object.keys(this._fieldErrors()).length > 0
+    () => this._generalError() !== null || Object.keys(this._fieldErrors()).length > 0,
   );
   readonly isEmpty = computed(() => this._units().length === 0 && !this._isLoading());
   readonly isLast = computed(() => this._currentPage() >= this._totalPages());
@@ -89,7 +89,7 @@ export class UnitStateService {
   /**
    * Cargar unidades con paginación y filtro opcional de estado.
    * Se puede llamar al cambiar de página o al cambiar el filtro de isActive.
-   * 
+   *
    * @param page número de página (default 1)
    * @param pageSize tamaño de página (default 10)
    * @param isActive filtro opcional: true=activos, false=inactivos, null=todos (default null)
@@ -105,21 +105,23 @@ export class UnitStateService {
     this._generalError.set(null);
     this._isActiveFilter.set(isActive);
 
-    this.unitService.getAll(page, pageSize, isActive, undefined, undefined, sortBy, direction).subscribe({
-      next: (response) => {
-        this._units.set(response.data.items);
-        this._currentPage.set(response.data.currentPage);
-        this._pageSize.set(response.data.pageSize);
-        this._totalElements.set(response.data.totalElements);
-        this._totalPages.set(response.data.totalPages);
-        this._generalError.set(null);
-        this._isLoading.set(false);
-      },
-      error: (error: AppError) => {
-        this._generalError.set(error.message);
-        this._isLoading.set(false);
-      },
-    });
+    this.unitService
+      .getAll(page, pageSize, isActive, undefined, undefined, sortBy, direction)
+      .subscribe({
+        next: (response) => {
+          this._units.set(response.data.items);
+          this._currentPage.set(response.data.currentPage);
+          this._pageSize.set(response.data.pageSize);
+          this._totalElements.set(response.data.totalElements);
+          this._totalPages.set(response.data.totalPages);
+          this._generalError.set(null);
+          this._isLoading.set(false);
+        },
+        error: (error: AppError) => {
+          this._generalError.set(error.message);
+          this._isLoading.set(false);
+        },
+      });
   }
 
   /**
@@ -154,22 +156,25 @@ export class UnitStateService {
     this._fieldErrors.set({});
     this._generalError.set(null);
 
-    this.unitService.create(request).pipe(finalize(() => this._isSaving.set(false))).subscribe({
-      next: (response) => {
-        this._units.update(units => [response.data as MeasurementUnitSummaryDto, ...units]);
-        this._generalError.set(null);
-        this._fieldErrors.set({});
-        this._totalElements.update(t => t + 1);
-        this._operationSuccess.update(val => val + 1);
-      },
-      error: (error: AppError) => {
-        if (error.status === 400 && error.fieldErrors) {
-          this._fieldErrors.set(error.fieldErrors);
-        } else {
-          this._generalError.set(error.message);
-        }
-      },
-    });
+    this.unitService
+      .create(request)
+      .pipe(finalize(() => this._isSaving.set(false)))
+      .subscribe({
+        next: (response) => {
+          this._units.update((units) => [response.data as MeasurementUnitSummaryDto, ...units]);
+          this._generalError.set(null);
+          this._fieldErrors.set({});
+          this._totalElements.update((t) => t + 1);
+          this._operationSuccess.update((val) => val + 1);
+        },
+        error: (error: AppError) => {
+          if (error.status === 400 && error.fieldErrors) {
+            this._fieldErrors.set(error.fieldErrors);
+          } else {
+            this._generalError.set(error.message);
+          }
+        },
+      });
   }
 
   updateUnit(id: string, request: UpdateMeasurementUnitRequest): void {
@@ -178,23 +183,28 @@ export class UnitStateService {
     this._fieldErrors.set({});
     this._generalError.set(null);
 
-    this.unitService.update(id, request).pipe(finalize(() => this._isSaving.set(false))).subscribe({
-      next: (response) => {
-        this._units.update(units =>
-          units.map(unit => unit.id === id ? (response.data as MeasurementUnitSummaryDto) : unit)
-        );
-        this._generalError.set(null);
-        this._fieldErrors.set({});
-        this._operationSuccess.update(val => val + 1);
-      },
-      error: (error: AppError) => {
-        if (error.status === 400 && error.fieldErrors) {
-          this._fieldErrors.set(error.fieldErrors);
-        } else {
-          this._generalError.set(error.message);
-        }
-      },
-    });
+    this.unitService
+      .update(id, request)
+      .pipe(finalize(() => this._isSaving.set(false)))
+      .subscribe({
+        next: (response) => {
+          this._units.update((units) =>
+            units.map((unit) =>
+              unit.id === id ? (response.data as MeasurementUnitSummaryDto) : unit,
+            ),
+          );
+          this._generalError.set(null);
+          this._fieldErrors.set({});
+          this._operationSuccess.update((val) => val + 1);
+        },
+        error: (error: AppError) => {
+          if (error.status === 400 && error.fieldErrors) {
+            this._fieldErrors.set(error.fieldErrors);
+          } else {
+            this._generalError.set(error.message);
+          }
+        },
+      });
   }
 
   deleteUnit(id: string): void {
@@ -203,11 +213,11 @@ export class UnitStateService {
 
     this.unitService.delete(id).subscribe({
       next: () => {
-        this._units.update(units => units.filter(unit => unit.id !== id));
-        this._totalElements.update(t => Math.max(0, t - 1));
+        this._units.update((units) => units.filter((unit) => unit.id !== id));
+        this._totalElements.update((t) => Math.max(0, t - 1));
         this._generalError.set(null);
         this._isDeleting.set(false);
-        this._operationSuccess.update(val => val + 1);
+        this._operationSuccess.update((val) => val + 1);
       },
       error: (error: AppError) => {
         this._generalError.set(error.message);

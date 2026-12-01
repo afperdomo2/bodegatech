@@ -1,5 +1,13 @@
 # 🏪 BodegaTech
 
+[![Backend CI](https://github.com/afperdomo2/bodegatech/actions/workflows/backend-ci.yml/badge.svg)](https://github.com/afperdomo2/bodegatech/actions/workflows/backend-ci.yml)
+[![Frontend CI](https://github.com/afperdomo2/bodegatech/actions/workflows/frontend-ci.yml/badge.svg)](https://github.com/afperdomo2/bodegatech/actions/workflows/frontend-ci.yml)
+[![Secret scan](https://github.com/afperdomo2/bodegatech/actions/workflows/secrets.yml/badge.svg)](https://github.com/afperdomo2/bodegatech/actions/workflows/secrets.yml)
+[![Cobertura backend](https://codecov.io/gh/afperdomo2/bodegatech/graph/badge.svg?flag=backend)](https://app.codecov.io/gh/afperdomo2/bodegatech)
+[![Cobertura frontend](https://codecov.io/gh/afperdomo2/bodegatech/graph/badge.svg?flag=frontend)](https://app.codecov.io/gh/afperdomo2/bodegatech)
+[![Release](https://img.shields.io/github/v/release/afperdomo2/bodegatech?display_name=tag&sort=semver)](https://github.com/afperdomo2/bodegatech/releases)
+[![Licencia](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)](LICENSE.md)
+
 BodegaTech es una plataforma para gestionar bodega y almacén: **API REST** con Spring Boot 4 y Java 25, más una **SPA** con Angular 21.2 y Tailwind CSS v4.
 
 - 📦 CRUD de productos, categorías, proveedores, bodegas y unidades de medida.
@@ -75,18 +83,10 @@ El wrapper `./gradlew` está incluido: no hace falta instalar Gradle por separad
 **Diagrama general** — el detalle de componentes y el flujo de imágenes están en
 [`docs/architecture.md`](docs/architecture.md).
 
-```mermaid
-flowchart LR
-    UI["Angular 21 SPA<br/>localhost:4200"]
-    API["Backend · Spring Boot 4<br/>API REST + Actuator<br/>localhost:8080"]
-    DB[("PostgreSQL 16<br/>localhost:5432")]
-    AWS["AWS<br/>S3 · SQS · Lambda<br/>(Terraform)"]
-
-    UI <-->|"HTTP + JSON"| API
-    API <-->|"JPA · Liquibase"| DB
-    UI <-->|"imágenes (presigned URL)"| AWS
-    AWS -.->|"callback interno"| API
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/architecture-dark.png">
+  <img alt="Arquitectura de BodegaTech: Angular y Spring Boot en local, PostgreSQL como fuente de verdad, y S3, SQS, Lambda y CloudWatch en AWS" src="docs/images/architecture.png">
+</picture>
 
 > El bucket de state de Terraform (`terraform/bootstrap/state`) queda fuera del diagrama: no
 > participa del runtime. Se crea una sola vez; detalle en [`terraform/README.md`](terraform/README.md).
@@ -148,7 +148,21 @@ docker compose -f compose.dev.yml up -d
 
 No necesitas instalar dependencias antes: el wrapper descarga Gradle si hace falta y `bootRun` resuelve las dependencias de ejecución automáticamente (quedan en la caché de Gradle, no en el proyecto). Opcionalmente, `./gradlew build -x test` compila y verifica sin ejecutar tests; las dependencias de test se descargan al correr `./gradlew test`.
 
-Usa el perfil `dev` por defecto: Liquibase aplica las migraciones y Hibernate valida el esquema. Para depurar con VS Code, usar la configuración **BodegaTech (dev)** de `.vscode/launch.json` (F5).
+La tarea `bootRun` activa el perfil `dev` (Liquibase aplica las migraciones y Hibernate valida el esquema). Para depurar con VS Code, usar la configuración **BodegaTech (dev)** de `.vscode/launch.json` (F5), que también define `SPRING_PROFILES_ACTIVE=dev`.
+
+#### Datos de ejemplo (solo desarrollo)
+
+El perfil `dev` aplica un seed con categorías, unidades, proveedores, bodegas, 12 productos,
+stock y movimientos de los últimos 45 días. Se carga la primera vez que arrancas sobre una base
+vacía. Para recargarlo desde cero:
+
+```bash
+make seed   # ⚠️ borra el volumen de PostgreSQL de desarrollo
+```
+
+El seed no crea usuarios. Para entrar como administrador, activa una vez
+`APP_ADMIN_BOOTSTRAP_ENABLED=true` con `APP_ADMIN_EMAIL` y `APP_ADMIN_PASSWORD` en `.env`
+(después vuelve a `false`); los operadores pueden registrarse desde la UI.
 
 ### 4. Arrancar el frontend
 
@@ -202,17 +216,17 @@ Completar `terraform.tfvars` (por ejemplo `internal_api_key`, `backend_api_url`)
 | `bootRun` no conecta a PostgreSQL | Docker detenido o puerto `5432` ocupado |
 | Los tests fallan con error de conexión | Testcontainers necesita Docker corriendo |
 | `500` en endpoints con `@RequestParam`/`@PathVariable` | Compilación sin `-parameters`: usar `./gradlew bootRun`, no el compilador del IDE |
-| El frontend no carga datos | Backend en `8080` y `apiUrl` correcto en `environment.ts` |
+| El frontend no carga datos | Backend en `8080` y `apiUrl` correcto en `config.json` o en `environment.ts` |
 
 ---
 
 ## ⚙ Entornos de ejecución
 
-La configuración se resuelve con **Spring Profiles**. `dev` es el perfil activo por defecto.
+La configuración se resuelve con **Spring Profiles**. El artefacto no activa ninguno: el perfil se indica con `SPRING_PROFILES_ACTIVE`. `./gradlew bootRun` y la configuración de VSCode activan `dev` solo para el flujo local.
 
 | Aspecto | `dev` | `prod` |
 |---|---|---|
-| Activación | Automática | `SPRING_PROFILES_ACTIVE=prod` |
+| Activación | `./gradlew bootRun` (o `SPRING_PROFILES_ACTIVE=dev`) | `SPRING_PROFILES_ACTIVE=prod` |
 | Datasource | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | `DB_URL`, `DB_USER`, `DB_PASSWORD` |
 | Esquema | Liquibase + `ddl-auto: validate` | Liquibase + `ddl-auto: validate` |
 | SQL en consola | Sí | No |
@@ -220,9 +234,13 @@ La configuración se resuelve con **Spring Profiles**. `dev` es el perfil activo
 | Health detallado | `show-details: always` | `show-details: never` |
 | Puerto | `8080` | `SERVER_PORT` (default `8080`) |
 
-En desarrollo, `application.yml` importa el `.env` de la raíz (`spring.config.import`) y Docker Compose lo usa para interpolar `compose.dev.yml`. El archivo está en `.gitignore`; la plantilla versionada es [`.env.example`](.env.example). Las variables reales del sistema operativo tienen prioridad sobre el `.env`.
+En desarrollo, `application-dev.yml` importa el `.env` de la raíz (`spring.config.import`) y Docker Compose lo usa para interpolar `compose.dev.yml`. En producción Spring Boot no lee `.env`: usa las variables del entorno. El archivo está en `.gitignore`; la plantilla versionada es [`.env.example`](.env.example). Las variables reales del sistema operativo tienen prioridad sobre el `.env`.
 
-En producción son obligatorias `DB_URL`, `DB_USER`, `DB_PASSWORD` y `API_KEY`. `SERVER_PORT` (8080), `CORS_ALLOWED_ORIGINS` (`http://localhost:4200`) y las variables `AWS_*` tienen valores por defecto; las credenciales AWS solo son necesarias para operar con S3. La lista completa está en `src/main/resources/application.yml` y `application-prod.yml`, y el flujo de despliegue en [`docs/deployment.md`](docs/deployment.md).
+En producción son obligatorias `DB_URL`, `DB_USER`, `DB_PASSWORD`, `API_KEY` y `REMEMBER_ME_KEY`. `API_KEY` no puede estar vacía: la aplicación no arranca. `SERVER_PORT` (8080) tiene valor por defecto; en prod CORS debe apuntar al dominio real. Las variables `AWS_*` solo son necesarias si se usan claves estáticas: si faltan, el SDK usa el rol IAM o el perfil de AWS del entorno. La lista completa está en `src/main/resources/application.yml` y `application-prod.yml`, y el flujo de despliegue en [`docs/deployment.md`](docs/deployment.md).
+
+En producción `CORS_ALLOWED_ORIGINS`, `AWS_S3_BUCKET_NAME` y `AWS_S3_PUBLIC_URL` son obligatorias: la aplicación falla al arrancar si faltan. El pool de conexiones se ajusta con `DB_POOL_SIZE`, `DB_POOL_MIN_IDLE` y `DB_POOL_TIMEOUT`.
+
+El frontend no se recompila por entorno: lee `config.json` en runtime (`apiUrl`, `registrationEnabled`). Se genera con `API_URL=https://api.bodegatech.com/api REGISTRATION_ENABLED=false ./scripts/frontend-config.sh` (o `make config-frontend`); si falta, usa los valores del build.
 
 ```bash
 # Cambiar de perfil
@@ -354,6 +372,8 @@ Los tests de integración usan **Testcontainers**, que levanta un PostgreSQL rea
 Suites actuales: **322 tests definidos, 322 ejecutados, 0 fallos** — 245 unitarios, 44 de contrato HTTP, 32 de integración y 1 smoke. Docker solo lo necesita la suite de integración, pero `./gradlew test` la incluye, así que el comando completo requiere Docker.
 
 CI de backend: [`.github/workflows/backend-ci.yml`](.github/workflows/backend-ci.yml) ejecuta tests y cobertura en cada push/PR que toque el backend.
+
+La cobertura de ambas capas se publica en [Codecov](https://app.codecov.io/gh/afperdomo2/bodegatech) con OIDC (sin secretos). Los badges de cobertura del README reflejan la rama `main`.
 
 El inventario por suite, las convenciones, la cobertura y la deuda conocida están en [`docs/testing.md`](docs/testing.md).
 

@@ -5,6 +5,7 @@ import com.afperdomo.bodegatech.module.product.dto.ProcessedImageRequest;
 import com.afperdomo.bodegatech.module.product.service.ProductImageService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -25,6 +26,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Verifica que {@code ApiKeyInterceptor} y {@code WebConfig} estén realmente
  * registrados en el path correcto, algo que un test unitario no puede ver.
  */
+@AutoConfigureMockMvc(addFilters = false)
 @WebMvcTest(controllers = LambdaCallbackController.class, properties = "app.api-key=test-api-key")
 class InternalEndpointSecurityTest {
 

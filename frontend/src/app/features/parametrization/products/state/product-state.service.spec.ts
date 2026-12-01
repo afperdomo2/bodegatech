@@ -69,10 +69,12 @@ describe('ProductStateService', () => {
 
     state.loadProducts(2, 5, true, 'name', 'asc');
 
-    expect(productService.getAll).toHaveBeenCalledWith(2, 5, true, 'name', 'asc');
+    expect(productService.getAll).toHaveBeenCalledWith(2, 5, true, 'name', 'asc', '');
     expect(state.isLoading()).toBe(true);
 
-    request$.next(pagedOk([product()], { currentPage: 2, pageSize: 5, totalElements: 7, totalPages: 2 }));
+    request$.next(
+      pagedOk([product()], { currentPage: 2, pageSize: 5, totalElements: 7, totalPages: 2 }),
+    );
     request$.complete();
 
     expect(state.products()).toEqual([product()]);
@@ -86,7 +88,9 @@ describe('ProductStateService', () => {
   });
 
   it('loadProducts expone el error y apaga isLoading', () => {
-    productService.getAll.mockReturnValue(throwError(() => appError({ message: 'No se pudo cargar' })));
+    productService.getAll.mockReturnValue(
+      throwError(() => appError({ message: 'No se pudo cargar' })),
+    );
 
     state.loadProducts();
 
@@ -125,7 +129,9 @@ describe('ProductStateService', () => {
   it('loadFormDependencies apaga isLoadingFormDeps y reporta el error del forkJoin', () => {
     categoryService.getAll.mockReturnValue(of(pagedOk([category()])));
     unitService.getAll.mockReturnValue(of(pagedOk([unit()])));
-    supplierService.getAll.mockReturnValue(throwError(() => appError({ message: 'Fallo de apoyo' })));
+    supplierService.getAll.mockReturnValue(
+      throwError(() => appError({ message: 'Fallo de apoyo' })),
+    );
 
     state.loadFormDependencies();
 
@@ -148,7 +154,11 @@ describe('ProductStateService', () => {
   it('createProduct asigna fieldErrors ante un 400 de validación', () => {
     productService.create.mockReturnValue(
       throwError(() =>
-        appError({ status: 400, message: 'Error de validación', fieldErrors: { name: 'Requerido' } }),
+        appError({
+          status: 400,
+          message: 'Error de validación',
+          fieldErrors: { name: 'Requerido' },
+        }),
       ),
     );
 
@@ -189,10 +199,14 @@ describe('ProductStateService', () => {
   });
 
   it('updateProduct reemplaza el producto de la lista e incrementa operationSuccess', () => {
-    productService.getAll.mockReturnValue(of(pagedOk([product(), product({ id: 'prod-2', name: 'Mouse' })])));
+    productService.getAll.mockReturnValue(
+      of(pagedOk([product(), product({ id: 'prod-2', name: 'Mouse' })])),
+    );
     state.loadProducts();
 
-    productService.update.mockReturnValue(of(ok(product({ id: 'prod-2', name: 'Mouse inalámbrico' }))));
+    productService.update.mockReturnValue(
+      of(ok(product({ id: 'prod-2', name: 'Mouse inalámbrico' }))),
+    );
     state.updateProduct('prod-2', { name: 'Mouse inalámbrico' });
 
     expect(productService.update).toHaveBeenCalledWith('prod-2', { name: 'Mouse inalámbrico' });
@@ -219,7 +233,9 @@ describe('ProductStateService', () => {
   });
 
   it('deleteProduct reporta el error y apaga isDeleting', () => {
-    productService.delete.mockReturnValue(throwError(() => appError({ message: 'Producto en uso' })));
+    productService.delete.mockReturnValue(
+      throwError(() => appError({ message: 'Producto en uso' })),
+    );
 
     state.deleteProduct('prod-1');
 
@@ -235,7 +251,9 @@ describe('ProductStateService', () => {
     expect(state.selectedDetail()).toEqual(productDetail());
     expect(state.isLoadingDetail()).toBe(false);
 
-    productService.getById.mockReturnValue(throwError(() => appError({ message: 'No encontrado' })));
+    productService.getById.mockReturnValue(
+      throwError(() => appError({ message: 'No encontrado' })),
+    );
     state.loadProductById('prod-1');
 
     expect(state.selectedDetail()).toBeNull();

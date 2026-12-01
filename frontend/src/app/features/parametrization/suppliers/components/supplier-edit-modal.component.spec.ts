@@ -59,9 +59,7 @@ describe('SupplierEditModalComponent', () => {
   });
 
   it('muestra el toggle de proveedor activo con el estado del detalle', async () => {
-    const { host } = await setup((modal) =>
-      modal.loadSupplierData(supplier({ isActive: false })),
-    );
+    const { host } = await setup((modal) => modal.loadSupplierData(supplier({ isActive: false })));
 
     const toggle = host.querySelector<HTMLInputElement>('bt-toggle-switch input[type="checkbox"]');
     expect(host.textContent).toContain('Proveedor activo');

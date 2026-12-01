@@ -1,72 +1,127 @@
 <div class="flex flex-col gap-6 p-6 md:p-8">
-  <bt-page-header [title]="'Inventario'" [subtitle]="'Gestión de inventario por bodega'" [compact]="true">
-    <bt-button variant="secondary" icon="refresh" size="sm" (click)="onRefresh()" ariaLabel="Refrescar listado">
+  <bt-page-header
+    [title]="'Inventario'"
+    [subtitle]="'Gestión de inventario por bodega'"
+    [compact]="true"
+  >
+    <bt-button
+      variant="secondary"
+      icon="refresh"
+      size="sm"
+      (click)="onRefresh()"
+      ariaLabel="Refrescar listado"
+    >
       Refrescar
     </bt-button>
   </bt-page-header>
 
   <!-- Toolbar: filtros y orden -->
-  <div class="flex flex-col gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-3 md:p-4">
-    <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-      <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+  <div class="rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div class="relative w-full sm:w-auto">
+        <span
+          class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-lg text-on-surface-variant material-symbols-outlined"
+          aria-hidden="true"
+          >warehouse</span
+        >
         <select
           [value]="selectedWarehouseId()"
           (change)="onWarehouseFilterChange($any($event.target).value)"
-          class="px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface text-sm
-                 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors min-w-[200px]">
+          aria-label="Filtrar por bodega"
+          class="w-full appearance-none rounded-lg border border-outline-variant bg-surface-container py-2 pl-10 pr-9 text-sm font-medium text-on-surface transition-colors duration-fast hover:bg-surface-container-high focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 sm:w-auto sm:min-w-[13rem] sm:max-w-[18rem]"
+        >
           <option value="">Todas las bodegas</option>
           @for (wh of warehouses(); track wh.id) {
             <option [value]="wh.id">{{ wh.name }} ({{ wh.code }})</option>
           }
         </select>
-
-        <bt-segmented-control
-          [options]="stockOptions()"
-          [value]="stockSelection()"
-          (valueChange)="onStockFilterChange($event)" />
+        <span
+          class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-lg text-on-surface-variant material-symbols-outlined"
+          aria-hidden="true"
+          >expand_more</span
+        >
       </div>
 
-      <bt-dropdown-menu
-        icon="sort"
-        [label]="sortLabel()"
-        [ariaLabel]="'Ordenar por ' + sortLabel()"
-        [items]="sortItems"
-        [value]="sortValue()"
-        (itemSelect)="onSortChange($event)" />
+      <bt-segmented-control
+        class="min-w-0"
+        [options]="stockOptions()"
+        [value]="stockSelection()"
+        (valueChange)="onStockFilterChange($event)"
+      />
     </div>
 
-    @if (selectedWarehouseId() || lowStockFilter()) {
-      <div class="flex flex-wrap items-center gap-2 border-t border-surface-200 pt-3">
+    <div
+      class="mt-4 flex flex-col gap-2 border-t border-outline-variant/60 pt-4 sm:flex-row sm:flex-wrap sm:items-center"
+    >
+      <bt-search-input
+        class="w-full sm:max-w-[22rem]"
+        placeholder="Buscar por producto, SKU o código de barras..."
+        ariaLabel="Buscar inventario"
+        [debounceMs]="300"
+        [value]="search()"
+        (searchChange)="onSearch($event)"
+      />
+
+      <div class="flex flex-wrap items-center gap-2 sm:ml-auto">
+        <bt-dropdown-menu
+          icon="sort"
+          [label]="sortLabel()"
+          [ariaLabel]="'Ordenar por ' + sortLabel()"
+          [items]="sortItems"
+          [value]="sortValue()"
+          (itemSelect)="onSortChange($event)"
+        />
+      </div>
+    </div>
+
+    @if (selectedWarehouseId() || lowStockFilter() || search()) {
+      <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-outline-variant/60 pt-3">
         @if (selectedWarehouseId()) {
-          <span class="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
+          <span
+            class="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary"
+          >
             Bodega: {{ selectedWarehouseName() }}
             <button
               type="button"
               (click)="clearWarehouse()"
-              class="rounded-full p-0.5 transition-colors hover:bg-primary/10"
-              aria-label="Quitar filtro de bodega">
+              class="rounded-full p-0.5 transition-colors duration-fast hover:bg-primary/10"
+              aria-label="Quitar filtro de bodega"
+            >
               <span class="material-symbols-outlined text-sm">close</span>
             </button>
           </span>
         }
         @if (lowStockFilter()) {
-          <span class="inline-flex items-center gap-1.5 rounded-full bg-warning/10 px-3 py-1 text-xs font-medium text-warning">
+          <span
+            class="inline-flex items-center gap-1.5 rounded-full bg-warning/10 px-3 py-1 text-xs font-medium text-warning"
+          >
             Stock bajo
             <button
               type="button"
               (click)="clearLowStock()"
-              class="rounded-full p-0.5 transition-colors hover:bg-warning/10"
-              aria-label="Quitar filtro de stock bajo">
+              class="rounded-full p-0.5 transition-colors duration-fast hover:bg-warning/10"
+              aria-label="Quitar filtro de stock bajo"
+            >
               <span class="material-symbols-outlined text-sm">close</span>
             </button>
           </span>
         }
-        <button
-          type="button"
-          (click)="clearFilters()"
-          class="text-xs font-medium text-on-surface-variant underline-offset-2 hover:text-on-surface hover:underline">
-          Limpiar filtros
-        </button>
+        @if (search()) {
+          <span
+            class="inline-flex max-w-[16rem] items-center gap-1.5 rounded-full bg-surface-container px-3 py-1 text-xs font-medium text-on-surface-variant"
+            [title]="search()"
+          >
+            <span class="truncate">«{{ search() }}»</span>
+            <button
+              type="button"
+              (click)="onSearch('')"
+              class="rounded-full p-0.5 transition-colors duration-fast hover:bg-surface-container-high"
+              aria-label="Quitar búsqueda"
+            >
+              <span class="material-symbols-outlined text-sm">close</span>
+            </button>
+          </span>
+        }
       </div>
     }
   </div>
@@ -74,16 +129,20 @@
   @if (state.isEmpty()) {
     <div class="flex items-center justify-center py-12 bg-surface-container rounded-lg">
       <div class="text-center">
-        <span class="material-symbols-outlined text-5xl text-on-surface-variant/30 mb-4">inventory_2</span>
+        <span class="material-symbols-outlined text-5xl text-on-surface-variant/30 mb-4"
+          >inventory_2</span
+        >
         <p class="text-on-surface-variant">
-          @if (selectedWarehouseId() || lowStockFilter()) {
+          @if (selectedWarehouseId() || lowStockFilter() || search()) {
             No hay registros con los filtros seleccionados
           } @else {
             No hay registros de inventario
           }
         </p>
-        @if (selectedWarehouseId() || lowStockFilter()) {
-          <bt-button class="mt-4" variant="link" size="sm" (click)="clearFilters()">Limpiar filtros</bt-button>
+        @if (selectedWarehouseId() || lowStockFilter() || search()) {
+          <bt-button class="mt-4" variant="link" size="sm" (click)="clearFilters()"
+            >Ver todo el inventario</bt-button
+          >
         }
       </div>
     </div>
@@ -98,12 +157,18 @@
       [sortField]="headerSortField()"
       [sortDirection]="sortDirection()"
       (sortChange)="onHeaderSort($event)"
-      (pageChange)="onPageChange($event)">
+      (pageChange)="onPageChange($event)"
+    >
       <ng-template btCell="productName" let-row="row">
         <div class="flex min-w-0 items-center gap-3 py-1">
           <bt-image-thumbnail [src]="row.mainImageUrl" alt="producto" />
           <div class="min-w-0 max-w-[18rem]">
-            <p class="truncate text-sm font-medium text-on-surface leading-tight" [attr.title]="row.productName">{{ row.productName }}</p>
+            <p
+              class="truncate text-sm font-medium text-on-surface leading-tight"
+              [attr.title]="row.productName"
+            >
+              {{ row.productName }}
+            </p>
             <p class="truncate text-xs text-on-surface-variant mt-0.5">{{ row.productSku }}</p>
           </div>
         </div>
@@ -111,7 +176,12 @@
 
       <ng-template btCell="warehouseName" let-row="row">
         <div class="min-w-0 max-w-[12rem] py-1">
-          <p class="truncate text-sm text-on-surface leading-tight" [attr.title]="row.warehouseName">{{ row.warehouseName }}</p>
+          <p
+            class="truncate text-sm text-on-surface leading-tight"
+            [attr.title]="row.warehouseName"
+          >
+            {{ row.warehouseName }}
+          </p>
           <p class="truncate text-xs text-on-surface-variant mt-0.5">{{ row.warehouseCode }}</p>
         </div>
       </ng-template>
@@ -119,17 +189,23 @@
       <ng-template btCell="stock" let-row="row">
         <div class="py-1 text-right">
           <p class="text-sm font-semibold text-on-surface">{{ formatAvailableQuantity(row) }}</p>
-          <p class="text-xs text-on-surface-variant mt-0.5">Reservado: {{ formatReservedQuantity(row) }}</p>
+          <p class="text-xs text-on-surface-variant mt-0.5">
+            Reservado: {{ formatReservedQuantity(row) }}
+          </p>
         </div>
       </ng-template>
 
       <ng-template btCell="isLowStock" let-row="row">
         @if (row.isLowStock) {
-          <span class="inline-flex items-center px-2 py-1 bg-warning/10 text-warning text-xs font-medium rounded-full">
+          <span
+            class="inline-flex items-center px-2 py-1 bg-warning/10 text-warning text-xs font-medium rounded-full"
+          >
             Stock bajo
           </span>
         } @else {
-          <span class="inline-flex items-center px-2 py-1 bg-success/10 text-success text-xs font-medium rounded-full">
+          <span
+            class="inline-flex items-center px-2 py-1 bg-success/10 text-success text-xs font-medium rounded-full"
+          >
             OK
           </span>
         }
@@ -138,13 +214,17 @@
       <ng-template btCell="actions" let-row="row">
         <div class="flex items-center justify-center">
           <div class="relative group">
-            <button type="button"
+            <button
+              type="button"
               (click)="onRowDetailClick(row)"
               class="p-2 hover:bg-surface-200 rounded-lg transition-colors text-surface-600 hover:text-surface-900"
-              aria-label="Ver detalle">
+              aria-label="Ver detalle"
+            >
               <span class="material-symbols-outlined text-xl">visibility</span>
             </button>
-            <span class="absolute -top-8 left-1/2 -translate-x-1/2 px-2 py-1 text-xs bg-surface-900 text-white rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10">
+            <span
+              class="absolute -top-8 left-1/2 -translate-x-1/2 px-2 py-1 text-xs bg-surface-900 text-white rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10"
+            >
               Ver detalle
             </span>
           </div>
@@ -157,4 +237,5 @@
 <bt-inventory-detail-modal
   #detailModalComponent
   [detail]="state.selectedDetail()"
-  [isLoading]="state.isLoadingDetail()" />
+  [isLoading]="state.isLoadingDetail()"
+/>

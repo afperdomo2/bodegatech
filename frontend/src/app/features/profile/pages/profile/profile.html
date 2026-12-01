@@ -1,0 +1,321 @@
+<div class="flex flex-col gap-6 p-6 md:p-8">
+  <bt-page-header
+    title="Mi perfil"
+    subtitle="Administra tus datos personales y tu contraseña"
+    [compact]="true"
+  />
+
+  @if (user(); as currentUser) {
+    <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+      <!-- Datos personales -->
+      <section
+        class="flex flex-col rounded-xl border border-outline-variant bg-surface-container-lowest"
+        aria-labelledby="profile-personal-title"
+      >
+        <div class="flex items-center gap-4 border-b border-outline-variant px-6 py-5">
+          <span
+            class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xl font-bold text-primary"
+            aria-hidden="true"
+            >{{ userInitial() }}</span
+          >
+          <div class="min-w-0">
+            <h2 id="profile-personal-title" class="text-base font-semibold text-on-surface">
+              Datos personales
+            </h2>
+            <p class="truncate text-sm text-on-surface-variant">{{ currentUser.email }}</p>
+          </div>
+        </div>
+
+        <form class="flex flex-1 flex-col gap-5 px-6 py-5" (ngSubmit)="saveProfile()" novalidate>
+          <div class="space-y-1.5">
+            <label for="profile-name" class="block text-sm font-medium text-on-surface">
+              Nombre <span class="text-error" aria-hidden="true">*</span>
+            </label>
+            <input
+              id="profile-name"
+              name="name"
+              type="text"
+              autocomplete="name"
+              maxlength="100"
+              [ngModel]="name()"
+              (ngModelChange)="name.set($event); nameTouched.set(true)"
+              (blur)="nameTouched.set(true)"
+              [attr.aria-invalid]="showNameError() ? 'true' : null"
+              [attr.aria-describedby]="showNameError() ? 'profile-name-error' : null"
+              placeholder="Tu nombre"
+              class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2.5 text-sm text-on-surface placeholder:text-on-surface-variant transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+              [class.border-error]="showNameError()"
+            />
+            @if (showNameError()) {
+              <p id="profile-name-error" class="text-xs text-error">{{ nameError() }}</p>
+            }
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="profile-email" class="block text-sm font-medium text-on-surface">
+              Email
+            </label>
+            <input
+              id="profile-email"
+              type="email"
+              [value]="currentUser.email"
+              readonly
+              class="w-full cursor-not-allowed rounded-lg border border-outline-variant bg-surface-container px-3 py-2.5 text-sm text-on-surface opacity-75"
+            />
+            <p class="text-xs text-on-surface-variant">El email lo gestiona un administrador.</p>
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="profile-roles" class="block text-sm font-medium text-on-surface">
+              Roles
+            </label>
+            <input
+              id="profile-roles"
+              type="text"
+              [value]="roleLabels().join(', ')"
+              readonly
+              class="w-full cursor-not-allowed rounded-lg border border-outline-variant bg-surface-container px-3 py-2.5 text-sm text-on-surface opacity-75"
+            />
+            <p class="text-xs text-on-surface-variant">Los roles los asigna un administrador.</p>
+          </div>
+
+          <dl
+            class="mt-auto grid grid-cols-1 gap-3 border-t border-outline-variant pt-5 sm:grid-cols-2"
+          >
+            <div>
+              <dt class="text-xs font-medium uppercase tracking-wide text-on-surface-variant">
+                Último acceso
+              </dt>
+              <dd class="mt-1 text-sm text-on-surface">
+                @if (currentUser.lastLoginAt) {
+                  {{ currentUser.lastLoginAt | date: 'medium' }}
+                } @else {
+                  Sin registros
+                }
+              </dd>
+            </div>
+            <div>
+              <dt class="text-xs font-medium uppercase tracking-wide text-on-surface-variant">
+                Miembro desde
+              </dt>
+              <dd class="mt-1 text-sm text-on-surface">
+                {{ currentUser.createdAt | date: 'mediumDate' }}
+              </dd>
+            </div>
+          </dl>
+
+          @if (profileError()) {
+            <div
+              class="flex items-start gap-2 rounded-lg border border-error/30 bg-error-container/60 px-3 py-2 text-sm text-on-error-container"
+              role="alert"
+            >
+              <span class="material-symbols-outlined mt-0.5 text-lg" aria-hidden="true">error</span>
+              <p>{{ profileError() }}</p>
+            </div>
+          }
+
+          <div>
+            <bt-button
+              type="submit"
+              [loading]="isSavingProfile()"
+              loadingLabel="Guardando..."
+              minWidth="10rem"
+            >
+              Guardar cambios
+            </bt-button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Seguridad -->
+      <section
+        class="flex flex-col rounded-xl border border-outline-variant bg-surface-container-lowest"
+        aria-labelledby="profile-security-title"
+      >
+        <div class="border-b border-outline-variant px-6 py-5">
+          <h2 id="profile-security-title" class="text-base font-semibold text-on-surface">
+            Seguridad
+          </h2>
+          <p class="mt-1 text-sm text-on-surface-variant">
+            Cambia tu contraseña. Al guardarla se cerrarán tus otras sesiones.
+          </p>
+        </div>
+
+        <form class="flex flex-1 flex-col gap-5 px-6 py-5" (ngSubmit)="changePassword()" novalidate>
+          <div class="space-y-1.5">
+            <label for="profile-current-password" class="block text-sm font-medium text-on-surface">
+              Contraseña actual <span class="text-error" aria-hidden="true">*</span>
+            </label>
+            <div class="relative">
+              <input
+                id="profile-current-password"
+                name="currentPassword"
+                [type]="showCurrentPassword() ? 'text' : 'password'"
+                autocomplete="current-password"
+                maxlength="72"
+                [ngModel]="currentPassword()"
+                (ngModelChange)="currentPassword.set($event); currentTouched.set(true)"
+                (blur)="currentTouched.set(true)"
+                [attr.aria-invalid]="showCurrentPasswordError() ? 'true' : null"
+                [attr.aria-describedby]="
+                  showCurrentPasswordError() ? 'profile-current-password-error' : null
+                "
+                placeholder="Tu contraseña actual"
+                class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest py-2.5 pl-3 pr-11 text-sm text-on-surface placeholder:text-on-surface-variant transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                [class.border-error]="showCurrentPasswordError()"
+              />
+              <button
+                type="button"
+                (click)="toggleCurrentPassword()"
+                class="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-on-surface-variant transition-colors hover:bg-surface-container hover:text-on-surface"
+                [attr.aria-label]="
+                  showCurrentPassword() ? 'Ocultar contraseña actual' : 'Mostrar contraseña actual'
+                "
+                [attr.aria-pressed]="showCurrentPassword()"
+              >
+                <span class="material-symbols-outlined text-xl" aria-hidden="true">
+                  {{ showCurrentPassword() ? 'visibility_off' : 'visibility' }}
+                </span>
+              </button>
+            </div>
+            @if (showCurrentPasswordError()) {
+              <p id="profile-current-password-error" class="text-xs text-error">
+                {{ currentPasswordError() }}
+              </p>
+            }
+            @if (passwordFieldError('currentPassword')) {
+              <p class="text-xs text-error">{{ passwordFieldError('currentPassword') }}</p>
+            }
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="profile-new-password" class="block text-sm font-medium text-on-surface">
+              Nueva contraseña <span class="text-error" aria-hidden="true">*</span>
+            </label>
+            <div class="relative">
+              <input
+                id="profile-new-password"
+                name="newPassword"
+                [type]="showNewPassword() ? 'text' : 'password'"
+                autocomplete="new-password"
+                maxlength="72"
+                [ngModel]="newPassword()"
+                (ngModelChange)="newPassword.set($event); newTouched.set(true)"
+                (blur)="newTouched.set(true)"
+                [attr.aria-invalid]="showNewPasswordError() ? 'true' : null"
+                [attr.aria-describedby]="
+                  showNewPasswordError() ? 'profile-new-password-error' : null
+                "
+                placeholder="Mínimo 8 caracteres"
+                class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest py-2.5 pl-3 pr-11 text-sm text-on-surface placeholder:text-on-surface-variant transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                [class.border-error]="showNewPasswordError()"
+              />
+              <button
+                type="button"
+                (click)="toggleNewPassword()"
+                class="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-on-surface-variant transition-colors hover:bg-surface-container hover:text-on-surface"
+                [attr.aria-label]="
+                  showNewPassword() ? 'Ocultar nueva contraseña' : 'Mostrar nueva contraseña'
+                "
+                [attr.aria-pressed]="showNewPassword()"
+              >
+                <span class="material-symbols-outlined text-xl" aria-hidden="true">
+                  {{ showNewPassword() ? 'visibility_off' : 'visibility' }}
+                </span>
+              </button>
+            </div>
+            @if (passwordStrength().label) {
+              <p class="text-xs text-on-surface-variant">
+                Seguridad:
+                <span [class]="passwordStrength().className">{{ passwordStrength().label }}</span>
+              </p>
+            }
+            @if (showNewPasswordError()) {
+              <p id="profile-new-password-error" class="text-xs text-error">
+                {{ newPasswordError() }}
+              </p>
+            }
+            @if (passwordFieldError('newPassword')) {
+              <p class="text-xs text-error">{{ passwordFieldError('newPassword') }}</p>
+            }
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="profile-confirm-password" class="block text-sm font-medium text-on-surface">
+              Confirmar nueva contraseña <span class="text-error" aria-hidden="true">*</span>
+            </label>
+            <div class="relative">
+              <input
+                id="profile-confirm-password"
+                name="confirmPassword"
+                [type]="showConfirmPassword() ? 'text' : 'password'"
+                autocomplete="new-password"
+                maxlength="72"
+                [ngModel]="confirmPassword()"
+                (ngModelChange)="confirmPassword.set($event); confirmTouched.set(true)"
+                (blur)="confirmTouched.set(true)"
+                [attr.aria-invalid]="showConfirmPasswordError() ? 'true' : null"
+                [attr.aria-describedby]="
+                  showConfirmPasswordError() ? 'profile-confirm-password-error' : null
+                "
+                placeholder="Repite la nueva contraseña"
+                class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest py-2.5 pl-3 pr-11 text-sm text-on-surface placeholder:text-on-surface-variant transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                [class.border-error]="showConfirmPasswordError()"
+              />
+              <button
+                type="button"
+                (click)="toggleConfirmPassword()"
+                class="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-on-surface-variant transition-colors hover:bg-surface-container hover:text-on-surface"
+                [attr.aria-label]="
+                  showConfirmPassword()
+                    ? 'Ocultar confirmación de contraseña'
+                    : 'Mostrar confirmación de contraseña'
+                "
+                [attr.aria-pressed]="showConfirmPassword()"
+              >
+                <span class="material-symbols-outlined text-xl" aria-hidden="true">
+                  {{ showConfirmPassword() ? 'visibility_off' : 'visibility' }}
+                </span>
+              </button>
+            </div>
+            @if (showConfirmPasswordError()) {
+              <p id="profile-confirm-password-error" class="text-xs text-error">
+                {{ confirmPasswordError() }}
+              </p>
+            }
+            @if (passwordFieldError('confirmPassword')) {
+              <p class="text-xs text-error">{{ passwordFieldError('confirmPassword') }}</p>
+            }
+          </div>
+
+          @if (passwordServerError()) {
+            <div
+              class="flex items-start gap-2 rounded-lg border border-error/30 bg-error-container/60 px-3 py-2 text-sm text-on-error-container"
+              role="alert"
+            >
+              <span class="material-symbols-outlined mt-0.5 text-lg" aria-hidden="true">error</span>
+              <p>{{ passwordServerError() }}</p>
+            </div>
+          }
+
+          <div class="mt-auto border-t border-outline-variant pt-5">
+            <bt-button
+              type="submit"
+              [loading]="isSavingPassword()"
+              loadingLabel="Actualizando..."
+              minWidth="12rem"
+            >
+              Actualizar contraseña
+            </bt-button>
+          </div>
+        </form>
+      </section>
+    </div>
+  } @else {
+    <div class="grid grid-cols-1 gap-6 xl:grid-cols-2" aria-busy="true">
+      <span class="sr-only">Cargando perfil</span>
+      <div class="h-64 animate-pulse rounded-xl bg-surface-container" aria-hidden="true"></div>
+      <div class="h-64 animate-pulse rounded-xl bg-surface-container" aria-hidden="true"></div>
+    </div>
+  }
+</div>

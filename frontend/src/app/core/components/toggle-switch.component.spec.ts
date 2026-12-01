@@ -11,7 +11,8 @@ import { ToggleSwitchComponent } from './toggle-switch.component';
       label="Activo"
       [checked]="checked()"
       [disabled]="disabled()"
-      (checkedChange)="onChange($event)" />
+      (checkedChange)="onChange($event)"
+    />
   `,
 })
 class Host {

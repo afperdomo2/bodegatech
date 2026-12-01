@@ -17,6 +17,31 @@ Errores:
 > Devuelven el formato estándar de Spring Boot (`{"status":"UP"}`) con `200`/`503`,
 > porque los consumen orquestadores y balanceadores. Ver `docs/deployment.md` →
 > **Health checks**.
+>
+> ⚠️ **Desactualizado en errores:** el código usa RFC 9457 `ProblemDetail`
+> (`application/problem+json`), no `{ success: false }`. Los conflictos de negocio son
+> **409**, no 422. El código manda.
+
+## Autenticación
+
+- `POST /api/auth/register` → `201` + `ApiResponse<AuthUserDto>`.
+- `POST /api/auth/login` → `200` + `ApiResponse<AuthUserDto>` + cookie de sesión.
+- `GET /api/auth/me` → `200` + `ApiResponse<AuthUserDto>`; `401` sin sesión.
+- `PATCH /api/auth/me` → actualiza el nombre del usuario autenticado (email y roles son de solo lectura).
+- `PATCH /api/auth/password` → `204`; verifica `currentPassword`, guarda `newPassword` y revoca las demás sesiones y remember-me.
+- `POST /api/auth/logout` → `204`; invalida sesión y remember-me.
+- El resto de `/api/**` exige sesión: `401` `ProblemDetail` sin ella.
+- Usuario sin permisos o CSRF inválido → `403` `ProblemDetail`.
+
+## Usuarios (solo ADMIN)
+
+- `GET /api/users?page=1&size=10&sortBy=createdAt&direction=DESC&isActive=&role=&q=&deleted=false`
+- `GET /api/users/stats` → `UserStatsDto` (`total`, `active`, `inactive`, `deleted`).
+- `GET /api/users/{id}` → `UserDetail`.
+- `POST /api/users` → `201` con nombre, email, contraseña, roles e `isActive`.
+- `PATCH /api/users/{id}` → nombre, email, roles o `isActive`.
+- `DELETE /api/users/{id}` → `204`; borrado lógico (`deletedAt`), no físico.
+- Todos requieren `hasRole('ADMIN')`; un OPERADOR recibe `403`.
 
 ## Códigos HTTP
 

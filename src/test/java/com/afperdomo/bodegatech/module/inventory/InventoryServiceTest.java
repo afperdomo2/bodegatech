@@ -83,7 +83,7 @@ class InventoryServiceTest {
         when(inventoryRepository.findAll(any(Specification.class), eq(pageable))).thenReturn(page);
         when(inventoryMapper.toSummaryDto(inventory)).thenReturn(summaryDto);
 
-        Page<InventorySummaryDto> result = inventoryService.findAll(pageable, null, null, null);
+        Page<InventorySummaryDto> result = inventoryService.findAll(pageable, null, null, null, null);
 
         assertThat(result.getContent()).containsExactly(summaryDto);
     }
@@ -95,7 +95,7 @@ class InventoryServiceTest {
         when(inventoryRepository.findAll(any(Specification.class), eq(pageable))).thenReturn(page);
         when(inventoryMapper.toSummaryDto(inventory)).thenReturn(summaryDto);
 
-        Page<InventorySummaryDto> result = inventoryService.findAll(pageable, null, null, true);
+        Page<InventorySummaryDto> result = inventoryService.findAll(pageable, null, null, true, null);
 
         assertThat(result.getContent()).containsExactly(summaryDto);
         verify(inventoryRepository).findAll(any(Specification.class), eq(pageable));
@@ -108,7 +108,7 @@ class InventoryServiceTest {
         when(inventoryRepository.findAll(any(Specification.class), eq(pageable))).thenReturn(page);
         when(inventoryMapper.toSummaryDto(inventory)).thenReturn(summaryDto);
 
-        inventoryService.findAll(pageable, UUID.randomUUID(), UUID.randomUUID(), false);
+        inventoryService.findAll(pageable, UUID.randomUUID(), UUID.randomUUID(), false, null);
 
         verify(inventoryRepository).findAll(any(Specification.class), eq(pageable));
     }
@@ -146,7 +146,7 @@ class InventoryServiceTest {
         when(inventoryRepository.findAll(any(Specification.class), eq(pageable)))
                 .thenReturn(Page.empty(pageable));
 
-        assertThat(inventoryService.findAll(pageable, null, null, true)).isEmpty();
+        assertThat(inventoryService.findAll(pageable, null, null, true, null)).isEmpty();
     }
 
     @Test

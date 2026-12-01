@@ -22,10 +22,15 @@ import {
   statusToIsActive,
   updateTableQueryParams,
 } from '../../../../../core/utils/query-params.utils';
-import { DataTable, type DataTableColumn, type TableSortEvent } from '../../../../../shared/components/data-table/data-table';
+import {
+  DataTable,
+  type DataTableColumn,
+  type TableSortEvent,
+} from '../../../../../shared/components/data-table/data-table';
 import { BtCellDirective } from '../../../../../shared/components/data-table/data-table-cell.directive';
 import { PageHeader } from '../../../../../shared/components/page-header/page-header';
 import { Button } from '../../../../../shared/components/button/button';
+import { SearchInput } from '../../../../../shared/components/search-input/search-input';
 import {
   SegmentedControl,
   type SegmentedOption,
@@ -55,6 +60,7 @@ const PRODUCT_SORT_FIELDS = ['createdAt', 'name', 'salePrice'] as const;
     BtCellDirective,
     SegmentedControl,
     DropdownMenu,
+    SearchInput,
     ProductCreateModalComponent,
     ProductEditModalComponent,
     ProductDeleteModalComponent,
@@ -86,6 +92,7 @@ export class ProductsComponent implements OnDestroy {
   private queryParams = toSignal(this.route.queryParamMap, { requireSync: true });
   readonly isActiveFilter = computed(() => parseStatus(this.queryParams().get('status')));
   readonly page = computed(() => parsePage(this.queryParams().get('page')));
+  readonly search = computed(() => this.queryParams().get('q')?.trim() ?? '');
   readonly sortField = computed(() =>
     parseSortField(this.queryParams().get('sort'), PRODUCT_SORT_FIELDS, 'createdAt'),
   );
@@ -106,7 +113,7 @@ export class ProductsComponent implements OnDestroy {
   ];
 
   readonly sortLabel = computed(
-    () => this.sortItems.find(item => item.value === this.sortValue())?.label ?? 'Ordenar',
+    () => this.sortItems.find((item) => item.value === this.sortValue())?.label ?? 'Ordenar',
   );
 
   readonly statusOptions = computed<SegmentedOption[]>(() => {
@@ -149,7 +156,13 @@ export class ProductsComponent implements OnDestroy {
       width: '18rem',
       sortKey: 'name',
     },
-    { key: 'salePrice', label: 'Precio de Venta', type: 'number', align: 'right', sortKey: 'salePrice' },
+    {
+      key: 'salePrice',
+      label: 'Precio de Venta',
+      type: 'number',
+      align: 'right',
+      sortKey: 'salePrice',
+    },
     { key: 'unitName', label: 'Unidad', type: 'text', align: 'center' },
     { key: 'isActive', label: 'Estado', type: 'badge', align: 'center' },
     { key: 'createdAt', label: 'Creado', type: 'date', sortKey: 'createdAt' },
@@ -163,8 +176,16 @@ export class ProductsComponent implements OnDestroy {
       const status = this.isActiveFilter();
       const sortBy = this.sortField();
       const direction = this.sortDirection();
+      const search = this.search();
       untracked(() =>
-        this.state.loadProducts(page, this.state.pageSize(), statusToIsActive(status), sortBy, direction),
+        this.state.loadProducts(
+          page,
+          this.state.pageSize(),
+          statusToIsActive(status),
+          sortBy,
+          direction,
+          search,
+        ),
       );
     });
 
@@ -208,7 +229,7 @@ export class ProductsComponent implements OnDestroy {
       }
     });
 
-     // Effect: abre el modal de edición cuando el detalle llega
+    // Effect: abre el modal de edición cuando el detalle llega
     effect(() => {
       const detail = this.state.selectedDetail();
       const isLoading = this.state.isLoadingDetail();
@@ -350,6 +371,22 @@ export class ProductsComponent implements OnDestroy {
     });
   }
 
+  /** Limpia estado y búsqueda; lo usa el estado vacío para volver al listado completo. */
+  clearAllFilters(): void {
+    updateTableQueryParams(this.router, this.route, {
+      status: null,
+      q: null,
+      page: null,
+    });
+  }
+
+  onSearch(value: string): void {
+    updateTableQueryParams(this.router, this.route, {
+      q: value.trim() || null,
+      page: null,
+    });
+  }
+
   // ========== TABLE ACTIONS ==========
 
   onEditClick(product: unknown): void {
@@ -393,6 +430,7 @@ export class ProductsComponent implements OnDestroy {
       statusToIsActive(this.isActiveFilter()),
       this.sortField(),
       this.sortDirection(),
+      this.search(),
     );
   }
 

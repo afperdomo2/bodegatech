@@ -16,7 +16,7 @@ import type { ApiResponse, PagedResponse } from '../models/api.models';
 /**
  * Servicio HTTP puro para productos.
  * Solo maneja comunicación con la API — sin estado, sin signals.
- * 
+ *
  * Los métodos retornan Observables tipados que otros servicios (StateService)
  * pueden consumir y transformar en estado reactivo.
  */
@@ -43,10 +43,14 @@ export class ProductService {
     isActive?: boolean | null,
     sortBy = 'createdAt',
     direction: SortDirection = 'desc',
+    search = '',
   ) {
     let url = `/products?page=${page}&size=${size}&sortBy=${sortBy}&direction=${direction.toUpperCase()}`;
     if (isActive !== null && isActive !== undefined) {
       url += `&isActive=${isActive}`;
+    }
+    if (search) {
+      url += `&q=${encodeURIComponent(search)}`;
     }
     return this.api.get<ApiResponse<PagedResponse<ProductSummaryDto>>>(url);
   }
@@ -85,7 +89,7 @@ export class ProductService {
    * Entrada: UpdateProductRequest (campos opcionales)
    * Retorna: ProductDto (básico, sin costPrice/version/timestamps)
    * Solo los campos enviados en el request se actualizan
-   * 
+   *
    * Nota: stock NO se actualiza vía CRUD — se gestiona vía Movimientos de Inventario.
    * mainImageUrl NO se actualiza vía CRUD — se gestiona vía ProductImageService.
    */

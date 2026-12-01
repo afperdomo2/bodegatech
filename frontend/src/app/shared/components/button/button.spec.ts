@@ -11,7 +11,8 @@ import { Button } from './button';
       [loading]="loading()"
       [disabled]="disabled()"
       [loadingLabel]="loadingLabel"
-      (click)="clicks = clicks + 1">
+      (click)="clicks = clicks + 1"
+    >
       Guardar
     </bt-button>
   `,

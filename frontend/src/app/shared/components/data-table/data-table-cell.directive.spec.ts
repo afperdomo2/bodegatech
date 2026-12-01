@@ -10,7 +10,8 @@ import { BtCellDirective } from './data-table-cell.directive';
   template: `
     <bt-data-table
       [columns]="[{ key: 'name', label: 'Nombre' }]"
-      [data]="[{ name: 'Laptop Lenovo' }]">
+      [data]="[{ name: 'Laptop Lenovo' }]"
+    >
       <ng-template btCell="name" let-value>
         <span class="custom-name">{{ value }}</span>
       </ng-template>

@@ -49,4 +49,22 @@ describe('StatCard', () => {
     expect(element.textContent).not.toContain('trending_up');
     expect(element.querySelectorAll('.material-symbols-outlined').length).toBe(1);
   });
+
+  it('respeta trendTone por encima del icono', () => {
+    const { fixture, element } = setup();
+    fixture.componentRef.setInput('trendValue', '-14,3%');
+    fixture.componentRef.setInput('trendIcon', 'trending_down');
+    fixture.componentRef.setInput('trendTone', 'neutral');
+    fixture.detectChanges();
+
+    const trend = Array.from(element.querySelectorAll('span')).find((span) =>
+      span.textContent?.includes('-14,3%'),
+    ) as HTMLElement;
+    expect(trend.classList.contains('text-surface-500')).toBe(true);
+    expect(trend.classList.contains('text-error')).toBe(false);
+
+    fixture.componentRef.setInput('trendTone', 'negative');
+    fixture.detectChanges();
+    expect(trend.classList.contains('text-error')).toBe(true);
+  });
 });

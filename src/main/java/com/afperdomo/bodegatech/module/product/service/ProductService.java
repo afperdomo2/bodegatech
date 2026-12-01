@@ -18,10 +18,12 @@ import com.afperdomo.bodegatech.common.exception.BusinessException;
 import com.afperdomo.bodegatech.common.exception.ResourceNotFoundException;
 import com.afperdomo.bodegatech.common.response.StatusStatsDto;
 import com.afperdomo.bodegatech.common.util.SkuGenerator;
+import com.afperdomo.bodegatech.module.product.repository.ProductSpecifications;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,15 +45,13 @@ public class ProductService {
     private final ProductImageService productImageService;
 
     @Transactional(readOnly = true)
-    public Page<ProductSummaryDto> findAllProducts(Pageable pageable, Boolean isActive) {
-        log.info("Obteniendo productos. Página: {}, Tamaño: {}, isActive: {}", pageable.getPageNumber(), pageable.getPageSize(), isActive);
-        if (isActive == null) {
-            return productRepository.findAll(pageable).map(productMapper::toSummaryDto);
-        } else if (isActive) {
-            return productRepository.findAllActive(pageable).map(productMapper::toSummaryDto);
-        } else {
-            return productRepository.findAllInactive(pageable).map(productMapper::toSummaryDto);
-        }
+    public Page<ProductSummaryDto> findAllProducts(Pageable pageable, Boolean isActive, String search) {
+        log.info("Obteniendo productos. Página: {}, Tamaño: {}, isActive: {}, búsqueda: {}",
+                pageable.getPageNumber(), pageable.getPageSize(), isActive, search);
+        Specification<Product> spec = Specification.allOf(
+                ProductSpecifications.hasActiveStatus(isActive),
+                ProductSpecifications.matchesSearch(search));
+        return productRepository.findAll(spec, pageable).map(productMapper::toSummaryDto);
     }
 
     @Transactional(readOnly = true)
@@ -67,7 +67,7 @@ public class ProductService {
     public ProductDetail findProductById(UUID id) {
         log.info("Obteniendo producto con ID: {}", id);
 
-        Product product = productRepository.findById(id)
+        Product product = productRepository.findDetailById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Producto", id));
 
         return productMapper.toDetail(product);

@@ -63,7 +63,7 @@ export class SupplierEditModalComponent {
   }
 
   triggerSubmit(): false | UpdateSupplierRequest {
-    this.submitCount.update(c => c + 1);
+    this.submitCount.update((c) => c + 1);
     if (this.hasErrors()) return false;
     return {
       name: this.currentValues().name,

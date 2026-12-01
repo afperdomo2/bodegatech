@@ -7,8 +7,9 @@
 - **Preparar `.env` una sola vez antes del backend:** `cp .env.example .env`. `compose.dev.yml` exige `DB_*` (falla sin `.env`) y `application.yml` resuelve `${API_KEY}` sin valor por defecto.
 - **BD requerida antes de `bootRun`, `build` con tests o `test`:** `docker compose -f compose.dev.yml up -d`. El compose solo levanta PostgreSQL; backend y frontend corren en local.
 - **Frontend:** todos los comandos npm/pnpm se ejecutan **dentro de `frontend/`**, no desde la raíz.
+- **Formato del frontend:** tras cualquier cambio en `frontend/`, ejecutar `pnpm exec prettier --write <archivos tocados>` (o `pnpm format`). El `pre-commit` formatea lo staged y lo vuelve a añadir; CI valida con `pnpm format:check`. `pnpm build` **no** ejecuta Prettier.
 - **`pnpm build` ejecuta `ng lint && ng build`** — el lint falla el build si hay errores.
-- **Hay CI de backend y frontend.** Backend: `backend-ci.yml` ejecuta `./gradlew test jacocoTestReport` con Java 25. Frontend: `frontend-ci.yml` ejecuta lint, build y tests.
+- **Hay CI de backend y frontend.** Backend: `backend-ci.yml` ejecuta `./gradlew test jacocoTestReport jacocoTestCoverageVerification` con Java 25. Frontend: `frontend-ci.yml` ejecuta lint, build y `pnpm test:coverage`. Ambos publican la cobertura en Codecov con OIDC.
 - **Las decisiones de arquitectura se registran como ADR.** Si un cambio es difícil de revertir, transversal, añade una dependencia o cambia contrato/datos/seguridad, crea un ADR con `make adr TITLE="..."` y añádelo a `docs/adr/README.md`. Un ADR aceptado no se edita: se reemplaza por otro.
 - **Incidentes y operación: usar `RUNBOOK.md`.** Si un incidente revela un procedimiento o una causa nueva, añádelo a la sección correspondiente y actualiza su fecha de verificación.
 - **Nunca push directo a `main`.** Solo entra por PR desde `develop` (guard `only-from-develop` + branch protection). `develop` sí acepta push directo del mantenedor. Ver [`CONTRIBUTING.md`](CONTRIBUTING.md).
@@ -43,6 +44,8 @@ pnpm build       # lint + build
 pnpm test        # Vitest (@angular/build:unit-test)
 pnpm test --include=src/app/app.spec.ts   # un solo spec; OJO: sin `--`
 pnpm lint:fix
+pnpm format      # Prettier (reescribe)
+pnpm format:check
 pnpm ng generate component features/{feature}/pages/{page} --standalone --skip-tests
 pnpm ng generate service core/services/{service}
 
@@ -161,9 +164,9 @@ make hooks                          # instala .githooks (gitleaks + lint/formato
 
 ## CI
 
-`.github/workflows/frontend-ci.yml` corre en push a `main` y `develop` solo si cambia `frontend/**`, y en pull requests a `main` y `develop` siempre: setup pnpm + Node 22 → `pnpm install --frozen-lockfile` → `pnpm lint` → `pnpm build` → `pnpm test`. Si cambias `frontend/package.json`, actualiza `frontend/pnpm-lock.yaml` o el CI falla. `frontend/angular.json` declara `cli.packageManager: "npm"` aunque el proyecto use pnpm: tras `ng add`/`ng update`, revisa que el lockfile de pnpm siga sincronizado.
+`.github/workflows/frontend-ci.yml` corre en push a `main` y `develop` solo si cambia `frontend/**`, y en pull requests a `main` y `develop` siempre: setup pnpm + Node 22 → `pnpm install --frozen-lockfile` → `pnpm lint` → `pnpm format:check` → `pnpm build` → `pnpm test:coverage` → upload a Codecov (OIDC, flag `frontend`). Si cambias `frontend/package.json`, actualiza `frontend/pnpm-lock.yaml` o el CI falla. `frontend/angular.json` declara `cli.packageManager: "npm"` aunque el proyecto use pnpm: tras `ng add`/`ng update`, revisa que el lockfile de pnpm siga sincronizado.
 
-`.github/workflows/backend-ci.yml` corre en push a `main` y `develop` cuando cambian `src/main/**`, `src/test/**`, `build.gradle`, `settings.gradle` o `gradle/**`, y en pull requests a `main` y `develop` siempre: setup Java 25 (Temurin) → `./gradlew test jacocoTestReport --no-daemon`. Testcontainers usa el Docker del runner; los reportes de tests y JaCoCo se suben como artefacto.
+`.github/workflows/backend-ci.yml` corre en push a `main` y `develop` cuando cambian `src/main/**`, `src/test/**`, `build.gradle`, `settings.gradle` o `gradle/**`, y en pull requests a `main` y `develop` siempre: setup Java 25 (Temurin) → `./gradlew test jacocoTestReport jacocoTestCoverageVerification --no-daemon` → upload a Codecov (OIDC, flag `backend`). Testcontainers usa el Docker del runner; los reportes de tests y JaCoCo se suben como artefacto.
 
 `.github/workflows/secrets.yml` ejecuta gitleaks en push/PR a `main` y `develop`. `.github/workflows/release.yml` ejecuta semantic-release al mergear en `main` y crea el tag `vX.Y.Z` y la GitHub Release; depende de que los commits sigan Conventional Commits.
 

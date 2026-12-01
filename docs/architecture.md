@@ -52,40 +52,10 @@ Vista completa: la SPA consume la API REST (y Actuator) por HTTP; el backend per
 PostgreSQL vía JPA/Liquibase y delega las imágenes en AWS, donde S3, SQS y Lambda procesan y
 notifican el resultado.
 
-```mermaid
-flowchart TB
-    UI["Angular 21 SPA<br/>localhost:4200"]
-
-    subgraph BACKEND["Backend · Spring Boot 4 · localhost:8080"]
-        API["API REST<br/>/api/**"]
-        ACT["Actuator<br/>/actuator/health"]
-        DOM["Servicios de dominio<br/>product · category · supplier<br/>warehouse · unit · inventory<br/>inventorymovement"]
-        JPA["JPA / Hibernate<br/>+ Liquibase"]
-    end
-
-    DB[("PostgreSQL 16<br/>localhost:5432")]
-
-    subgraph AWS["AWS · aprovisionado con Terraform"]
-        S3[("S3<br/>original + webp")]
-        SQS["SQS + DLQ"]
-        LAMBDA["Lambda<br/>procesamiento WebP"]
-        CW["CloudWatch"]
-    end
-
-    UI -->|"HTTP + JSON"| API
-    API --> DOM
-    DOM --> JPA
-    JPA --> DB
-    ACT -.-> DB
-    DOM -.->|"firma presigned URL"| S3
-    UI -->|"PUT directo (presigned)"| S3
-    S3 -->|"evento *-original.*"| SQS
-    SQS --> LAMBDA
-    LAMBDA -->|"GET original · PUT thumb+medium"| S3
-    LAMBDA -->|"callback interno"| API
-    LAMBDA --> CW
-    S3 -.->|"GET público"| UI
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/architecture-general-dark.png">
+  <img alt="Arquitectura general: SPA Angular, backend Spring Boot con API REST, Actuator, dominio y JPA/Liquibase, PostgreSQL, y S3, SQS, Lambda y CloudWatch en AWS" src="images/architecture-general.png">
+</picture>
 
 **Cómo leerlo**
 
@@ -124,6 +94,7 @@ src/main/java/com/afperdomo/bodegatech/
 ├── common/
 │   ├── audit/        ← BaseEntity (id UUID, createdAt, updatedAt, version)
 │   ├── exception/    ← GlobalExceptionHandler + jerarquía de excepciones
+│   ├── logging/      ← LevelColorConverter (color por nivel de log en dev)
 │   ├── response/     ← ApiResponse<T>, PagedResponse<T>
 │   └── util/         ← SkuGenerator, S3PresignedUrlGenerator
 ├── config/           ← JPA, OpenAPI, CORS/interceptores, AWS
@@ -161,17 +132,17 @@ o `Specification`. La definición de terminado y la matriz de decisión están e
 | `unit` | `/api/units` | `GET`, `GET /{id}`, `GET /{id}/related`, `POST`, `PATCH /{id}`, `DELETE /{id}` |
 | `inventory` | `/api/inventories` | `GET`, `GET /{id}` (consulta; los cambios entran por movimientos) |
 | `inventorymovement` | `/api/movements` | `GET`, `GET /{id}`, `POST`, `POST /{id}/details` |
+| `dashboard` | `/api/dashboard` | `GET /summary` (solo lectura, agregados de inventario y movimientos) |
+| `report` | `/api/reports` | `GET /summary?days=` (solo lectura, periodo vs periodo anterior) |
+| `auth` | `/api/auth` | `POST /register`, `POST /login`, `GET /me`, `PATCH /me`, `PATCH /password`, `POST /logout` |
+| `user` | `/api/users` | `GET`, `GET /stats`, `GET /{id}`, `POST`, `PATCH /{id}`, `DELETE /{id}` (solo ADMIN) |
 
 ### 🔁 Flujo de una petición
 
-```
-HTTP ──▶ Controller ──▶ Service ──▶ Repository ──▶ PostgreSQL
-              │             │
-              │             └─ MapStruct: entidad → DTO
-              └─ @Valid + DTO de request (nunca la entidad)
-
-Excepción en cualquier capa ──▶ GlobalExceptionHandler ──▶ ProblemDetail
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/request-flow-dark.png">
+  <img alt="Flujo de una petición: HTTP, Controller con @Valid, Service transaccional, Repository JPA y PostgreSQL; MapStruct mapea entidad a DTO y las excepciones pasan por GlobalExceptionHandler a ProblemDetail" src="images/request-flow.png">
+</picture>
 
 | Capa | Responsabilidad | Reglas |
 |------|-----------------|--------|
@@ -193,6 +164,7 @@ Los DTOs nunca exponen entidades. `ProductDetail` (`GET /api/products/{id}`) inc
 | `exception/` | `BusinessException`, `ResourceNotFoundException`, `CategoryInUseException`, `NitAlreadyExistsException`, `WarehouseCodeAlreadyExistsException`, `SkuGenerationException` | Se traducen a `ProblemDetail` con un `type` propio |
 | `util/SkuGenerator` | Generación de SKU de producto | Lanza `SkuGenerationException` (500) si no puede garantizar unicidad |
 | `util/S3PresignedUrlGenerator` | Firma de URLs de subida | Expiración configurable (`app.aws.s3.*`) |
+| `logging/LevelColorConverter` | Color ANSI por nivel para el patrón de consola de `dev` | Registrado como `%levelColor` en `logback-spring.xml`; respeta `spring.output.ansi.enabled` |
 
 Mapeo excepción → respuesta (`GlobalExceptionHandler`):
 
@@ -204,6 +176,12 @@ Mapeo excepción → respuesta (`GlobalExceptionHandler`):
 | `MethodArgumentNotValidException` | 400 | `.../errors/validation-error` (+ `errors{ campo: mensaje }`) |
 | `HttpMessageNotReadableException` | 400 | `.../errors/validation-error` (JSON malformado o tipo inválido) |
 | `SkuGenerationException` | 500 | `.../errors/sku-generation-error` |
+| `EmailAlreadyExistsException` | 409 | `.../errors/email-already-exists` (+ `errors.email`) |
+| `RegistrationDisabledException` | 403 | `.../errors/registration-disabled` |
+| `BadCredentialsException` | 401 | `.../errors/invalid-credentials` |
+| `DisabledException` | 403 | `.../errors/account-disabled` |
+| `AuthenticationException` / sin sesión | 401 | `.../errors/unauthorized` |
+| `AccessDeniedException` / CSRF inválido | 403 | `.../errors/forbidden` |
 | `Exception` | 500 | `.../errors/internal-error` |
 
 Las excepciones que heredan de `BusinessException` (`NitAlreadyExistsException`,
@@ -218,9 +196,12 @@ deja de funcionar.
 | Clase | Qué configura |
 |-------|---------------|
 | `JpaConfig` | `@EnableJpaAuditing` + escaneo de repositorios |
-| `OpenApiConfig` | Metadatos de OpenAPI, servidores y los endpoints de Actuator bajo la etiqueta **Observabilidad** |
-| `WebConfig` | CORS (`app.cors.*`) y registro de `ApiKeyInterceptor` **solo** en `/api/product-images/*/processed` |
+| `OpenApiConfig` | Metadatos de OpenAPI, esquemas de seguridad (cookie de sesión y API key interna) y probes de Actuator |
+| `WebConfig` | `CorsConfigurationSource` (`app.cors.*`) y registro de `ApiKeyInterceptor` **solo** en `/api/product-images/*/processed` |
 | `ApiKeyInterceptor` | Exige `X-Internal-Api-Key` == `app.api-key`; si falta o no coincide responde **403** |
+| `SecurityConfig` | Cadena de seguridad, sesión, CSRF, remember-me, `@EnableMethodSecurity`, `SessionRegistry` y 401/403 |
+| `AdminBootstrap` | Crea el primer `ADMIN` desde `APP_ADMIN_*` si no existe |
+| `UserService` / `UserController` | Administración de usuarios, multi-rol, soft delete y revocación de sesiones |
 | `AwsS3Config` / `AwsProperties` | Cliente S3 y propiedades `app.aws.*` (región, credenciales, bucket, public URL, expiración) |
 
 ---
@@ -234,11 +215,12 @@ frontend/src/app/
 ├── app.config.ts      ← provideRouter + provideHttpClient(withInterceptors)
 ├── app.routes.ts      ← rutas raíz con lazy loading por feature
 ├── core/
+│   ├── auth/          ← AuthService, guards (auth/guest/role) y authInterceptor
 │   ├── constants/     ← enums y labels (UNIT_TYPE_OPTIONS, etc.)
 │   ├── components/    ← piezas sin estado propio (p. ej. toggle-switch)
 │   ├── interceptors/  ← errorInterceptor (ProblemDetail → AppError)
-│   ├── models/        ← interfaces TS (requests/, responses/, api.models.ts)
-│   └── services/      ← un servicio HTTP por recurso + ApiService base
+│   ├── models/        ← interfaces TS (requests/, responses/, api.models.ts, auth.models.ts)
+│   └── services/      ← un servicio HTTP por recurso + ApiService base + UserService
 ├── shared/
 │   ├── components/    ← bt-* reutilizables (modal, data-table, toast, badge,
 │   │                     page-header, rich-select, search-input, stat-card,
@@ -249,12 +231,13 @@ frontend/src/app/
 │   ├── sidebar/
 │   └── topbar/
 └── features/          ← lazy loading
-    ├── auth/          ← /login (pantalla de maqueta, sin guard ni JWT todavía)
+    ├── auth/          ← /login y /register con guards y formularios reales
     ├── dashboard/
     ├── inventory/     ← inventory/ + movements/ + movements-register/
     ├── parametrization/ ← products, categories, units, suppliers, warehouses
     ├── reports/
-    └── admin/
+    ├── profile/       ← /profile: datos propios y cambio de contraseña
+    └── admin/         ← users/: gestión de usuarios (solo ADMIN)
 ```
 
 ### 🔄 Flujo de datos en features CRUD
@@ -279,37 +262,47 @@ Page (smart)
 ### 🧭 Rutas, layout y manejo de errores
 
 - `app.routes.ts` monta cada feature con `loadChildren` y `MainLayoutComponent` como padre;
-  `/login` queda **fuera** del layout.
+  `/login` y `/register` quedan **fuera** del layout y usan `guestGuard`.
+- El layout raíz usa `authGuard`; una ruta protegida sin sesión redirige a
+  `/login?returnUrl=...`.
+- `/profile` está disponible para cualquier usuario autenticado; el menú de cuenta del topbar
+  (`bt-user-menu`) lleva a él y a cerrar sesión.
+- `/admin` añade `roleGuard` con `data.roles: ['ADMIN']`; el sidebar oculta la entrada a
+  usuarios sin ese rol.
 - Comodín `**` y raíz redirigen a `/dashboard`.
 - `<bt-modal>` y `<bt-toast>` viven en `main-layout`, no en cada página: así sobreviven a la
   navegación.
-- El único interceptor global es el de errores; no hay interceptor de autenticación porque aún
-  no hay login real.
+- `errorInterceptor` normaliza `ProblemDetail` y `authInterceptor` añade credenciales, CSRF y
+  gestiona el `401` global. Las llamadas al backend usan `withCredentials`; el `PUT` directo a
+  S3 no.
 
 ---
 
 ## 🌍 Perfiles de entorno
 
-| Aspecto | `dev` (por defecto) | `prod` |
+| Aspecto | `dev` | `prod` |
 |---------|---------------------|--------|
-| Activación | `spring.profiles.active: dev` | `SPRING_PROFILES_ACTIVE=prod` |
+| Activación | `./gradlew bootRun` (la tarea añade `dev`) o `SPRING_PROFILES_ACTIVE=dev` | `SPRING_PROFILES_ACTIVE=prod` |
 | Datasource | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | `DB_URL`, `DB_USER`, `DB_PASSWORD` |
 | Esquema | Liquibase + `ddl-auto: validate` | Liquibase + `ddl-auto: validate` |
+| Changelog | `db.changelog-dev.yaml` (maestro + seed) | `db.changelog-master.yaml` |
 | SQL en consola | `show-sql: true` + TRACE de bindings | No |
 | Logs | `DEBUG` para el proyecto | `WARN` raíz, `INFO` proyecto |
 | Health | `show-details: always` | `show-details: never` (heredado) |
 | Puerto | `8080` | `SERVER_PORT` (default `8080`) |
-| `.env` | `spring.config.import: optional:file:./.env[.properties]` | Variables del entorno |
+| `.env` | Solo `application-dev.yml`: `spring.config.import: optional:file:./.env[.properties]` | Variables de desarrollo local; prod usa el entorno |
 
 Las variables del sistema operativo ganan sobre el `.env`. En producción son obligatorias
-`DB_URL`, `DB_USER`, `DB_PASSWORD` y `API_KEY` (sin valor por defecto: la app no arranca si falta).
+`DB_URL`, `DB_USER`, `DB_PASSWORD`, `API_KEY` (no vacía) y `REMEMBER_ME_KEY` (sin valor por
+defecto: la app no arranca si falta). El artefacto no activa ningún perfil: si `SPRING_PROFILES_ACTIVE`
+no está definido, arranca sin perfil y falla al configurar el datasource.
 
 ---
 
 ## 🚀 Secuencia de arranque
 
 1. `BodegatechApplication` levanta el contexto Spring Boot.
-2. Se activa el perfil `dev` por defecto (`application.yml`).
+2. Se activa el perfil indicado en `SPRING_PROFILES_ACTIVE` (`dev` lo añade `./gradlew bootRun`; sin perfil no se carga ninguna configuración de datasource y el arranque falla).
 3. Liquibase aplica las migraciones pendientes de `db/changelog/`.
 4. Hibernate **valida** el esquema (`ddl-auto: validate`) y falla si entidad y BD divergen.
 5. El component scan registra controllers, services, repositories y mappers.
@@ -325,6 +318,11 @@ correcta para un balanceador, no un fallo.
 Scripts SQL versionados en `src/main/resources/db/changelog/`, incluidos en orden por
 `db.changelog-master.yaml`. Flyway **no** tiene auto-configuración en Spring Boot 4: por eso el
 proyecto usa Liquibase, que corre antes de Hibernate.
+
+> **Datos semilla (solo dev):** `application-dev.yml` apunta a `db.changelog-dev.yaml`, que
+> incluye el maestro y `seed/V20261201003__seed_dev_data.sql`. `test` y `prod` usan el maestro,
+> así que el seed no existe en su camino de migración. El seed se aplica solo si el catálogo está
+> vacío y se recarga con `make seed` (borra el volumen). Ver [ADR-0015](adr/0015-datos-semilla-solo-en-desarrollo.md).
 
 El modelo de datos (ER, tablas, constraints, índices y reglas) está en
 [`database.md`](database.md).
@@ -358,24 +356,10 @@ El backend solo conoce `app.aws.*`; no crea recursos.
 El bucket es el punto de encuentro de tres actores (navegador, backend y Lambda): las imágenes
 entran por un `PUT` firmado, se transforman en la Lambda y se leen de vuelta por URL pública.
 
-```
-                          ┌──────────────────────────────┐
-       (1) PUT original   │              S3              │  (6) GET público
- UI ─────────────────────▶│  *-original.jpg              │────────────────▶ UI
- ▲                        │  *-thumb.webp  *-medium.webp │
- │                        └──────┬──────────────────▲────┘
- │                               │ (2) evento       │ (4) PUT webp
- │                               │  *-original.*    │
- │                               ▼                  │
- │                         ┌─────────┐        ┌─────┴──────┐
- │                         │ SQS+DLQ │───────▶│   Lambda   │
- │                         └─────────┘        │ (3) GET    │
- │                                            └─────┬──────┘
- │                                                  │ (5) PATCH
- │                                            ┌─────▼──────┐
- └────────── HTTP /api (devuelve URLs) ───────│  Backend   │
-                                              └────────────┘
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/image-flow-dark.png">
+  <img alt="Flujo de imágenes: la SPA sube el original a S3 con URL firmada, S3 notifica a SQS, Lambda lee el original y escribe thumb/medium WebP, y el backend recibe el callback PATCH" src="images/image-flow.png">
+</picture>
 
 | Paso | Quién | Acción |
 |------|-------|--------|
@@ -405,8 +389,10 @@ Detalles que el diagrama no muestra:
 
 | Tema | Implementación |
 |------|----------------|
-| Autenticación de usuarios | **No existe todavía.** `/login` es una maqueta sin guard ni JWT |
-| Callbacks internos | `X-Internal-Api-Key` validado por `ApiKeyInterceptor` (403 si falta) |
+| Autenticación de usuarios | Sesión `HttpOnly` (`BODEGATECH_SESSION`) + remember-me persistente. Sin JWT. Ver [ADR-0010](adr/0010-autenticacion-con-sesion-http-only.md) |
+| Autorización | Roles `ADMIN`/`OPERADOR` en `user_roles`; `/api/users/**` exige `hasRole('ADMIN')` con `@PreAuthorize`. Ver [ADR-0011](adr/0011-gestion-de-usuarios-multi-rol-y-soft-delete.md) |
+| CSRF | `csrf.spa()` de Spring Security; Angular envía `X-XSRF-TOKEN` en peticiones mutantes |
+| Callbacks internos | `X-Internal-Api-Key` validado por `ApiKeyInterceptor` (403 si falta). La ruta queda `permitAll` en Spring Security para que el interceptor responda |
 | Credenciales AWS | `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` por entorno; nunca en el repo |
 | IAM | `s3:PutObject`, `s3:GetObject`, `s3:DeleteObject` sobre `/products/*`; la Lambda además `GetObject`/`PutObject` sobre el mismo prefijo |
 | CORS | `app.cors.*` (`CORS_ALLOWED_ORIGINS`, métodos, headers, credenciales, `max-age`) |
@@ -420,18 +406,15 @@ un esquema de identidad de usuario.
 El bucket de imágenes no debe confundirse con el bucket de state de Terraform: viven en planos
 distintos.
 
-```
-PLANO DE EJECUCIÓN (cada día)          PLANO DE BOOTSTRAP (una sola vez)
-UI ─▶ Backend ─▶ PostgreSQL
-UI ⇄ S3 ⇄ SQS/Lambda ⇄ Backend         terraform/bootstrap/state
-                                       └─▶ S3 state (versionado + SSE)
-                                           └─ state local del bootstrap
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/infrastructure-planes-dark.png">
+  <img alt="Dos planos: el de ejecución con SPA, backend, PostgreSQL, S3, SQS y Lambda; y el de bootstrap con terraform/environments usando el bucket S3 de state como backend" src="images/infrastructure-planes.png">
+</picture>
 
-terraform/environments/{dev,prod} ──usa como backend──▶ S3 state (dev/…, prod/…)
-```
-
-El bucket de state es infraestructura de la infraestructura: no participa en ninguna petición
-de la aplicación, se crea una vez y se consulta solo durante `terraform init/plan/apply`.
+El bucket se crea una sola vez con `terraform/bootstrap/state`; los entornos de
+`terraform/environments/{dev,prod}` lo usan como backend (`dev/…`, `prod/…`). Es infraestructura
+de la infraestructura: no participa en ninguna petición de la aplicación y se consulta solo
+durante `terraform init/plan/apply`.
 
 ---
 
@@ -523,6 +506,13 @@ Cada decisión, con su contexto, alternativas y consecuencias, vive como **ADR**
 | `PagedResponse` propio | Contrato mínimo y estable, distinto de `content/page/size/last` | [0004](adr/0004-paged-response-propio.md) |
 | Sin `context-path` | Actuator y Swagger en la raíz; cada controlador declara `/api/...` | [0005](adr/0005-prefijo-api-explicito-sin-context-path.md) |
 | Testcontainers | Docker es requisito para `./gradlew test` | [0006](adr/0006-testcontainers-para-tests-de-integracion.md) |
+| Autenticación con sesión `HttpOnly` + remember-me | Revocación inmediata; sin JWT; mobile futuro con token opaco | [0010](adr/0010-autenticacion-con-sesion-http-only.md) |
+| Multi-rol + soft delete de usuarios | Tabla `user_roles`, `deleted_at` separado de `is_active`, revocación de sesiones | [0011](adr/0011-gestion-de-usuarios-multi-rol-y-soft-delete.md) |
+| Perfil y contraseña autoservicio | `PATCH /api/auth/me` y `/password`; sin reset administrativo | [0012](adr/0012-autoservicio-de-perfil-y-contrasena.md) |
+| Endpoint agregado del dashboard | Un `GET /api/dashboard/summary`; módulo de solo lectura sin entidad ni CRUD | [0013](adr/0013-endpoint-agregado-de-dashboard.md) |
+| Endpoint agregado de reportes | `GET /api/reports/summary`; rotación aproximada porque no hay histórico de stock | [0014](adr/0014-endpoint-agregado-de-reportes.md) |
+| Perfil explícito y secretos no vacíos | El artefacto no fija perfil; `API_KEY` vacía impide arrancar; AWS usa rol IAM si no hay claves | [0015](adr/0015-endurecimiento-de-la-configuracion-de-arranque.md) |
+| Config runtime del frontend y prod estricto | La SPA lee `config.json`; `prod` exige CORS y bucket S3 al arrancar | [0016](adr/0016-configuracion-runtime-del-frontend-y-validacion-estricta-en-prod.md) |
 
 ---
 

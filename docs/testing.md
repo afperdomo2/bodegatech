@@ -7,86 +7,113 @@
 > **Frontend:** la suite de Vitest y su cobertura se documentan en
 > [`docs/frontend-testing.md`](frontend-testing.md).
 
-Última actualización: **2026-11-30**
+Última actualización: **2026-12-01**
 
 ## 1. Estado actual
 
 | Métrica | Valor |
 |---|---|
-| Archivos de test | 34 |
-| Tests definidos | 322 |
-| Tests ejecutados | 322 |
+| Archivos de test | 61 |
+| Tests definidos | 488 |
+| Tests ejecutados | 488 |
 | Tests omitidos | 0 |
 | Fallos | 0 |
-| Tests unitarios | 245 |
-| Tests de contrato HTTP | 44 |
-| Tests de integración | 32 |
+| Tests unitarios | 337 |
+| Tests de contrato HTTP | 75 |
+| Tests de integración | 75 |
 | Smoke | 1 |
-| Cobertura de líneas (JaCoCo) | 93.7% |
-| Cobertura de ramas (JaCoCo) | 88.7% |
+| Cobertura de líneas (JaCoCo) | 95.7% |
+| Cobertura de ramas (JaCoCo) | 85.9% |
 
-Verificado con `./gradlew test jacocoTestReport` (Docker en ejecución).
-Duración aproximada: **36 s** solo tests, **42 s** incluyendo el reporte.
+Verificado con `./gradlew test jacocoTestReport jacocoTestCoverageVerification` (Docker en ejecución).
+Duración aproximada: **57 s** incluyendo el reporte y la verificación de cobertura.
 
 ### Distribución por técnica
 
 | Técnica | Tests | Dónde |
 |---|---|---|
-| Unitarios sin Mockito | 68 | SKU, paginación, errores, API key y mappers |
-| Unitarios con Mockito | 177 | Servicios, controladores e imágenes |
-| Contrato HTTP (`@WebMvcTest`) | 44 | Todos los controladores |
-| Integración con Testcontainers | 32 | Repositorios, Specifications y Actuator |
+| Unitarios sin Mockito | 107 | SKU, paginación, errores, API key, entry points y mappers |
+| Unitarios con Mockito | 230 | Servicios, controladores, auth, usuarios e imágenes |
+| Contrato HTTP (`@WebMvcTest`) | 75 | Todos los controladores, incluidos auth y usuarios |
+| Integración con Testcontainers | 75 | Repositorios, Specifications, Actuator, seguridad, usuarios y seed |
 | Smoke | 1 | Arranque del contexto completo |
 
 ## 2. Inventario de suites
 
-### Unitarios (245)
+### Unitarios (337)
 
 | Archivo | Tests | Qué cubre |
 |---|---|---|
 | `common/util/SkuGeneratorTest` | 15 | Normalización, formato, reintentos, colisiones y reloj inyectado |
 | `common/util/PaginationTest` | 3 | Página 1-based de la API a 0-based de Spring Data |
 | `common/util/S3PresignedUrlGeneratorTest` | 6 | `fileKey`, extensión, expiración, DTO |
-| `common/exception/GlobalExceptionHandlerTest` | 23 | `ProblemDetail`, traducción de tipos y ramas de SpringDoc |
-| `config/ApiKeyInterceptorTest` | 5 | Header `X-Internal-Api-Key` |
-| `module/product/ProductServiceTest` | 33 | Reglas de producto: SKU, barcode, stock, unidad, proveedor, estado |
+| `common/util/TrendCalculatorTest` | 4 | Variación porcentual con base cero y nulls |
+| `common/specification/TextSearchTest` | 3 | Patrón `LIKE` nulo, vacío y normalizado |
+| `common/logging/LevelColorConverterTest` | 7 | Nivel → ANSI y respeto de `ansi.enabled` |
+| `common/exception/GlobalExceptionHandlerTest` | 29 | `ProblemDetail`, traducción de tipos, ramas de SpringDoc y errores de auth |
+| `config/ApiKeyInterceptorTest` | 8 | Header `X-Internal-Api-Key`, comparación en tiempo constante y clave vacía al arrancar |
+| `config/AwsS3ConfigTest` | 4 | Proveedor estático con claves y cadena por defecto de AWS sin ellas |
+| `config/ProdConfigValidatorTest` | 10 | CORS y bucket/URL de S3 obligatorios y no vacíos en `prod` |
+| `config/AdminBootstrapTest` | 4 | Creación idempotente del admin, credenciales faltantes y conflicto |
+| `config/CustomUserDetailsServiceTest` | 3 | Carga por email, rol y cuenta desactivada |
+| `config/RestAuthenticationEntryPointTest` | 1 | 401 `ProblemDetail` |
+| `config/RestAccessDeniedHandlerTest` | 1 | 403 `ProblemDetail` |
+| `config/SessionRevocationServiceTest` | 3 | Expiración de sesiones, exclusión de la actual y tokens de remember-me |
+| `module/auth/AuthServiceTest` | 15 | Registro, login, sesión, remember-me, `/me`, perfil, cambio de contraseña y logout |
+| `module/user/UserServiceTest` | 12 | CRUD, soft delete, multi-rol, autoprotección y revocación |
+| `module/product/ProductServiceTest` | 32 | Reglas de producto: SKU, barcode, stock, unidad, proveedor, estado |
 | `module/product/ProductControllerTest` | 13 | Delegación, envelope y ordenamiento |
 | `module/product/ProductImageServiceTest` | 22 | Presigned, confirmación, principal, borrado S3, estados |
 | `module/category/CategoryServiceTest` | 13 | Unicidad, 404, categoría en uso |
 | `module/supplier/SupplierServiceTest` | 14 | Filtros, NIT único, CRUD |
 | `module/warehouse/WarehouseServiceTest` | 14 | Filtros, código único, CRUD |
 | `module/inventory/InventoryServiceTest` | 7 | Filtros, `lowStock`, cantidad disponible |
-| `module/inventorymovement/InventoryMovementServiceTest` | 21 | Entradas/salidas, stock insuficiente, detalles |
+| `module/inventorymovement/InventoryMovementServiceTest` | 22 | Entradas/salidas, stock insuficiente, detalles |
+| `module/dashboard/DashboardServiceTest` | 8 | Composición del resumen, serie con huecos, variación y actividad |
+| `module/report/ReportServiceTest` | 8 | Indicadores, rotación, serie diaria/semanal y tendencia del ranking |
 | `module/unit/MeasurementUnitServiceTest` | 34 | Unidad base/derivada, inmutabilidad, conversiones |
 | `module/inventory/mapper/InventoryMapperTest` | 7 | Cantidad disponible, stock bajo, URL pública y nulls |
 | `module/inventorymovement/mapper/InventoryMovementMapperTest` | 7 | Resumen, detalles, URLs y nulls |
 | `module/product/mapper/ProductMapperTest` | 8 | Relaciones, imágenes READY, URLs y nulls |
 
-### Contrato HTTP (44)
+### Contrato HTTP (75)
 
 | Archivo | Tests | Qué cubre |
 |---|---|---|
-| `module/product/ProductApiContractTest` | 9 | Envelope, 201/204, 400 con `errors`, 404, JSON inválido, get/update/stats |
+| `module/product/ProductApiContractTest` | 10 | Envelope, 201/204, 400 con `errors`, 404, JSON inválido, get/update/stats |
 | `module/category/CategoryApiContractTest` | 9 | 409 duplicado, 409 en uso, 404 y caminos de éxito (list/get/create/update/delete/stats) |
 | `module/product/InternalEndpointSecurityTest` | 3 | 403 sin/con API key errónea, 204 con la correcta |
 | `module/supplier/SupplierApiContractTest` | 4 | list/create/get y NIT duplicado |
 | `module/warehouse/WarehouseApiContractTest` | 4 | list/create/get y código duplicado |
 | `module/unit/MeasurementUnitApiContractTest` | 4 | list/create/get/related |
-| `module/inventory/InventoryApiContractTest` | 3 | list con filtros, get y 404 |
-| `module/inventorymovement/InventoryMovementApiContractTest` | 3 | create, get y stock insuficiente |
+| `module/inventory/InventoryApiContractTest` | 4 | list con filtros, get y 404 |
+| `module/inventorymovement/InventoryMovementApiContractTest` | 4 | create, get y stock insuficiente |
 | `module/product/ProductImageApiContractTest` | 5 | presigned, confirm, set-main, get y delete |
+| `module/auth/AuthApiContractTest` | 13 | Registro, login, `/me`, perfil, contraseña, logout, 400, 401, 403 y 409 |
+| `module/user/UserApiContractTest` | 9 | Listado, stats, detalle, CRUD y errores |
+| `module/dashboard/DashboardApiContractTest` | 3 | Envelope, acotado de `days` y 500 `ProblemDetail` |
+| `module/report/ReportApiContractTest` | 3 | Envelope, acotado de `days` y 500 `ProblemDetail` |
 
-### Integración (32)
+### Integración (75)
 
 | Archivo | Tests | Qué cubre |
 |---|---|---|
-| `module/product/ProductRepositoryTest` | 6 | `findAllActive/Inactive`, `findByIdActive`, barcode, `skuExists` |
+| `module/product/ProductRepositoryTest` | 13 | `findAllActive/Inactive`, `findByIdActive`, barcode, `skuExists` y listados sin N+1 (conteo de sentencias) |
 | `module/category/CategoryRepositoryTest` | 4 | `findByNameIgnoreCase`, `findByIdActive`, `countByCategoryId` |
 | `module/unit/MeasurementUnitRepositoryTest` | 6 | `allExistAndActive`, unidad base por tipo, orden por factor |
-| `module/inventory/InventoryRepositoryTest` | 4 | Producto-bodega, existencia, `findByIdRaw` |
+| `module/inventory/InventoryRepositoryTest` | 5 | Producto-bodega, existencia, `findByIdRaw` |
 | `module/product/ProductImageRepositoryTest` | 3 | `existsBy...`, listado por estado, `setAllImagesNotMain` |
-| `module/inventory/SpecificationsTest` | 5 | `lowStock`, filtros de inventario, categoría y unidad |
+| `module/inventory/SpecificationsTest` | 7 | `lowStock`, filtros de inventario, categoría y unidad |
+| `module/inventorymovement/InventoryMovementRepositoryTest` | 2 | Movimientos con bodega, proveedor y conteo; detalle con productos, sin N+1 |
+| `module/inventorymovement/InventoryMovementSpecificationsTest` | 5 | Filtros por documento, observaciones, bodega, proveedor y búsqueda vacía |
 | `common/observability/ActuatorHealthIntegrationTest` | 4 | Health, liveness, readiness y Swagger |
+| `module/auth/AuthSecurityIntegrationTest` | 7 | 401, registro/login, `/me`, perfil, contraseña propia, logout y CSRF |
+| `module/user/UserSecurityIntegrationTest` | 5 | ADMIN/OPERADOR, creación y revocación de sesión |
+| `module/user/UserSpecificationsTest` | 1 | Filtros por rol, estado, búsqueda y eliminados |
+| `module/user/UserRepositoryTest` | 2 | Búsqueda por email case-insensitive y rol |
+| `module/dashboard/DashboardRepositoryTest` | 5 | Valor a costo, stock bajo, bodegas, serie diaria y actividad |
+| `module/report/ReportRepositoryTest` | 5 | Ventanas actual/anterior, rupturas, serie y ranking |
+| `seed/DevSeedChangelogIntegrationTest` | 1 | Aplica el changelog `dev` y valida counts, invariante de stock, stock bajo y fechas |
 
 ### Smoke (1)
 
@@ -103,7 +130,8 @@ Duración aproximada: **36 s** solo tests, **42 s** incluyendo el reporte.
 | Servicios | ✅ Todos | Reglas de negocio y ramas de error |
 | Utilidades | ✅ SKU, paginación, S3, API key | Sin dependencias de Spring |
 | Manejo de errores | ✅ | `GlobalExceptionHandler` completo |
-| Controladores | ✅ 80% | Todos con contrato HTTP; faltan update/delete/stats en algunos |
+| Controladores | ✅ Auth y CRUD | Contrato HTTP por controlador; algunos listados aún no cubren update/delete/stats |
+| Seguridad | ✅ | `SecurityConfig`, entry points, guards de sesión, CSRF, roles y revocación cubiertos por integración |
 | Repositorios / Specifications | ✅ Todos | Queries propias contra PostgreSQL real |
 | Mappers MapStruct | ✅ Product, Inventory, InventoryMovement | `*MapperImpl` generado excluido de JaCoCo |
 | Entidades / getters | ⚠️ Indirecta | Sin lógica propia |
@@ -118,11 +146,11 @@ Duración aproximada: **36 s** solo tests, **42 s** incluyendo el reporte.
 
 | Contador | Cobertura |
 |---|---|
-| Líneas | 93.7% (1112/1187) |
-| Ramas | 88.7% (337/380) |
-| Instrucciones | 95.0% |
-| Métodos | 90.7% |
-| Clases | 100% (53/53) |
+| Líneas | 95.7% (1727/1804) |
+| Ramas | 85.9% (512/596) |
+| Instrucciones | 96.3% |
+| Métodos | 93.6% (409/437) |
+| Clases | 100% (80/80) |
 
 El reporte excluye `**/*MapperImpl*.class` (código generado por MapStruct). Los
 mappers con lógica propia (`ProductMapper`, `InventoryMapper`,
@@ -198,14 +226,14 @@ make test                  # backend + frontend
 | `SkuGeneratorTest`, `PaginationTest`, `GlobalExceptionHandlerTest`, `ApiKeyInterceptorTest`, `S3PresignedUrlGeneratorTest` | Unitario | No |
 | `*ApiContractTest`, `*SecurityTest` | Contrato HTTP | No |
 | `*RepositoryTest`, `SpecificationsTest` | Integración (repositorio) | Sí |
-| `*IntegrationTest` | Integración (Actuator) | Sí |
+| `*IntegrationTest` | Integración (Actuator, seguridad y seed) | Sí |
 | `*ApplicationTests` | Smoke | Sí |
 
 > Los patrones de `--tests` se combinan con **OR** y van entre comillas. Para
 > separar por tipo usa **el sufijo**, no el paquete: `module.product.*` mezcla
 > unitarios, contrato y repositorio.
 
-### Unitarios — 245 tests, sin Docker
+### Unitarios — 337 tests, sin Docker
 
 ```bash
 ./gradlew test \
@@ -219,7 +247,7 @@ make test                  # backend + frontend
 
 `*ServiceTest` también incluye `ProductImageServiceTest`.
 
-### Contrato HTTP — 44 tests, sin Docker
+### Contrato HTTP — 75 tests, sin Docker
 
 ```bash
 ./gradlew test \
@@ -227,7 +255,7 @@ make test                  # backend + frontend
   --tests "*SecurityTest"
 ```
 
-### Repositorios y Specifications — 28 tests, con Docker
+### Repositorios y Specifications — 58 tests, con Docker
 
 ```bash
 ./gradlew test \
@@ -235,7 +263,7 @@ make test                  # backend + frontend
   --tests "*SpecificationsTest"
 ```
 
-### Actuator — 4 tests, con Docker
+### Integración (Actuator, seguridad y seed) — 17 tests, con Docker
 
 ```bash
 ./gradlew test --tests "*IntegrationTest"
@@ -247,7 +275,7 @@ make test                  # backend + frontend
 ./gradlew test --tests "*ApplicationTests"
 ```
 
-### Suite completa — 322 tests, con Docker
+### Suite completa — 488 tests, con Docker
 
 ```bash
 ./gradlew test
@@ -334,12 +362,21 @@ Antes de crear la suite, revisa la **Matriz de decisión**.
 - `PagedResponse.isLast` se expone como `isLast` mediante
   `@JsonProperty("isLast")`; el modelo TypeScript ya coincide.
 - CI de backend: `.github/workflows/backend-ci.yml` ejecuta
-  `./gradlew test jacocoTestReport` en push/PR con Java 25 y Docker.
+  `./gradlew test jacocoTestReport jacocoTestCoverageVerification` en push/PR con Java 25 y Docker,
+  y publica la cobertura en Codecov con OIDC (flag `backend`).
+- CI de frontend: `.github/workflows/frontend-ci.yml` ejecuta `pnpm test:coverage` (tests + umbral)
+  y publica la cobertura en Codecov con OIDC (flag `frontend`). Los badges del README muestran la
+  rama `main`; ver [`adr/0017`](adr/0017-publicacion-de-cobertura-en-codecov.md).
 - El umbral de cobertura (85% líneas / 75% ramas) se verifica con
   `jacocoTestCoverageVerification` y aplica **solo al backend**. El frontend
   tiene su propio umbral en `docs/frontend-testing.md`, fijado sobre las
   métricas de `@vitest/coverage-v8`.
 - `docs/api-conventions.md` sigue desactualizado en errores y paginación.
+- N+1 en listados: `GET /api/products` corregido con `@EntityGraph` (categoría y
+  unidad) y cubierto por tests que cuentan sentencias vía
+  `hibernate.generate_statistics` (solo perfil `test`). Siguen pendientes
+  `GET /api/inventories` (producto y bodega), `GET /api/movements` (bodega,
+  proveedor y `details`) y `GET /api/users` (roles `EAGER`).
 
 ## 8. Mantenimiento de este documento
 

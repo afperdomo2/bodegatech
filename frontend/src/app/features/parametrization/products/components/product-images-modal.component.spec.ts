@@ -91,7 +91,11 @@ describe('ProductImagesModalComponent', () => {
     const { fixture, modal, host } = setup();
     loadImages([
       productImage(),
-      productImage({ id: 'img-2', thumbnailUrl: 'https://cdn.example.com/thumb-2.jpg', isMain: false }),
+      productImage({
+        id: 'img-2',
+        thumbnailUrl: 'https://cdn.example.com/thumb-2.jpg',
+        isMain: false,
+      }),
     ]);
 
     modal.loadExistingImages();
@@ -136,7 +140,11 @@ describe('ProductImagesModalComponent', () => {
     const { fixture, modal, host } = setup();
     loadImages([
       productImage(),
-      productImage({ id: 'img-2', thumbnailUrl: 'https://cdn.example.com/thumb-2.jpg', isMain: false }),
+      productImage({
+        id: 'img-2',
+        thumbnailUrl: 'https://cdn.example.com/thumb-2.jpg',
+        isMain: false,
+      }),
     ]);
     imageServiceMock.setMainImage.mockReturnValue(of(undefined));
     modal.loadExistingImages();
@@ -154,7 +162,11 @@ describe('ProductImagesModalComponent', () => {
     const { fixture, modal, host } = setup();
     loadImages([
       productImage(),
-      productImage({ id: 'img-2', thumbnailUrl: 'https://cdn.example.com/thumb-2.jpg', isMain: false }),
+      productImage({
+        id: 'img-2',
+        thumbnailUrl: 'https://cdn.example.com/thumb-2.jpg',
+        isMain: false,
+      }),
     ]);
     imageServiceMock.deleteImage.mockReturnValue(of(undefined));
     modal.loadExistingImages();

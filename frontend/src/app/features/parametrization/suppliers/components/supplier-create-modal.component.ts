@@ -17,10 +17,7 @@ import type { CreateSupplierRequest } from '../../../../core/models/requests/sup
   host: { style: 'display: none' },
   template: `
     <ng-template #createModalTemplate>
-      <bt-supplier-form
-        [submitTrigger]="submitCount()"
-        (formChange)="currentValues.set($event)"
-      />
+      <bt-supplier-form [submitTrigger]="submitCount()" (formChange)="currentValues.set($event)" />
     </ng-template>
   `,
 })
@@ -54,7 +51,7 @@ export class SupplierCreateModalComponent {
   });
 
   triggerSubmit(): false | CreateSupplierRequest {
-    this.submitCount.update(c => c + 1);
+    this.submitCount.update((c) => c + 1);
     if (this.hasErrors()) return false;
     return {
       name: this.currentValues().name,

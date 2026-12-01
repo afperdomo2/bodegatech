@@ -21,7 +21,8 @@ const OPTIONS: RichSelectOption[] = [
       [disabled]="disabled()"
       [showSearch]="showSearch()"
       [clearable]="true"
-      (selectedValueChange)="onChange($event)" />
+      (selectedValueChange)="onChange($event)"
+    />
   `,
 })
 class Host {

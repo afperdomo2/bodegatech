@@ -3,9 +3,7 @@
   "version": 1,
   "cli": {
     "packageManager": "npm",
-    "schematicCollections": [
-      "angular-eslint"
-    ],
+    "schematicCollections": ["angular-eslint"],
     "analytics": false
   },
   "newProjectRoot": "projects",
@@ -37,6 +35,12 @@
           },
           "configurations": {
             "production": {
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.prod.ts"
+                }
+              ],
               "budgets": [
                 {
                   "type": "initial",
@@ -84,7 +88,7 @@
                 "src/main.ts",
                 "src/environments/**"
               ],
-              "coverageReporters": ["text-summary", "html", "json-summary"],
+              "coverageReporters": ["text-summary", "html", "json-summary", "lcov"],
               "coverageThresholds": {
                 "statements": 80,
                 "branches": 75,

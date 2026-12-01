@@ -10,6 +10,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
+import org.hibernate.annotations.BatchSize;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -22,7 +24,8 @@ import java.util.List;
 @Entity
 @Table(name = "inventory_movements", indexes = {
         @Index(name = "idx_inventory_movements_warehouse_id", columnList = "warehouse_id"),
-        @Index(name = "idx_inventory_movements_supplier_id", columnList = "supplier_id")
+        @Index(name = "idx_inventory_movements_supplier_id", columnList = "supplier_id"),
+        @Index(name = "idx_inventory_movements_created_at", columnList = "created_at")
 })
 @EqualsAndHashCode(callSuper = true)
 public class InventoryMovement extends BaseEntity {
@@ -47,6 +50,9 @@ public class InventoryMovement extends BaseEntity {
 
     @OneToMany(mappedBy = "movement", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @Builder.Default
+    @BatchSize(size = 50)
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
     private List<MovementDetail> details = new ArrayList<>();
 
     public void addDetail(MovementDetail detail) {

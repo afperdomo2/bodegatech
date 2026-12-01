@@ -1,7 +1,7 @@
 // Category requests (entrada de usuario)
 export interface CreateCategoryRequest {
-  name: string;          // requerido
-  description?: string;  // opcional
+  name: string; // requerido
+  description?: string; // opcional
 }
 
 /**
@@ -9,7 +9,7 @@ export interface CreateCategoryRequest {
  * Todos los campos son opcionales.
  */
 export interface UpdateCategoryRequest {
-  name?: string;         // opcional
-  description?: string;  // opcional
-  isActive?: boolean;    // opcional
+  name?: string; // opcional
+  description?: string; // opcional
+  isActive?: boolean; // opcional
 }

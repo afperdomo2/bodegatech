@@ -1,0 +1,155 @@
+@if (loading()) {
+  <div class="space-y-4" aria-busy="true">
+    <div class="h-10 animate-pulse rounded-lg bg-surface-container"></div>
+    <div class="h-10 animate-pulse rounded-lg bg-surface-container"></div>
+    <div class="h-20 animate-pulse rounded-lg bg-surface-container"></div>
+  </div>
+} @else {
+  <div class="space-y-4">
+    @if (lockAccess()) {
+      <div
+        class="rounded-lg border border-outline-variant bg-surface-container px-3 py-2 text-xs text-on-surface-variant"
+      >
+        No puedes cambiar tu propio rol ni desactivar tu cuenta.
+      </div>
+    }
+
+    <div class="space-y-1.5">
+      <label for="user-name" class="block text-sm font-medium text-on-surface">
+        Nombre <span class="text-error" aria-hidden="true">*</span>
+      </label>
+      <input
+        id="user-name"
+        name="name"
+        type="text"
+        maxlength="100"
+        [ngModel]="name()"
+        (ngModelChange)="name.set($event); nameTouched.set(true)"
+        (blur)="nameTouched.set(true)"
+        [attr.aria-invalid]="nameTouched() && !!nameError() ? 'true' : null"
+        placeholder="Ej: Ana Pérez"
+        class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+        [class.border-error]="nameTouched() && !!nameError()"
+      />
+      @if (nameTouched() && nameError()) {
+        <p class="text-xs text-error">{{ nameError() }}</p>
+      }
+      @if (fieldError('name')) {
+        <p class="text-xs text-error">{{ fieldError('name') }}</p>
+      }
+    </div>
+
+    <div class="space-y-1.5">
+      <label for="user-email" class="block text-sm font-medium text-on-surface">
+        Email <span class="text-error" aria-hidden="true">*</span>
+      </label>
+      <input
+        id="user-email"
+        name="email"
+        type="email"
+        maxlength="150"
+        [ngModel]="email()"
+        (ngModelChange)="email.set($event); emailTouched.set(true)"
+        (blur)="emailTouched.set(true)"
+        [attr.aria-invalid]="emailTouched() && !!emailError() ? 'true' : null"
+        placeholder="ana@empresa.com"
+        class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+        [class.border-error]="emailTouched() && !!emailError()"
+      />
+      @if (emailTouched() && emailError()) {
+        <p class="text-xs text-error">{{ emailError() }}</p>
+      }
+      @if (fieldError('email')) {
+        <p class="text-xs text-error">{{ fieldError('email') }}</p>
+      }
+    </div>
+
+    <fieldset
+      class="space-y-2"
+      [attr.aria-invalid]="rolesTouched() && !!rolesError() ? 'true' : null"
+    >
+      <legend class="block text-sm font-medium text-on-surface">
+        Roles <span class="text-error" aria-hidden="true">*</span>
+      </legend>
+      @for (option of roleOptions; track option.value) {
+        <label
+          class="flex cursor-pointer items-start gap-3 rounded-lg border border-outline-variant px-3 py-2.5 transition-colors hover:bg-surface-container"
+          [class.opacity-60]="lockAccess()"
+          [class.cursor-not-allowed]="lockAccess()"
+        >
+          <input
+            type="checkbox"
+            [checked]="roles().has(option.value)"
+            [disabled]="lockAccess()"
+            (change)="toggleRole(option.value, $any($event.target).checked)"
+            class="mt-0.5 h-4 w-4 rounded border-outline-variant text-primary focus:ring-primary disabled:cursor-not-allowed"
+          />
+          <span class="text-sm text-on-surface">
+            {{ option.label }}
+            <span class="block text-xs text-on-surface-variant">{{ option.description }}</span>
+          </span>
+        </label>
+      }
+      @if (rolesTouched() && rolesError()) {
+        <p class="text-xs text-error">{{ rolesError() }}</p>
+      }
+      @if (fieldError('roles')) {
+        <p class="text-xs text-error">{{ fieldError('roles') }}</p>
+      }
+    </fieldset>
+
+    <label class="flex cursor-pointer items-start gap-3">
+      <input
+        type="checkbox"
+        [checked]="isActive()"
+        [disabled]="lockAccess()"
+        (change)="isActive.set($any($event.target).checked)"
+        class="mt-0.5 h-4 w-4 rounded border-outline-variant text-primary focus:ring-primary disabled:cursor-not-allowed"
+      />
+      <span class="text-sm text-on-surface">
+        Cuenta activa
+        <span class="block text-xs text-on-surface-variant">Desactivarla revoca sus sesiones.</span>
+      </span>
+    </label>
+
+    @if (mode() === 'create') {
+      <div class="space-y-1.5">
+        <label for="user-password" class="block text-sm font-medium text-on-surface">
+          Contraseña inicial <span class="text-error" aria-hidden="true">*</span>
+        </label>
+        <div class="relative">
+          <input
+            id="user-password"
+            name="password"
+            [type]="showPassword() ? 'text' : 'password'"
+            maxlength="72"
+            [ngModel]="password()"
+            (ngModelChange)="password.set($event); passwordTouched.set(true)"
+            (blur)="passwordTouched.set(true)"
+            [attr.aria-invalid]="passwordTouched() && !!passwordError() ? 'true' : null"
+            placeholder="Mínimo 8 caracteres"
+            class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 pr-11 text-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+            [class.border-error]="passwordTouched() && !!passwordError()"
+          />
+          <button
+            type="button"
+            (click)="togglePassword()"
+            class="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
+            [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+            [attr.aria-pressed]="showPassword()"
+          >
+            <span class="material-symbols-outlined text-xl" aria-hidden="true">
+              {{ showPassword() ? 'visibility_off' : 'visibility' }}
+            </span>
+          </button>
+        </div>
+        @if (passwordTouched() && passwordError()) {
+          <p class="text-xs text-error">{{ passwordError() }}</p>
+        }
+        @if (fieldError('password')) {
+          <p class="text-xs text-error">{{ fieldError('password') }}</p>
+        }
+      </div>
+    }
+  </div>
+}

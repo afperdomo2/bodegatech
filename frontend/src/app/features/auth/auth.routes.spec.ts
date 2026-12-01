@@ -1,10 +1,15 @@
-import { LoginComponent } from './pages/login/login';
 import { authRoutes } from './auth.routes';
 
 describe('authRoutes', () => {
-  it('monta el login en la ruta raíz del módulo', () => {
-    expect(authRoutes).toHaveLength(1);
-    expect(authRoutes[0].path).toBe('');
-    expect(authRoutes[0].component).toBe(LoginComponent);
+  it('monta login y registro como rutas de primer nivel', () => {
+    expect(authRoutes).toHaveLength(2);
+    expect(authRoutes.map((route) => route.path)).toEqual(['login', 'register']);
+  });
+
+  it('ambas rutas cargan el componente de forma perezosa y usan guestGuard', () => {
+    for (const route of authRoutes) {
+      expect(typeof route.loadComponent).toBe('function');
+      expect(route.canActivate?.length).toBe(1);
+    }
   });
 });

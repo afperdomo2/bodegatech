@@ -1,4 +1,13 @@
-import { Component, input, output, signal, computed, ChangeDetectionStrategy, effect, untracked } from '@angular/core';
+import {
+  Component,
+  input,
+  output,
+  signal,
+  computed,
+  ChangeDetectionStrategy,
+  effect,
+  untracked,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { type UnitType, UNIT_TYPE_OPTIONS } from '../../../../core/constants/unit-type.constants';
@@ -11,74 +20,79 @@ import type { MeasurementUnitSummaryDto } from '../../../../core/models/response
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="space-y-4">
-       <!-- Nombre -->
-       <div>
-         <label class="block text-sm font-medium text-on-surface mb-1">
-           Nombre <span class="text-error font-semibold">*</span>
-         </label>
-         <input
-           type="text"
-           [(ngModel)]="formNameLocal"
-           (blur)="nameTouched.set(true)"
-           [class.border-error]="nameError()"
-           [class.focus:ring-error/20]="nameError()"
-           class="w-full px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface placeholder:text-on-surface-variant text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors"
-           placeholder="Ej: Kilogramo" />
-         @if (nameError()) {
-           <p class="flex items-center gap-1.5 text-xs text-error animate-fade-in font-medium mt-1">
-             <span class="material-symbols-outlined text-sm flex-shrink-0">error</span>
-             {{ nameError() }}
-           </p>
-         }
-       </div>
+      <!-- Nombre -->
+      <div>
+        <label class="block text-sm font-medium text-on-surface mb-1">
+          Nombre <span class="text-error font-semibold">*</span>
+        </label>
+        <input
+          type="text"
+          [(ngModel)]="formNameLocal"
+          (blur)="nameTouched.set(true)"
+          [class.border-error]="nameError()"
+          [class.focus:ring-error/20]="nameError()"
+          class="w-full px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface placeholder:text-on-surface-variant text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors"
+          placeholder="Ej: Kilogramo"
+        />
+        @if (nameError()) {
+          <p class="flex items-center gap-1.5 text-xs text-error animate-fade-in font-medium mt-1">
+            <span class="material-symbols-outlined text-sm flex-shrink-0">error</span>
+            {{ nameError() }}
+          </p>
+        }
+      </div>
 
-       <!-- Abreviación -->
-       <div>
-         <label class="block text-sm font-medium text-on-surface mb-1">
-           Abreviación <span class="text-error font-semibold">*</span>
-         </label>
-         <input
-           type="text"
-           [(ngModel)]="formAbbreviationLocal"
-           (blur)="abbreviationTouched.set(true)"
-           [class.border-error]="abbreviationError()"
-           [class.focus:ring-error/20]="abbreviationError()"
-           class="w-full px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface placeholder:text-on-surface-variant text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors"
-           placeholder="Ej: kg" />
-         @if (abbreviationError()) {
-           <p class="flex items-center gap-1.5 text-xs text-error animate-fade-in font-medium mt-1">
-             <span class="material-symbols-outlined text-sm flex-shrink-0">error</span>
-             {{ abbreviationError() }}
-           </p>
-         }
-       </div>
+      <!-- Abreviación -->
+      <div>
+        <label class="block text-sm font-medium text-on-surface mb-1">
+          Abreviación <span class="text-error font-semibold">*</span>
+        </label>
+        <input
+          type="text"
+          [(ngModel)]="formAbbreviationLocal"
+          (blur)="abbreviationTouched.set(true)"
+          [class.border-error]="abbreviationError()"
+          [class.focus:ring-error/20]="abbreviationError()"
+          class="w-full px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface placeholder:text-on-surface-variant text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors"
+          placeholder="Ej: kg"
+        />
+        @if (abbreviationError()) {
+          <p class="flex items-center gap-1.5 text-xs text-error animate-fade-in font-medium mt-1">
+            <span class="material-symbols-outlined text-sm flex-shrink-0">error</span>
+            {{ abbreviationError() }}
+          </p>
+        }
+      </div>
 
-       <!-- Tipo -->
-       @if (!isEditMode()) {
-         <div>
-           <label class="block text-sm font-medium text-on-surface mb-1">
-             Tipo <span class="text-error font-semibold">*</span>
-           </label>
-           <select
-             [(ngModel)]="formTypeLocal"
-             (change)="handleTypeChange()"
-             (blur)="typeTouched.set(true)"
-             [class.border-error]="typeError()"
-             [class.focus:ring-error/20]="typeError()"
-             class="w-full px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors">
-             <option [value]="null">Seleccionar tipo...</option>
-             @for (option of unitTypeOptions; track option.value) {
-               <option [value]="option.value">{{ option.label }}</option>
-             }
-           </select>
-           @if (typeError()) {
-             <p class="flex items-center gap-1.5 text-xs text-error animate-fade-in font-medium mt-1">
-               <span class="material-symbols-outlined text-sm flex-shrink-0">error</span>
-               {{ typeError() }}
-             </p>
-           }
-         </div>
-       }
+      <!-- Tipo -->
+      @if (!isEditMode()) {
+        <div>
+          <label class="block text-sm font-medium text-on-surface mb-1">
+            Tipo <span class="text-error font-semibold">*</span>
+          </label>
+          <select
+            [(ngModel)]="formTypeLocal"
+            (change)="handleTypeChange()"
+            (blur)="typeTouched.set(true)"
+            [class.border-error]="typeError()"
+            [class.focus:ring-error/20]="typeError()"
+            class="w-full px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors"
+          >
+            <option [value]="null">Seleccionar tipo...</option>
+            @for (option of unitTypeOptions; track option.value) {
+              <option [value]="option.value">{{ option.label }}</option>
+            }
+          </select>
+          @if (typeError()) {
+            <p
+              class="flex items-center gap-1.5 text-xs text-error animate-fade-in font-medium mt-1"
+            >
+              <span class="material-symbols-outlined text-sm flex-shrink-0">error</span>
+              {{ typeError() }}
+            </p>
+          }
+        </div>
+      }
 
       <!-- Es unidad base -->
       @if (!isEditMode()) {
@@ -88,76 +102,87 @@ import type { MeasurementUnitSummaryDto } from '../../../../core/models/response
             id="isBaseUnit"
             [(ngModel)]="formIsBaseUnitLocal"
             (change)="handleIsBaseUnitChange()"
-            class="w-4 h-4 rounded border border-outline-variant accent-primary" />
+            class="w-4 h-4 rounded border border-outline-variant accent-primary"
+          />
           <label for="isBaseUnit" class="text-sm font-medium text-on-surface cursor-pointer">
             Es unidad base
           </label>
         </div>
       }
 
-       <!-- Conditional: Unidad Base (only in CREATE mode when NOT base unit) -->
-       @if (!formIsBaseUnitLocal() && !isEditMode()) {
-         <div>
-           <label class="block text-sm font-medium text-on-surface mb-1">
-             Unidad Base <span class="text-error font-semibold">*</span>
-           </label>
-           <div class="relative">
-             <select
-               [(ngModel)]="formBaseUnitIdLocal"
-               (blur)="baseUnitIdTouched.set(true)"
-               [class.border-error]="baseUnitIdError()"
-               [class.focus:ring-error/20]="baseUnitIdError()"
-               class="w-full px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors">
-               <option [value]="null">Seleccionar unidad base...</option>
-               @for (unit of baseUnitsForType(); track unit.id) {
-                 <option [value]="unit.id">{{ unit.name }}</option>
-               }
-             </select>
-             @if (isLoadingBaseUnits()) {
-               <span class="absolute right-3 top-1/2 -translate-y-1/2">
-                 <span class="inline-block w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin"></span>
-               </span>
-             }
-           </div>
-           @if (baseUnitIdError()) {
-             <p class="flex items-center gap-1.5 text-xs text-error animate-fade-in font-medium mt-1">
-               <span class="material-symbols-outlined text-sm flex-shrink-0">error</span>
-               {{ baseUnitIdError() }}
-             </p>
-           }
-         </div>
-       }
+      <!-- Conditional: Unidad Base (only in CREATE mode when NOT base unit) -->
+      @if (!formIsBaseUnitLocal() && !isEditMode()) {
+        <div>
+          <label class="block text-sm font-medium text-on-surface mb-1">
+            Unidad Base <span class="text-error font-semibold">*</span>
+          </label>
+          <div class="relative">
+            <select
+              [(ngModel)]="formBaseUnitIdLocal"
+              (blur)="baseUnitIdTouched.set(true)"
+              [class.border-error]="baseUnitIdError()"
+              [class.focus:ring-error/20]="baseUnitIdError()"
+              class="w-full px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors"
+            >
+              <option [value]="null">Seleccionar unidad base...</option>
+              @for (unit of baseUnitsForType(); track unit.id) {
+                <option [value]="unit.id">{{ unit.name }}</option>
+              }
+            </select>
+            @if (isLoadingBaseUnits()) {
+              <span class="absolute right-3 top-1/2 -translate-y-1/2">
+                <span
+                  class="inline-block w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin"
+                ></span>
+              </span>
+            }
+          </div>
+          @if (baseUnitIdError()) {
+            <p
+              class="flex items-center gap-1.5 text-xs text-error animate-fade-in font-medium mt-1"
+            >
+              <span class="material-symbols-outlined text-sm flex-shrink-0">error</span>
+              {{ baseUnitIdError() }}
+            </p>
+          }
+        </div>
+      }
 
-       <!-- Factor de Conversión (only when NOT base unit) -->
-       @if (!formIsBaseUnitLocal()) {
-         <div>
-           <label class="block text-sm font-medium text-on-surface mb-1">
-             Factor de Conversión <span class="text-error font-semibold">*</span>
-           </label>
-           <input
-             type="number"
-             step="0.0000000001"
-             [(ngModel)]="formConversionFactorLocal"
-             (blur)="conversionFactorTouched.set(true)"
-             [class.border-error]="conversionFactorError()"
-             [class.focus:ring-error/20]="conversionFactorError()"
-             class="w-full px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface placeholder:text-on-surface-variant text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors"
-             placeholder="Ej: 1000" />
-           @if (conversionFactorError()) {
-             <p class="flex items-center gap-1.5 text-xs text-error animate-fade-in font-medium mt-1">
-               <span class="material-symbols-outlined text-sm flex-shrink-0">error</span>
-               {{ conversionFactorError() }}
-             </p>
-           }
-         </div>
-       }
+      <!-- Factor de Conversión (only when NOT base unit) -->
+      @if (!formIsBaseUnitLocal()) {
+        <div>
+          <label class="block text-sm font-medium text-on-surface mb-1">
+            Factor de Conversión <span class="text-error font-semibold">*</span>
+          </label>
+          <input
+            type="number"
+            step="0.0000000001"
+            [(ngModel)]="formConversionFactorLocal"
+            (blur)="conversionFactorTouched.set(true)"
+            [class.border-error]="conversionFactorError()"
+            [class.focus:ring-error/20]="conversionFactorError()"
+            class="w-full px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface placeholder:text-on-surface-variant text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors"
+            placeholder="Ej: 1000"
+          />
+          @if (conversionFactorError()) {
+            <p
+              class="flex items-center gap-1.5 text-xs text-error animate-fade-in font-medium mt-1"
+            >
+              <span class="material-symbols-outlined text-sm flex-shrink-0">error</span>
+              {{ conversionFactorError() }}
+            </p>
+          }
+        </div>
+      }
     </div>
   `,
-  styles: [`
-    :host {
-      display: block;
-    }
-  `]
+  styles: [
+    `
+      :host {
+        display: block;
+      }
+    `,
+  ],
 })
 export class UnitFormComponent {
   // Inputs
@@ -238,7 +263,8 @@ export class UnitFormComponent {
     const fieldError = this.fieldErrors()['baseUnitId'];
     if (fieldError) return fieldError;
     if (!this.baseUnitIdTouched()) return null;
-    if (!this.formIsBaseUnitLocal() && !this.formBaseUnitIdLocal()) return 'La unidad base es requerida';
+    if (!this.formIsBaseUnitLocal() && !this.formBaseUnitIdLocal())
+      return 'La unidad base es requerida';
     return null;
   });
 
@@ -246,7 +272,8 @@ export class UnitFormComponent {
     const fieldError = this.fieldErrors()['conversionFactor'];
     if (fieldError) return fieldError;
     if (!this.conversionFactorTouched()) return null;
-    if (!this.formIsBaseUnitLocal() && !this.formConversionFactorLocal()) return 'El factor de conversión es requerido';
+    if (!this.formIsBaseUnitLocal() && !this.formConversionFactorLocal())
+      return 'El factor de conversión es requerido';
     const factor = parseFloat(this.formConversionFactorLocal());
     if (!this.formIsBaseUnitLocal() && isNaN(factor)) return 'El factor debe ser un número válido';
     if (!this.formIsBaseUnitLocal() && factor <= 0) return 'El factor debe ser mayor a 0';
@@ -302,7 +329,7 @@ export class UnitFormComponent {
           this.markAllTouched();
         }
       },
-      { allowSignalWrites: true }
+      { allowSignalWrites: true },
     );
   }
 

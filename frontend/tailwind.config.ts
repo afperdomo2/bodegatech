@@ -1,9 +1,7 @@
 import type { Config } from 'tailwindcss';
 
 export default {
-  content: [
-    './src/**/*.{html,ts,scss}',
-  ],
+  content: ['./src/**/*.{html,ts,scss}'],
   theme: {
     extend: {
       colors: {
@@ -89,7 +87,10 @@ export default {
         sans: ['Inter', 'sans-serif'],
       },
       fontSize: {
-        'label-caps': ['0.75rem', { lineHeight: '1rem', letterSpacing: '0.5px', textTransform: 'uppercase' }],
+        'label-caps': [
+          '0.75rem',
+          { lineHeight: '1rem', letterSpacing: '0.5px', textTransform: 'uppercase' },
+        ],
       },
       borderRadius: {
         xs: '4px',
@@ -100,7 +101,7 @@ export default {
         xl: '16px',
       },
       spacing: {
-        'sidebar': '280px',
+        sidebar: '280px',
       },
       gridAutoColumns: {
         '12': 'repeat(12, minmax(0, 1fr))',
@@ -109,11 +110,11 @@ export default {
         container: '1440px',
       },
       boxShadow: {
-        'xs': '0 1px 3px 0 rgba(0, 0, 0, 0.1)',
-        'sm': '0 2px 8px 0 rgba(0, 0, 0, 0.08)',
-        'md': '0 4px 12px 0 rgba(0, 0, 0, 0.1)',
-        'lg': '0 8px 24px 0 rgba(0, 0, 0, 0.12)',
-        'dialog': '0 20px 56px 0 rgba(0, 0, 0, 0.3)',
+        xs: '0 1px 3px 0 rgba(0, 0, 0, 0.1)',
+        sm: '0 2px 8px 0 rgba(0, 0, 0, 0.08)',
+        md: '0 4px 12px 0 rgba(0, 0, 0, 0.1)',
+        lg: '0 8px 24px 0 rgba(0, 0, 0, 0.12)',
+        dialog: '0 20px 56px 0 rgba(0, 0, 0, 0.3)',
       },
       keyframes: {
         fadeIn: {

@@ -47,6 +47,7 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-actuator'
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 	implementation 'org.springframework.boot:spring-boot-starter-validation'
+	implementation 'org.springframework.boot:spring-boot-starter-security'
 
 	// Database
 	runtimeOnly 'org.postgresql:postgresql'
@@ -74,14 +75,28 @@ dependencies {
 	// Testing
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
 	testImplementation 'org.springframework.boot:spring-boot-webmvc-test'
+	testImplementation 'org.springframework.security:spring-security-test'
 	testImplementation 'org.springframework.boot:spring-boot-testcontainers'
 	testImplementation 'org.testcontainers:testcontainers-postgresql'
 	testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
+tasks.named('bootRun') {
+	// El artefacto no fija perfil (config fuera del binario). Solo la tarea de
+	// desarrollo asume `dev`, y respeta cualquier perfil pedido por el entorno.
+	doFirst {
+		if (System.getenv('SPRING_PROFILES_ACTIVE') == null) {
+			systemProperty 'spring.profiles.active', 'dev'
+		}
+	}
+}
+
 tasks.named('test') {
 	useJUnitPlatform()
+	// Sin perfil activo, las slices arrancan sin el ANSI forzado de `dev`. Se
+	// fija igual para que la consola de Gradle nunca reciba secuencias de escape.
+	systemProperty 'spring.output.ansi.enabled', 'never'
 }
 
 jacoco {

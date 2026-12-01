@@ -57,7 +57,9 @@ describe('WarehouseStateService', () => {
   });
 
   it('loadWarehouses expone el error y apaga isLoading', () => {
-    warehouseService.getAll.mockReturnValue(throwError(() => appError({ message: 'Fallo bodegas' })));
+    warehouseService.getAll.mockReturnValue(
+      throwError(() => appError({ message: 'Fallo bodegas' })),
+    );
 
     state.loadWarehouses();
 
@@ -92,7 +94,11 @@ describe('WarehouseStateService', () => {
   it('createWarehouse asigna fieldErrors ante un 400', () => {
     warehouseService.create.mockReturnValue(
       throwError(() =>
-        appError({ status: 400, message: 'Error de validación', fieldErrors: { code: 'Requerido' } }),
+        appError({
+          status: 400,
+          message: 'Error de validación',
+          fieldErrors: { code: 'Requerido' },
+        }),
       ),
     );
 
@@ -125,7 +131,9 @@ describe('WarehouseStateService', () => {
     );
     state.loadWarehouses();
 
-    warehouseService.update.mockReturnValue(of(ok(warehouse({ id: 'wh-2', name: 'Bodega sur 2' }))));
+    warehouseService.update.mockReturnValue(
+      of(ok(warehouse({ id: 'wh-2', name: 'Bodega sur 2' }))),
+    );
     state.updateWarehouse('wh-2', { name: 'Bodega sur 2' });
 
     expect(warehouseService.update).toHaveBeenCalledWith('wh-2', { name: 'Bodega sur 2' });
@@ -149,7 +157,9 @@ describe('WarehouseStateService', () => {
     expect(state.operationSuccess()).toBe(1);
     expect(state.isDeleting()).toBe(false);
 
-    warehouseService.delete.mockReturnValue(throwError(() => appError({ message: 'Bodega con inventario' })));
+    warehouseService.delete.mockReturnValue(
+      throwError(() => appError({ message: 'Bodega con inventario' })),
+    );
     state.deleteWarehouse('wh-2');
 
     expect(state.generalError()).toBe('Bodega con inventario');
@@ -164,7 +174,9 @@ describe('WarehouseStateService', () => {
     expect(state.selectedDetail()).toEqual(warehouse());
     expect(state.isLoadingDetail()).toBe(false);
 
-    warehouseService.getById.mockReturnValue(throwError(() => appError({ message: 'No encontrada' })));
+    warehouseService.getById.mockReturnValue(
+      throwError(() => appError({ message: 'No encontrada' })),
+    );
     state.loadWarehouseById('wh-1');
 
     expect(state.generalError()).toBe('No encontrada');

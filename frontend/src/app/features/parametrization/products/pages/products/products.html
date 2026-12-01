@@ -3,125 +3,180 @@
   <bt-page-header
     [title]="'Productos'"
     [subtitle]="'Gestión del catálogo de productos'"
-    [compact]="true">
-    <bt-button icon="add" (click)="openCreateModal()">Nuevo Producto</bt-button>
+    [compact]="true"
+  >
+    <div class="flex flex-wrap items-center gap-2">
+      <bt-button
+        variant="secondary"
+        icon="refresh"
+        size="sm"
+        (click)="refreshProducts()"
+        ariaLabel="Refrescar listado"
+      >
+        Refrescar
+      </bt-button>
+      <bt-button icon="add" (click)="openCreateModal()">Nuevo Producto</bt-button>
+    </div>
   </bt-page-header>
 
   <!-- Toolbar: filtros y orden -->
-  <div class="flex flex-col gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-3 md:p-4">
-    <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+  <div class="rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
+    <div class="flex items-center gap-4">
       <bt-segmented-control
+        class="min-w-0"
         [options]="statusOptions()"
         [value]="isActiveFilter()"
-        (valueChange)="onIsActiveFilterChange($event)" />
+        (valueChange)="onIsActiveFilterChange($event)"
+      />
+    </div>
 
-      <div class="flex items-center gap-2">
+    <div
+      class="mt-4 flex flex-col gap-2 border-t border-outline-variant/60 pt-4 sm:flex-row sm:flex-wrap sm:items-center"
+    >
+      <bt-search-input
+        class="w-full sm:max-w-[22rem]"
+        placeholder="Buscar por nombre, SKU o código de barras..."
+        ariaLabel="Buscar productos"
+        [debounceMs]="300"
+        [value]="search()"
+        (searchChange)="onSearch($event)"
+      />
+
+      <div class="flex flex-wrap items-center gap-2 sm:ml-auto">
         <bt-dropdown-menu
           icon="sort"
           [label]="sortLabel()"
           [ariaLabel]="'Ordenar por ' + sortLabel()"
           [items]="sortItems"
           [value]="sortValue()"
-          (itemSelect)="onSortChange($event)" />
-
-        <bt-button
-          variant="secondary"
-          icon="refresh"
-          size="sm"
-          (click)="refreshProducts()"
-          ariaLabel="Refrescar listado">
-          Refrescar
-        </bt-button>
+          (itemSelect)="onSortChange($event)"
+        />
       </div>
     </div>
 
-    @if (isActiveFilter() !== 'all') {
-      <div class="flex flex-wrap items-center gap-2 border-t border-surface-200 pt-3">
-        <span class="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
-          Estado: {{ statusChipLabel() }}
-          <button
-            type="button"
-            (click)="clearFilters()"
-            class="rounded-full p-0.5 transition-colors hover:bg-primary/10"
-            aria-label="Quitar filtro de estado">
-            <span class="material-symbols-outlined text-sm">close</span>
-          </button>
-        </span>
-        <button
-          type="button"
-          (click)="clearFilters()"
-          class="text-xs font-medium text-on-surface-variant underline-offset-2 hover:text-on-surface hover:underline">
-          Limpiar filtros
-        </button>
+    @if (isActiveFilter() !== 'all' || search()) {
+      <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-outline-variant/60 pt-3">
+        @if (isActiveFilter() !== 'all') {
+          <span
+            class="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary"
+          >
+            Estado: {{ statusChipLabel() }}
+            <button
+              type="button"
+              (click)="clearFilters()"
+              class="rounded-full p-0.5 transition-colors duration-fast hover:bg-primary/10"
+              aria-label="Quitar filtro de estado"
+            >
+              <span class="material-symbols-outlined text-sm">close</span>
+            </button>
+          </span>
+        }
+        @if (search()) {
+          <span
+            class="inline-flex max-w-[16rem] items-center gap-1.5 rounded-full bg-surface-container px-3 py-1 text-xs font-medium text-on-surface-variant"
+            [title]="search()"
+          >
+            <span class="truncate">«{{ search() }}»</span>
+            <button
+              type="button"
+              (click)="onSearch('')"
+              class="rounded-full p-0.5 transition-colors duration-fast hover:bg-surface-container-high"
+              aria-label="Quitar búsqueda"
+            >
+              <span class="material-symbols-outlined text-sm">close</span>
+            </button>
+          </span>
+        }
       </div>
     }
   </div>
 
-    <!-- Empty State -->
-    @if (state.isEmpty()) {
-      <div class="flex items-center justify-center py-12 bg-surface-container rounded-lg">
-        <div class="text-center">
-          <span class="material-symbols-outlined text-5xl text-on-surface-variant/30 mb-4">inventory_2</span>
-          <p class="text-on-surface-variant">{{ emptyMessage() }}</p>
-          @if (isActiveFilter() !== 'all') {
-            <bt-button class="mt-4" variant="link" size="sm" (click)="clearFilters()">Ver todos los productos</bt-button>
-          } @else {
-            <bt-button class="mt-4" variant="link" size="sm" (click)="openCreateModal()">Crear el primer producto</bt-button>
-          }
-        </div>
+  <!-- Empty State -->
+  @if (state.isEmpty()) {
+    <div class="flex items-center justify-center py-12 bg-surface-container rounded-lg">
+      <div class="text-center">
+        <span class="material-symbols-outlined text-5xl text-on-surface-variant/30 mb-4"
+          >inventory_2</span
+        >
+        <p class="text-on-surface-variant">
+          {{ search() ? 'No hay productos para «' + search() + '»' : emptyMessage() }}
+        </p>
+        @if (isActiveFilter() !== 'all' || search()) {
+          <bt-button class="mt-4" variant="link" size="sm" (click)="clearAllFilters()"
+            >Ver todos los productos</bt-button
+          >
+        } @else {
+          <bt-button class="mt-4" variant="link" size="sm" (click)="openCreateModal()"
+            >Crear el primer producto</bt-button
+          >
+        }
       </div>
-    } @else {
-      <!-- Data Table using shared component -->
-      <bt-data-table
-        [columns]="tableColumns"
-        [data]="state.products()"
-        [currentPage]="getCurrentPageForDataTable()"
-        [pageSize]="state.pageSize()"
-        [totalItems]="state.totalElements()"
-        [loading]="state.isLoading()"
-        [sortField]="headerSortField()"
-        [sortDirection]="sortDirection()"
-        (sortChange)="onHeaderSort($event)"
-        (pageChange)="onPageChange($event)">
-        <ng-template btCell="actions" let-row="row">
-          <div class="flex items-center justify-center gap-2">
-            <div class="relative group/images">
-              <button type="button"
-                (click)="onImagesClick(row)"
-                class="p-2 hover:bg-primary/10 rounded-lg transition-colors text-primary hover:text-primary/90"
-                aria-label="Imágenes">
-                <span class="material-symbols-outlined text-xl">photo_library</span>
-              </button>
-              <span class="absolute -top-8 left-1/2 -translate-x-1/2 px-2 py-1 text-xs bg-surface-900 text-white rounded opacity-0 group-hover/images:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10">
-                Imágenes
-              </span>
-            </div>
-            <div class="relative group/edit">
-              <button type="button"
-                (click)="onEditClick(row)"
-                class="p-2 hover:bg-surface-200 rounded-lg transition-colors text-surface-600 hover:text-surface-900"
-                aria-label="Editar">
-                <span class="material-symbols-outlined text-xl">edit</span>
-              </button>
-              <span class="absolute -top-8 left-1/2 -translate-x-1/2 px-2 py-1 text-xs bg-surface-900 text-white rounded opacity-0 group-hover/edit:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10">
-                Editar
-              </span>
-            </div>
-            <div class="relative group/delete">
-              <button type="button"
-                (click)="onDeleteClick(row)"
-                class="p-2 hover:bg-error/10 rounded-lg transition-colors text-error hover:text-error/90"
-                aria-label="Eliminar">
-                <span class="material-symbols-outlined text-xl">delete</span>
-              </button>
-              <span class="absolute -top-8 left-1/2 -translate-x-1/2 px-2 py-1 text-xs bg-surface-900 text-white rounded opacity-0 group-hover/delete:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10">
-                Eliminar
-              </span>
-            </div>
+    </div>
+  } @else {
+    <!-- Data Table using shared component -->
+    <bt-data-table
+      [columns]="tableColumns"
+      [data]="state.products()"
+      [currentPage]="getCurrentPageForDataTable()"
+      [pageSize]="state.pageSize()"
+      [totalItems]="state.totalElements()"
+      [loading]="state.isLoading()"
+      [sortField]="headerSortField()"
+      [sortDirection]="sortDirection()"
+      (sortChange)="onHeaderSort($event)"
+      (pageChange)="onPageChange($event)"
+    >
+      <ng-template btCell="actions" let-row="row">
+        <div class="flex items-center justify-center gap-2">
+          <div class="relative group/images">
+            <button
+              type="button"
+              (click)="onImagesClick(row)"
+              class="p-2 hover:bg-primary/10 rounded-lg transition-colors text-primary hover:text-primary/90"
+              aria-label="Imágenes"
+            >
+              <span class="material-symbols-outlined text-xl">photo_library</span>
+            </button>
+            <span
+              class="absolute -top-8 left-1/2 -translate-x-1/2 px-2 py-1 text-xs bg-surface-900 text-white rounded opacity-0 group-hover/images:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10"
+            >
+              Imágenes
+            </span>
           </div>
-        </ng-template>
-      </bt-data-table>
-    }
+          <div class="relative group/edit">
+            <button
+              type="button"
+              (click)="onEditClick(row)"
+              class="p-2 hover:bg-surface-200 rounded-lg transition-colors text-surface-600 hover:text-surface-900"
+              aria-label="Editar"
+            >
+              <span class="material-symbols-outlined text-xl">edit</span>
+            </button>
+            <span
+              class="absolute -top-8 left-1/2 -translate-x-1/2 px-2 py-1 text-xs bg-surface-900 text-white rounded opacity-0 group-hover/edit:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10"
+            >
+              Editar
+            </span>
+          </div>
+          <div class="relative group/delete">
+            <button
+              type="button"
+              (click)="onDeleteClick(row)"
+              class="p-2 hover:bg-error/10 rounded-lg transition-colors text-error hover:text-error/90"
+              aria-label="Eliminar"
+            >
+              <span class="material-symbols-outlined text-xl">delete</span>
+            </button>
+            <span
+              class="absolute -top-8 left-1/2 -translate-x-1/2 px-2 py-1 text-xs bg-surface-900 text-white rounded opacity-0 group-hover/delete:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10"
+            >
+              Eliminar
+            </span>
+          </div>
+        </div>
+      </ng-template>
+    </bt-data-table>
+  }
 </div>
 
 <!-- Modal Components (dumb) -->

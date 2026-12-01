@@ -12,9 +12,16 @@ import com.afperdomo.bodegatech.module.unit.repository.MeasurementUnitRepository
 import com.afperdomo.bodegatech.module.warehouse.entity.Warehouse;
 import com.afperdomo.bodegatech.module.warehouse.repository.WarehouseRepository;
 import com.afperdomo.bodegatech.support.AbstractPostgresIntegrationSupport;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityManagerFactory;
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.jpa.domain.Specification;
 
 import java.math.BigDecimal;
 import java.util.UUID;
@@ -40,6 +47,12 @@ class InventoryRepositoryTest extends AbstractPostgresIntegrationSupport {
 
     @Autowired
     private WarehouseRepository warehouseRepository;
+
+    @Autowired
+    private EntityManager entityManager;
+
+    @Autowired
+    private EntityManagerFactory entityManagerFactory;
 
     private Product productA;
     private Product productB;
@@ -98,6 +111,25 @@ class InventoryRepositoryTest extends AbstractPostgresIntegrationSupport {
     @Test
     void findByIdRawReturnsEmptyForUnknownId() {
         assertThat(inventoryRepository.findByIdRaw(UUID.randomUUID())).isEmpty();
+    }
+
+    @Test
+    void findAllFetchesProductAndWarehouseWithoutNPlusOne() {
+        entityManager.flush();
+        entityManager.clear();
+        Statistics statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+        statistics.clear();
+
+        Page<Inventory> page = inventoryRepository.findAll(Specification.allOf(), PageRequest.of(0, 10));
+
+        assertThat(page.getContent()).hasSize(2);
+        assertThat(page.getContent()).allSatisfy(inventory -> {
+            assertThat(inventory.getProduct().getName()).isNotBlank();
+            assertThat(inventory.getWarehouse().getName()).isNotBlank();
+        });
+        assertThat(statistics.getPrepareStatementCount())
+                .as("sentencias para una página: contenido (+ count)")
+                .isLessThanOrEqualTo(2);
     }
 
     private Warehouse warehouse(String name) {

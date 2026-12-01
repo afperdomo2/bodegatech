@@ -7,6 +7,7 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Tests unitarios de {@link ApiKeyInterceptor}.
@@ -76,5 +77,33 @@ class ApiKeyInterceptorTest {
 
         assertThat(allowed).isFalse();
         assertThat(response.getStatus()).isEqualTo(403);
+    }
+
+    @Test
+    void emptyHeaderIsRejected() throws Exception {
+        request.addHeader(HEADER, "");
+
+        boolean allowed = interceptor.preHandle(request, response, new Object());
+
+        assertThat(allowed).isFalse();
+        assertThat(response.getStatus()).isEqualTo(403);
+    }
+
+    @Test
+    void blankConfiguredKeyFailsAtStartup() {
+        ReflectionTestUtils.setField(interceptor, "apiKey", "   ");
+
+        assertThatThrownBy(interceptor::validateConfiguration)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("API_KEY");
+    }
+
+    @Test
+    void missingConfiguredKeyFailsAtStartup() {
+        ReflectionTestUtils.setField(interceptor, "apiKey", null);
+
+        assertThatThrownBy(interceptor::validateConfiguration)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("API_KEY");
     }
 }

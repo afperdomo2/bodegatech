@@ -62,12 +62,7 @@ export class Button {
       'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors duration-fast ' +
       'disabled:cursor-not-allowed disabled:opacity-50';
 
-    return [
-      base,
-      sizes[this.size()],
-      variants[this.variant()],
-      this.fullWidth() ? 'w-full' : '',
-    ]
+    return [base, sizes[this.size()], variants[this.variant()], this.fullWidth() ? 'w-full' : '']
       .filter(Boolean)
       .join(' ');
   });

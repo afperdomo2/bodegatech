@@ -51,7 +51,9 @@ import type { UpdateProductRequest } from '../../../../core/models/requests/prod
         <!-- Loading Detail Spinner -->
         @if (isLoadingDetail()) {
           <div class="flex justify-center py-6">
-            <div class="h-8 w-8 animate-spin rounded-full border-4 border-outline border-t-primary"></div>
+            <div
+              class="h-8 w-8 animate-spin rounded-full border-4 border-outline border-t-primary"
+            ></div>
           </div>
         } @else {
           <!-- General Error Alert -->
@@ -187,7 +189,7 @@ export class ProductEditModalComponent {
    * Llamado por el padre (ProductsComponent) al hacer clic en confirmar.
    */
   triggerSubmit(): false | UpdateProductRequest {
-    this.submitCount.update(c => c + 1);
+    this.submitCount.update((c) => c + 1);
     if (this.hasErrors()) return false;
     const values = this.currentValues();
     return {
@@ -205,10 +207,10 @@ export class ProductEditModalComponent {
     };
   }
 
-   /**
-    * Cargar el formulario con datos del producto en edición.
-    * Llamado por el padre al abrir el modal después de cargar el detalle.
-    */
+  /**
+   * Cargar el formulario con datos del producto en edición.
+   * Llamado por el padre al abrir el modal después de cargar el detalle.
+   */
   loadProductData(product: ProductDetail): void {
     this.formValues.set({
       name: product.name,

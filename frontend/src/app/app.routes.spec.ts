@@ -23,28 +23,34 @@ function findChild(path: string): Route {
 }
 
 describe('app routes', () => {
-  it('define login y el layout raíz como rutas de primer nivel', () => {
+  it('define login, registro y el layout raíz como rutas de primer nivel', () => {
     expect(routes.filter((route) => route.path !== '**').map((route) => route.path)).toEqual([
       'login',
+      'register',
       '',
     ]);
   });
 
-  it('login carga sus rutas de forma perezosa', () => {
-    const login = findRoute('login');
+  it('login y registro cargan sus componentes de forma perezosa', () => {
+    for (const path of ['login', 'register']) {
+      const route = findRoute(path);
 
-    expect(typeof login.loadChildren).toBe('function');
-    expect(login.loadComponent).toBeUndefined();
+      expect(typeof route.loadComponent).toBe('function');
+      expect(route.loadChildren).toBeUndefined();
+      expect(route.canActivate?.length).toBe(1);
+    }
   });
 
   it('el layout raíz monta MainLayoutComponent con las secciones principales', () => {
     const layout = findRoute('');
 
     expect(layout.component).toBe(MainLayoutComponent);
+    expect(layout.canActivate?.length).toBe(1);
     expect(layoutChildren().map((route) => route.path)).toEqual([
       'dashboard',
       'inventory',
       'reports',
+      'profile',
       'admin',
       'parametrization',
       '',
@@ -54,7 +60,7 @@ describe('app routes', () => {
   it('todas las secciones del layout usan loadChildren perezoso', () => {
     const sections = layoutChildren().filter((route) => route.path !== '');
 
-    expect(sections).toHaveLength(5);
+    expect(sections).toHaveLength(6);
     for (const section of sections) {
       expect(typeof section.loadChildren).toBe('function');
       expect(section.loadComponent).toBeUndefined();
@@ -75,9 +81,7 @@ describe('app routes', () => {
   });
 
   it('cada loadChildren resuelve a un arreglo de rutas', async () => {
-    const lazyRoutes = [...routes.filter((route) => route.path !== '**'), ...layoutChildren()].filter(
-      (route) => typeof route.loadChildren === 'function',
-    );
+    const lazyRoutes = layoutChildren().filter((route) => typeof route.loadChildren === 'function');
 
     expect(lazyRoutes.length).toBe(6);
     for (const route of lazyRoutes) {

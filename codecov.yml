@@ -1,0 +1,27 @@
+# Cobertura publicada desde GitHub Actions con OIDC (sin CODECOV_TOKEN).
+# Backend: JaCoCo · Frontend: Vitest (v8). Ver ADR-0017.
+codecov:
+  # Cada workflow sube su parte por separado; no esperar al resto de checks.
+  require_ci_to_pass: false
+
+coverage:
+  precision: 2
+  round: down
+  status:
+    project:
+      default:
+        target: 85%
+        threshold: 1%
+    patch:
+      # Informativo: no bloquea PRs mientras no se exija en branch protection.
+      default:
+        informational: true
+
+# Sin comentario automático en cada PR; los badges y el dashboard bastan.
+comment: false
+
+flags:
+  backend:
+    carryforward: true
+  frontend:
+    carryforward: true

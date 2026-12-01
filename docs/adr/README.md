@@ -24,6 +24,15 @@ ADR.
 | [0007](0007-licencia-polyform-noncommercial.md) | Licencia PolyForm Noncommercial 1.0.0 (uso no comercial) | Aceptada | 2026-11-30 |
 | [0008](0008-flujo-de-ramas-develop-y-main.md) | Flujo de ramas `develop` → `main` con PR y checks obligatorios | Aceptada | 2026-11-30 |
 | [0009](0009-versionado-y-releases-con-semantic-release.md) | Versionado y releases automáticas con semantic-release | Aceptada | 2026-11-30 |
+| [0010](0010-autenticacion-con-sesion-http-only.md) | Autenticación con sesión `HttpOnly` y remember-me persistente | Aceptada | 2026-11-30 |
+| [0011](0011-gestion-de-usuarios-multi-rol-y-soft-delete.md) | Gestión de usuarios con multi-rol, soft delete y autorización por método | Aceptada (reset sustituido por 0012) | 2026-12-01 |
+| [0012](0012-autoservicio-de-perfil-y-contrasena.md) | Autoservicio de perfil y contraseña; sin reset administrativo | Aceptada | 2026-12-01 |
+| [0013](0013-endpoint-agregado-de-dashboard.md) | Endpoint agregado de solo lectura para el dashboard | Aceptada | 2026-12-01 |
+| [0014](0014-endpoint-agregado-de-reportes.md) | Endpoint agregado de reportes con comparación de periodos | Aceptada | 2026-12-01 |
+| [0015](0015-datos-semilla-solo-en-desarrollo.md) | Datos semilla solo en el entorno de desarrollo | Aceptada | 2026-12-01 |
+| [0015](0015-endurecimiento-de-la-configuracion-de-arranque.md) | Perfil explícito, `API_KEY` no vacía y credenciales AWS por cadena por defecto | Aceptada | 2026-12-01 |
+| [0016](0016-configuracion-runtime-del-frontend-y-validacion-estricta-en-prod.md) | Configuración runtime del frontend y validación estricta en producción | Aceptada | 2026-12-01 |
+| [0017](0017-publicacion-de-cobertura-en-codecov.md) | Publicación de cobertura en Codecov con OIDC | Aceptada | 2026-12-01 |
 
 > Las seis primeras decisiones se tomaron antes de crear este registro y se reconstruyeron a
 > posteriori; por eso todas llevan la misma fecha. A partir de ahora cada ADR se escribe cuando se

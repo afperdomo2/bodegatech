@@ -1,6 +1,10 @@
 import { Injectable, inject, signal, computed } from '@angular/core';
 import { InventoryService } from '../../../../core/services/inventory.service';
-import type { InventoryDto, InventorySummaryDto, InventoryStatsDto } from '../../../../core/models/responses/inventory.responses';
+import type {
+  InventoryDto,
+  InventorySummaryDto,
+  InventoryStatsDto,
+} from '../../../../core/models/responses/inventory.responses';
 import type { AppError } from '../../../../core/models/api.models';
 import type { SortDirection } from '../../../../core/utils/query-params.utils';
 
@@ -45,26 +49,37 @@ export class InventoryStateService {
     lowStock?: boolean,
     sortBy = 'createdAt',
     direction: SortDirection = 'desc',
+    search = '',
   ): void {
     this._isLoading.set(true);
     this._generalError.set(null);
     this._warehouseFilter.set(warehouseId ?? '');
     this._lowStockFilter.set(lowStock ?? false);
 
-    this.inventoryService.getAll(page, pageSize, warehouseId, undefined, lowStock, sortBy, direction).subscribe({
-      next: (response: { data: { items: InventorySummaryDto[]; currentPage: number; pageSize: number; totalElements: number; totalPages: number } }) => {
-        this._items.set(response.data.items);
-        this._currentPage.set(response.data.currentPage);
-        this._pageSize.set(response.data.pageSize);
-        this._totalElements.set(response.data.totalElements);
-        this._totalPages.set(response.data.totalPages);
-        this._isLoading.set(false);
-      },
-      error: (err: AppError) => {
-        this._generalError.set(err.message);
-        this._isLoading.set(false);
-      },
-    });
+    this.inventoryService
+      .getAll(page, pageSize, warehouseId, undefined, lowStock, sortBy, direction, search)
+      .subscribe({
+        next: (response: {
+          data: {
+            items: InventorySummaryDto[];
+            currentPage: number;
+            pageSize: number;
+            totalElements: number;
+            totalPages: number;
+          };
+        }) => {
+          this._items.set(response.data.items);
+          this._currentPage.set(response.data.currentPage);
+          this._pageSize.set(response.data.pageSize);
+          this._totalElements.set(response.data.totalElements);
+          this._totalPages.set(response.data.totalPages);
+          this._isLoading.set(false);
+        },
+        error: (err: AppError) => {
+          this._generalError.set(err.message);
+          this._isLoading.set(false);
+        },
+      });
   }
 
   /**

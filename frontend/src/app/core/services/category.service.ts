@@ -15,7 +15,7 @@ import type { SortDirection } from '../utils/query-params.utils';
 /**
  * Servicio HTTP puro para categorías.
  * Solo maneja comunicación con la API — sin estado, sin signals.
- * 
+ *
  * Los métodos retornan Observables tipados que otros servicios (StateService)
  * pueden consumir y transformar en estado reactivo.
  */
@@ -29,7 +29,7 @@ export class CategoryService {
    * Obtener lista paginada de categorías (listado ligero).
    * GET /api/categories?page={page}&size={size}&sortBy=createdAt&direction=DESC[&isActive=true/false]
    * Retorna: PagedResponse<CategorySummaryDto>
-   * 
+   *
    * @param page página (default 1)
    * @param size tamaño de página (default 10)
    * @param isActive filtro opcional: true=activos, false=inactivos, null/undefined=todos

@@ -31,6 +31,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -206,43 +207,30 @@ class ProductServiceTest {
     // -------------------------------------------------------------------------
 
     @Test
-    void findAllProductsWithoutStatusFilterUsesFindAll() {
+    void findAllProductsUsesSpecificationWithStatusAndSearch() {
         Pageable pageable = PageRequest.of(0, 10);
         Page<Product> page = new PageImpl<>(List.of(product), pageable, 1);
-        when(productRepository.findAll(pageable)).thenReturn(page);
+        when(productRepository.findAll(any(Specification.class), eq(pageable))).thenReturn(page);
         when(productMapper.toSummaryDto(product)).thenReturn(summaryDto);
 
-        Page<ProductSummaryDto> result = productService.findAllProducts(pageable, null);
+        Page<ProductSummaryDto> result = productService.findAllProducts(pageable, true, "laptop");
 
         assertEquals(1, result.getContent().size());
         assertEquals("Laptop Dell", result.getContent().get(0).getName());
-        verify(productRepository).findAll(pageable);
+        verify(productRepository).findAll(any(Specification.class), eq(pageable));
     }
 
     @Test
-    void findAllProductsActiveUsesFindAllActive() {
+    void findAllProductsWithoutFiltersStillQueriesRepository() {
         Pageable pageable = PageRequest.of(0, 10);
         Page<Product> page = new PageImpl<>(List.of(product), pageable, 1);
-        when(productRepository.findAllActive(pageable)).thenReturn(page);
+        when(productRepository.findAll(any(Specification.class), eq(pageable))).thenReturn(page);
         when(productMapper.toSummaryDto(product)).thenReturn(summaryDto);
 
-        Page<ProductSummaryDto> result = productService.findAllProducts(pageable, true);
+        Page<ProductSummaryDto> result = productService.findAllProducts(pageable, null, null);
 
         assertEquals(1, result.getContent().size());
-        verify(productRepository).findAllActive(pageable);
-    }
-
-    @Test
-    void findAllProductsInactiveUsesFindAllInactive() {
-        Pageable pageable = PageRequest.of(0, 10);
-        Page<Product> page = new PageImpl<>(List.of(product), pageable, 1);
-        when(productRepository.findAllInactive(pageable)).thenReturn(page);
-        when(productMapper.toSummaryDto(product)).thenReturn(summaryDto);
-
-        Page<ProductSummaryDto> result = productService.findAllProducts(pageable, false);
-
-        assertEquals(1, result.getContent().size());
-        verify(productRepository).findAllInactive(pageable);
+        verify(productRepository).findAll(any(Specification.class), eq(pageable));
     }
 
     @Test
@@ -264,19 +252,19 @@ class ProductServiceTest {
 
     @Test
     void findProductByIdReturnsDetail() {
-        when(productRepository.findById(productId)).thenReturn(Optional.of(product));
+        when(productRepository.findDetailById(productId)).thenReturn(Optional.of(product));
         when(productMapper.toDetail(product)).thenReturn(productDetail);
 
         ProductDetail result = productService.findProductById(productId);
 
         assertSame(productDetail, result);
-        verify(productRepository).findById(productId);
+        verify(productRepository).findDetailById(productId);
     }
 
     @Test
     void findProductByIdNotFoundThrows() {
         UUID nonExistentId = UUID.randomUUID();
-        when(productRepository.findById(nonExistentId)).thenReturn(Optional.empty());
+        when(productRepository.findDetailById(nonExistentId)).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class, () -> productService.findProductById(nonExistentId));
         verify(productMapper, never()).toDetail(any());
@@ -514,7 +502,7 @@ class ProductServiceTest {
 
         assertThrows(ResourceNotFoundException.class, () -> productService.deleteProduct(nonExistentId));
         verifyNoInteractions(productImageService);
-        verify(productRepository, never()).delete(any());
+        verify(productRepository, never()).delete(any(Product.class));
     }
 
     // -------------------------------------------------------------------------

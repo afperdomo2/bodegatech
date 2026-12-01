@@ -8,6 +8,10 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -160,6 +164,139 @@ public class GlobalExceptionHandler {
 
         log.warn("Intento de eliminar categoría en uso en {}: {}", request.getRequestURI(), ex.getMessage());
         return ResponseEntity.status(HttpStatus.CONFLICT)
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(problem);
+    }
+
+    // -------------------------------------------------------------------------
+    // 409 — Email ya registrado
+    // -------------------------------------------------------------------------
+
+    @ExceptionHandler(EmailAlreadyExistsException.class)
+    public ResponseEntity<ProblemDetail> handleEmailAlreadyExists(
+            EmailAlreadyExistsException ex, HttpServletRequest request) {
+
+        ProblemDetail problem = buildProblem(
+                HttpStatus.CONFLICT,
+                "email-already-exists",
+                "Email ya registrado",
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        problem.setProperty("errors", Map.of("email", ex.getMessage()));
+
+        log.warn("Intento de registro con email duplicado en {}: {}", request.getRequestURI(), ex.getEmail());
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(problem);
+    }
+
+    // -------------------------------------------------------------------------
+    // 403 — Registro deshabilitado
+    // -------------------------------------------------------------------------
+
+    @ExceptionHandler(RegistrationDisabledException.class)
+    public ResponseEntity<ProblemDetail> handleRegistrationDisabled(
+            RegistrationDisabledException ex, HttpServletRequest request) {
+
+        ProblemDetail problem = buildProblem(
+                HttpStatus.FORBIDDEN,
+                "registration-disabled",
+                "Registro deshabilitado",
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+
+        log.warn("Intento de registro con la funcionalidad deshabilitada en {}", request.getRequestURI());
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(problem);
+    }
+
+    // -------------------------------------------------------------------------
+    // 401 — Credenciales inválidas
+    // -------------------------------------------------------------------------
+
+    @ExceptionHandler(BadCredentialsException.class)
+    public ResponseEntity<ProblemDetail> handleBadCredentials(
+            BadCredentialsException ex, HttpServletRequest request) {
+
+        ProblemDetail problem = buildProblem(
+                HttpStatus.UNAUTHORIZED,
+                "invalid-credentials",
+                "Credenciales inválidas",
+                "Email o contraseña incorrectos",
+                request.getRequestURI()
+        );
+
+        log.warn("Intento de login fallido en {}", request.getRequestURI());
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(problem);
+    }
+
+    // -------------------------------------------------------------------------
+    // 403 — Cuenta desactivada
+    // -------------------------------------------------------------------------
+
+    @ExceptionHandler(DisabledException.class)
+    public ResponseEntity<ProblemDetail> handleDisabledAccount(
+            DisabledException ex, HttpServletRequest request) {
+
+        ProblemDetail problem = buildProblem(
+                HttpStatus.FORBIDDEN,
+                "account-disabled",
+                "Cuenta desactivada",
+                "Tu cuenta está desactivada. Contacta al administrador",
+                request.getRequestURI()
+        );
+
+        log.warn("Intento de acceso con cuenta desactivada en {}", request.getRequestURI());
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(problem);
+    }
+
+    // -------------------------------------------------------------------------
+    // 401 — Error de autenticación no cubierto por los anteriores
+    // -------------------------------------------------------------------------
+
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<ProblemDetail> handleAuthentication(
+            AuthenticationException ex, HttpServletRequest request) {
+
+        ProblemDetail problem = buildProblem(
+                HttpStatus.UNAUTHORIZED,
+                "unauthorized",
+                "No autenticado",
+                "Debes iniciar sesión para acceder a este recurso",
+                request.getRequestURI()
+        );
+
+        log.warn("Error de autenticación en {}: {}", request.getRequestURI(), ex.getMessage());
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(problem);
+    }
+
+    // -------------------------------------------------------------------------
+    // 403 — Acceso denegado
+    // -------------------------------------------------------------------------
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ProblemDetail> handleAccessDenied(
+            AccessDeniedException ex, HttpServletRequest request) {
+
+        ProblemDetail problem = buildProblem(
+                HttpStatus.FORBIDDEN,
+                "forbidden",
+                "Acceso denegado",
+                "No tienes permisos para realizar esta acción",
+                request.getRequestURI()
+        );
+
+        log.warn("Acceso denegado en {}: {}", request.getRequestURI(), ex.getMessage());
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
                 .contentType(MediaType.APPLICATION_PROBLEM_JSON)
                 .body(problem);
     }

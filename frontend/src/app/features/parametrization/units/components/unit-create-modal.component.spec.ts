@@ -19,9 +19,7 @@ describe('UnitCreateModalComponent', () => {
   }
 
   function textInputs(root: HTMLElement): HTMLInputElement[] {
-    return Array.from(
-      root.querySelectorAll('input[type="text"]') as NodeListOf<HTMLInputElement>,
-    );
+    return Array.from(root.querySelectorAll('input[type="text"]') as NodeListOf<HTMLInputElement>);
   }
 
   function typeInto(el: HTMLInputElement, value: string): void {

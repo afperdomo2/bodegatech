@@ -51,18 +51,18 @@ import type { CreateProductRequest } from '../../../../core/models/requests/prod
           </div>
         }
 
-         <!-- Product Form (dumb component) -->
-         <bt-product-form
-           [formValues]="formValues()"
-           [categories]="categories()"
-           [units]="units()"
-           [suppliers]="suppliers()"
-           [fieldErrors]="fieldErrors()"
-           [isLoadingDeps]="isLoadingDeps()"
-           [isEditMode]="false"
-           [submitTrigger]="submitCount()"
-           (formChange)="currentValues.set($event)"
-         />
+        <!-- Product Form (dumb component) -->
+        <bt-product-form
+          [formValues]="formValues()"
+          [categories]="categories()"
+          [units]="units()"
+          [suppliers]="suppliers()"
+          [fieldErrors]="fieldErrors()"
+          [isLoadingDeps]="isLoadingDeps()"
+          [isEditMode]="false"
+          [submitTrigger]="submitCount()"
+          (formChange)="currentValues.set($event)"
+        />
       </div>
     </ng-template>
   `,
@@ -173,7 +173,7 @@ export class ProductCreateModalComponent {
    * Llamado por el padre (ProductsComponent) al hacer clic en confirmar.
    */
   triggerSubmit(): false | CreateProductRequest {
-    this.submitCount.update(c => c + 1);
+    this.submitCount.update((c) => c + 1);
     if (this.hasErrors()) return false;
     const values = this.currentValues();
     return {

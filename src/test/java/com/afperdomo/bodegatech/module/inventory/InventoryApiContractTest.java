@@ -7,6 +7,7 @@ import com.afperdomo.bodegatech.module.inventory.dto.response.InventorySummaryDt
 import com.afperdomo.bodegatech.module.inventory.service.InventoryService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -19,6 +20,8 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -28,6 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Tests de contrato HTTP de {@link InventoryController}.
  */
+@AutoConfigureMockMvc(addFilters = false)
 @WebMvcTest(controllers = InventoryController.class, properties = "app.api-key=test-api-key")
 class InventoryApiContractTest {
 
@@ -53,7 +57,7 @@ class InventoryApiContractTest {
                 .build();
         PageRequest pageable = PageRequest.of(0, 10);
 
-        when(inventoryService.findAll(any(), any(), any(), any()))
+        when(inventoryService.findAll(any(), any(), any(), any(), any()))
                 .thenReturn(new PageImpl<>(List.of(dto), pageable, 1));
 
         mockMvc.perform(get(BASE_PATH)
@@ -67,6 +71,19 @@ class InventoryApiContractTest {
                 .andExpect(jsonPath("$.data.items[0].productName").value("Laptop Dell"))
                 .andExpect(jsonPath("$.data.items[0].availableQuantity").value(8.0))
                 .andExpect(jsonPath("$.data.currentPage").value(1));
+    }
+
+    @Test
+    void listInventoriesForwardsSearchTerm() throws Exception {
+        PageRequest pageable = PageRequest.of(0, 10);
+        when(inventoryService.findAll(any(), any(), any(), any(), eq("laptop")))
+                .thenReturn(new PageImpl<>(List.of(), pageable, 0));
+
+        mockMvc.perform(get(BASE_PATH).param("q", "laptop"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.items").isEmpty());
+
+        verify(inventoryService).findAll(any(), any(), any(), any(), eq("laptop"));
     }
 
     @Test

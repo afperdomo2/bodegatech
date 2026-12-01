@@ -1,5 +1,12 @@
 import type { OnInit } from '@angular/core';
-import { Component, inject, signal, computed, effect, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  inject,
+  signal,
+  computed,
+  effect,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -84,13 +91,16 @@ export class MovementRegisterComponent implements OnInit {
     return null;
   });
 
-  hasErrors = computed(() => !!(
-    this.typeError() ||
-    this.warehouseError() ||
-    this.itemsError() ||
-    this.itemsHasErrors() ||
-    this.generalError()
-  ));
+  hasErrors = computed(
+    () =>
+      !!(
+        this.typeError() ||
+        this.warehouseError() ||
+        this.itemsError() ||
+        this.itemsHasErrors() ||
+        this.generalError()
+      ),
+  );
 
   isFormEmpty = computed(() => {
     return (
@@ -106,7 +116,7 @@ export class MovementRegisterComponent implements OnInit {
   selectedTypeOption = computed(() => {
     const type = this.formType();
     if (!type) return null;
-    return MOVEMENT_TYPE_OPTIONS.find(opt => opt.value === type);
+    return MOVEMENT_TYPE_OPTIONS.find((opt) => opt.value === type);
   });
 
   constructor() {
@@ -168,7 +178,7 @@ export class MovementRegisterComponent implements OnInit {
     this.typeTouched.set(true);
     this.warehouseTouched.set(true);
     this.itemsTouched.set(true);
-    this.submitTrigger.update(v => v + 1);
+    this.submitTrigger.update((v) => v + 1);
 
     if (this.hasErrors()) {
       return;
@@ -198,7 +208,7 @@ export class MovementRegisterComponent implements OnInit {
     this.warehouseTouched.set(false);
     this.itemsTouched.set(false);
     this.submitTrigger.set(0);
-    this.resetTrigger.update(v => v + 1);
+    this.resetTrigger.update((v) => v + 1);
 
     this.state.clearErrors();
   }
