@@ -140,7 +140,7 @@ docker compose -f compose.dev.yml up -d
 
 No necesitas instalar dependencias antes: el wrapper descarga Gradle si hace falta y `bootRun` resuelve las dependencias de ejecución automáticamente (quedan en la caché de Gradle, no en el proyecto). Opcionalmente, `./gradlew build -x test` compila y verifica sin ejecutar tests; las dependencias de test se descargan al correr `./gradlew test`.
 
-Usa el perfil `dev` por defecto: Liquibase aplica las migraciones y Hibernate valida el esquema. Para depurar con VS Code, usar la configuración **BodegaTech (dev)** de `.vscode/launch.json` (F5).
+La tarea `bootRun` activa el perfil `dev` (Liquibase aplica las migraciones y Hibernate valida el esquema). Para depurar con VS Code, usar la configuración **BodegaTech (dev)** de `.vscode/launch.json` (F5), que también define `SPRING_PROFILES_ACTIVE=dev`.
 
 ### 4. Arrancar el frontend
 
@@ -194,17 +194,17 @@ Completar `terraform.tfvars` (por ejemplo `internal_api_key`, `backend_api_url`)
 | `bootRun` no conecta a PostgreSQL | Docker detenido o puerto `5432` ocupado |
 | Los tests fallan con error de conexión | Testcontainers necesita Docker corriendo |
 | `500` en endpoints con `@RequestParam`/`@PathVariable` | Compilación sin `-parameters`: usar `./gradlew bootRun`, no el compilador del IDE |
-| El frontend no carga datos | Backend en `8080` y `apiUrl` correcto en `environment.ts` |
+| El frontend no carga datos | Backend en `8080` y `apiUrl` correcto en `config.json` o en `environment.ts` |
 
 ---
 
 ## ⚙ Entornos de ejecución
 
-La configuración se resuelve con **Spring Profiles**. `dev` es el perfil activo por defecto.
+La configuración se resuelve con **Spring Profiles**. El artefacto no activa ninguno: el perfil se indica con `SPRING_PROFILES_ACTIVE`. `./gradlew bootRun` y la configuración de VSCode activan `dev` solo para el flujo local.
 
 | Aspecto | `dev` | `prod` |
 |---|---|---|
-| Activación | Automática | `SPRING_PROFILES_ACTIVE=prod` |
+| Activación | `./gradlew bootRun` (o `SPRING_PROFILES_ACTIVE=dev`) | `SPRING_PROFILES_ACTIVE=prod` |
 | Datasource | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | `DB_URL`, `DB_USER`, `DB_PASSWORD` |
 | Esquema | Liquibase + `ddl-auto: validate` | Liquibase + `ddl-auto: validate` |
 | SQL en consola | Sí | No |
@@ -214,7 +214,11 @@ La configuración se resuelve con **Spring Profiles**. `dev` es el perfil activo
 
 En desarrollo, `application-dev.yml` importa el `.env` de la raíz (`spring.config.import`) y Docker Compose lo usa para interpolar `compose.dev.yml`. En producción Spring Boot no lee `.env`: usa las variables del entorno. El archivo está en `.gitignore`; la plantilla versionada es [`.env.example`](.env.example). Las variables reales del sistema operativo tienen prioridad sobre el `.env`.
 
-En producción son obligatorias `DB_URL`, `DB_USER`, `DB_PASSWORD`, `API_KEY` y `REMEMBER_ME_KEY`. `SERVER_PORT` (8080), `CORS_ALLOWED_ORIGINS` (`http://localhost:4200`) y las variables `AWS_*` tienen valores por defecto; en prod CORS debe apuntar al dominio real y las credenciales AWS solo son necesarias para operar con S3. La lista completa está en `src/main/resources/application.yml` y `application-prod.yml`, y el flujo de despliegue en [`docs/deployment.md`](docs/deployment.md).
+En producción son obligatorias `DB_URL`, `DB_USER`, `DB_PASSWORD`, `API_KEY` y `REMEMBER_ME_KEY`. `API_KEY` no puede estar vacía: la aplicación no arranca. `SERVER_PORT` (8080) tiene valor por defecto; en prod CORS debe apuntar al dominio real. Las variables `AWS_*` solo son necesarias si se usan claves estáticas: si faltan, el SDK usa el rol IAM o el perfil de AWS del entorno. La lista completa está en `src/main/resources/application.yml` y `application-prod.yml`, y el flujo de despliegue en [`docs/deployment.md`](docs/deployment.md).
+
+En producción `CORS_ALLOWED_ORIGINS`, `AWS_S3_BUCKET_NAME` y `AWS_S3_PUBLIC_URL` son obligatorias: la aplicación falla al arrancar si faltan. El pool de conexiones se ajusta con `DB_POOL_SIZE`, `DB_POOL_MIN_IDLE` y `DB_POOL_TIMEOUT`.
+
+El frontend no se recompila por entorno: lee `config.json` en runtime (`apiUrl`, `registrationEnabled`). Se genera con `API_URL=https://api.bodegatech.com/api REGISTRATION_ENABLED=false ./scripts/frontend-config.sh` (o `make config-frontend`); si falta, usa los valores del build.
 
 ```bash
 # Cambiar de perfil

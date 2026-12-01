@@ -20,7 +20,7 @@ docker compose -f compose.dev.yml up -d
 
 # 3. Backend
 ./gradlew bootRun
-# Activa perfil 'dev' por defecto: Liquibase aplica migraciones, Hibernate valida esquema
+# La tarea activa el perfil 'dev': Liquibase aplica migraciones, Hibernate valida esquema
 
 # 4. Frontend (en otra terminal)
 cd frontend
@@ -46,6 +46,22 @@ pnpm build
 # Artefacto → frontend/dist/bodegatech-ui/
 ```
 
+El build de producción incrusta `environment.prod.ts` como **fallback**. La configuración real se
+inyecta en runtime desde variables de entorno:
+
+```bash
+API_URL=https://api.bodegatech.com/api REGISTRATION_ENABLED=false \
+  ./scripts/frontend-config.sh
+# o, desde la raíz: make config-frontend
+
+# Escribe frontend/dist/bodegatech-ui/browser/config.json:
+# { "apiUrl": "...", "registrationEnabled": false }
+```
+
+`config.json` debe servirse junto a `index.html` y con `Cache-Control: no-cache`. Si falta o trae
+valores vacíos, la SPA usa los del build. El mismo artefacto sirve para cualquier entorno cambiando
+solo ese archivo (ADR-0016).
+
 ## Releases y versión
 
 La versión del backend se deriva del último tag de Git (`git describe --tags --abbrev=0`); si no
@@ -70,7 +86,7 @@ El perfil `prod` usa `ddl-auto: validate` (Hibernate solo valida, no modifica). 
 | `DB_USER` | Obligatoria | Usuario de la BD |
 | `DB_PASSWORD` | Obligatoria / secreta | Contraseña de la BD |
 | `SERVER_PORT` | `8080` | Puerto del servidor |
-| `API_KEY` | Obligatoria / secreta | Secreto para callbacks internos de Lambda |
+| `API_KEY` | Obligatoria, no vacía / secreta | Secreto para callbacks internos de Lambda. La app no arranca si está vacía |
 | `REMEMBER_ME_KEY` | Obligatoria / secreta | Firma los tokens de remember-me. Sin default en prod |
 | `REMEMBER_ME_VALIDITY_DAYS` | `30` | Días de validez del token persistente |
 | `REMEMBER_ME_SECURE_COOKIE` | `true` | Cookie remember-me con `Secure` |
@@ -86,13 +102,26 @@ El perfil `prod` usa `ddl-auto: validate` (Hibernate solo valida, no modifica). 
 | `APP_ADMIN_NAME` | `Administrador` | Nombre del admin inicial |
 | `APP_ADMIN_EMAIL` | Solo si bootstrap | Email del admin inicial |
 | `APP_ADMIN_PASSWORD` | Solo si bootstrap / secreta | Contraseña del admin inicial; retirar tras el primer arranque |
-| `CORS_ALLOWED_ORIGINS` | `http://localhost:4200` | Origen(es) permitidos; en prod usar el dominio real |
+| `CORS_ALLOWED_ORIGINS` | Obligatoria | Origen(es) permitidos; en prod usar el dominio real. La app no arranca si falta |
 | `CORS_ALLOWED_METHODS` | `GET,POST,PUT,DELETE,PATCH,OPTIONS` | Métodos permitidos |
 | `CORS_ALLOWED_HEADERS` | `*` | Headers permitidos (`X-XSRF-TOKEN` debe estar cubierto) |
 | `CORS_ALLOW_CREDENTIALS` | `true` | Necesario para cookies |
 | `CORS_MAX_AGE` | `3600` | Caché del preflight |
+| `AWS_S3_BUCKET_NAME` | Obligatoria | Bucket de imágenes. Sin default en prod |
+| `AWS_S3_PUBLIC_URL` | Obligatoria | URL pública/CDN de las imágenes. Sin default en prod |
+| `DB_POOL_SIZE` | `10` | Conexiones máximas del pool Hikari |
+| `DB_POOL_MIN_IDLE` | `5` | Conexiones mínimas inactivas del pool |
+| `DB_POOL_TIMEOUT` | `30000` | Timeout para obtener conexión, en milisegundos |
 
-Activar perfil: `java -jar bodegatech.jar --spring.profiles.active=prod`
+Activar perfil: `SPRING_PROFILES_ACTIVE=prod java -jar bodegatech.jar` (o `--spring.profiles.active=prod`).
+El artefacto **no** activa ningún perfil: sin esta variable arranca sin configuración de datasource y
+falla. Nunca se despliega con el perfil `dev`.
+
+### Credenciales AWS
+
+`AWS_ACCESS_KEY_ID` y `AWS_SECRET_ACCESS_KEY` son **opcionales**. Si están vacías, el SDK usa
+`DefaultCredentialsProvider` (rol IAM de la instancia, tarea ECS/EKS, perfil local o variables
+estándar). En AWS lo recomendado es no definir claves estáticas y dar permisos S3 al rol.
 
 ### Autenticación y cookies
 

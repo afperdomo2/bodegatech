@@ -18,6 +18,7 @@ CF_ARCH := $(if $(filter aarch64 arm64,$(HOST_ARCH)),arm64,amd64)
 .PHONY: help setup env up down reset logs psql backend build-backend \
 	test-backend test-backend-coverage test-class health install frontend build-frontend \
 	test-frontend lint format format-check lint-fix build test clean adr hooks \
+	config-frontend \
 	tf-fmt tf-validate tf-bootstrap tf-init tf-init-reconfigure tf-plan tf-apply tf-output tf-destroy \
 	tunnel-install tunnel
 
@@ -76,6 +77,9 @@ frontend: ## Arranca el frontend en :4200
 
 build-frontend: ## Lint + build del frontend
 	cd $(FRONTEND) && $(PNPM) build
+
+config-frontend: ## Escribe config.json runtime desde API_URL/REGISTRATION_ENABLED
+	./scripts/frontend-config.sh
 
 lint: ## ESLint del frontend (sin corregir)
 	cd $(FRONTEND) && $(PNPM) lint

@@ -163,7 +163,7 @@
   <div
     class="mt-6 border-t border-outline-variant pt-5 text-center text-sm text-on-surface-variant"
   >
-    @if (registrationEnabled) {
+    @if (registrationEnabled()) {
       <p>
         ¿No tienes cuenta?
         <a routerLink="/register" class="font-medium text-primary hover:text-primary-700">

@@ -4,7 +4,10 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.util.StringUtils;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
+import software.amazon.awssdk.auth.credentials.AwsCredentialsProvider;
+import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
@@ -21,14 +24,9 @@ public class AwsS3Config {
     public S3Client s3Client() {
         log.info("Inicializando S3Client con región: {}", awsProperties.getRegion());
 
-        AwsBasicCredentials credentials = AwsBasicCredentials.create(
-                awsProperties.getAccessKeyId(),
-                awsProperties.getSecretAccessKey()
-        );
-
         return S3Client.builder()
                 .region(Region.of(awsProperties.getRegion()))
-                .credentialsProvider(StaticCredentialsProvider.create(credentials))
+                .credentialsProvider(credentialsProvider())
                 .build();
     }
 
@@ -36,14 +34,31 @@ public class AwsS3Config {
     public S3Presigner s3Presigner() {
         log.info("Inicializando S3Presigner con región: {}", awsProperties.getRegion());
 
-        AwsBasicCredentials credentials = AwsBasicCredentials.create(
-                awsProperties.getAccessKeyId(),
-                awsProperties.getSecretAccessKey()
-        );
-
         return S3Presigner.builder()
                 .region(Region.of(awsProperties.getRegion()))
-                .credentialsProvider(StaticCredentialsProvider.create(credentials))
+                .credentialsProvider(credentialsProvider())
                 .build();
+    }
+
+    /**
+     * Elige el proveedor de credenciales de AWS.
+     *
+     * <p>Usa claves estáticas solo si existen ambas variables; si no, delega en la
+     * cadena por defecto del SDK (rol IAM de la instancia, ECS/EKS, perfil local).
+     * Así un despliegue en AWS no necesita secretos de larga duración.
+     *
+     * @return proveedor estático si hay claves, cadena por defecto en caso contrario
+     */
+    AwsCredentialsProvider credentialsProvider() {
+        if (StringUtils.hasText(awsProperties.getAccessKeyId())
+                && StringUtils.hasText(awsProperties.getSecretAccessKey())) {
+            log.info("S3: usando credenciales estáticas de AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY");
+            return StaticCredentialsProvider.create(AwsBasicCredentials.create(
+                    awsProperties.getAccessKeyId(),
+                    awsProperties.getSecretAccessKey()));
+        }
+
+        log.info("S3: usando la cadena de credenciales por defecto de AWS (rol IAM, perfil o entorno)");
+        return DefaultCredentialsProvider.create();
     }
 }

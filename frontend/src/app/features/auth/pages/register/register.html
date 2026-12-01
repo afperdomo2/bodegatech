@@ -2,7 +2,7 @@
   title="Crear cuenta"
   subtitle="Registra tus datos para acceder al sistema de inventario."
 >
-  @if (!registrationEnabled) {
+  @if (!registrationEnabled()) {
     <div
       class="rounded-xl border border-outline-variant bg-surface-container px-4 py-4 text-sm text-on-surface-variant"
       role="status"

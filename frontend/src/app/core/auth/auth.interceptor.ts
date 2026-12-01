@@ -2,7 +2,7 @@ import type { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http'
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
-import { environment } from '../../../environments/environment';
+import { RuntimeConfigService } from '../config/runtime-config.service';
 import { AuthService } from './auth.service';
 
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
@@ -10,20 +10,21 @@ const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 /**
  * Añade credenciales y CSRF a las peticiones de la API.
  *
- * <p>Se aplica solo a `environment.apiUrl`: el PUT directo a S3 no debe recibir
- * cookies de la aplicación. El header XSRF se añade a mano porque el
- * interceptor nativo de Angular solo actúa en same-origin y en desarrollo la API
- * vive en otro puerto.
+ * <p>Se aplica solo a la URL de la API configurada en runtime: el PUT directo a
+ * S3 no debe recibir cookies de la aplicación. El header XSRF se añade a mano
+ * porque el interceptor nativo de Angular solo actúa en same-origin y en
+ * desarrollo la API vive en otro puerto.
  */
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const auth = inject(AuthService);
   const router = inject(Router);
+  const apiUrl = inject(RuntimeConfigService).apiUrl();
 
-  if (!request.url.startsWith(environment.apiUrl)) {
+  if (!request.url.startsWith(apiUrl)) {
     return next(request);
   }
 
-  const isAuthEndpoint = request.url.startsWith(`${environment.apiUrl}/auth/`);
+  const isAuthEndpoint = request.url.startsWith(`${apiUrl}/auth/`);
   let authRequest = request.clone({ withCredentials: true });
 
   if (MUTATING_METHODS.has(request.method)) {

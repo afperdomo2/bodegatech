@@ -280,9 +280,9 @@ Page (smart)
 
 ## 🌍 Perfiles de entorno
 
-| Aspecto | `dev` (por defecto) | `prod` |
+| Aspecto | `dev` | `prod` |
 |---------|---------------------|--------|
-| Activación | `spring.profiles.active: dev` | `SPRING_PROFILES_ACTIVE=prod` |
+| Activación | `./gradlew bootRun` (la tarea añade `dev`) o `SPRING_PROFILES_ACTIVE=dev` | `SPRING_PROFILES_ACTIVE=prod` |
 | Datasource | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | `DB_URL`, `DB_USER`, `DB_PASSWORD` |
 | Esquema | Liquibase + `ddl-auto: validate` | Liquibase + `ddl-auto: validate` |
 | SQL en consola | `show-sql: true` + TRACE de bindings | No |
@@ -292,14 +292,16 @@ Page (smart)
 | `.env` | Solo `application-dev.yml`: `spring.config.import: optional:file:./.env[.properties]` | Variables de desarrollo local; prod usa el entorno |
 
 Las variables del sistema operativo ganan sobre el `.env`. En producción son obligatorias
-`DB_URL`, `DB_USER`, `DB_PASSWORD` y `API_KEY` (sin valor por defecto: la app no arranca si falta).
+`DB_URL`, `DB_USER`, `DB_PASSWORD`, `API_KEY` (no vacía) y `REMEMBER_ME_KEY` (sin valor por
+defecto: la app no arranca si falta). El artefacto no activa ningún perfil: si `SPRING_PROFILES_ACTIVE`
+no está definido, arranca sin perfil y falla al configurar el datasource.
 
 ---
 
 ## 🚀 Secuencia de arranque
 
 1. `BodegatechApplication` levanta el contexto Spring Boot.
-2. Se activa el perfil `dev` por defecto (`application.yml`).
+2. Se activa el perfil indicado en `SPRING_PROFILES_ACTIVE` (`dev` lo añade `./gradlew bootRun`; sin perfil no se carga ninguna configuración de datasource y el arranque falla).
 3. Liquibase aplica las migraciones pendientes de `db/changelog/`.
 4. Hibernate **valida** el esquema (`ddl-auto: validate`) y falla si entidad y BD divergen.
 5. El component scan registra controllers, services, repositories y mappers.
@@ -503,6 +505,8 @@ Cada decisión, con su contexto, alternativas y consecuencias, vive como **ADR**
 | Perfil y contraseña autoservicio | `PATCH /api/auth/me` y `/password`; sin reset administrativo | [0012](adr/0012-autoservicio-de-perfil-y-contrasena.md) |
 | Endpoint agregado del dashboard | Un `GET /api/dashboard/summary`; módulo de solo lectura sin entidad ni CRUD | [0013](adr/0013-endpoint-agregado-de-dashboard.md) |
 | Endpoint agregado de reportes | `GET /api/reports/summary`; rotación aproximada porque no hay histórico de stock | [0014](adr/0014-endpoint-agregado-de-reportes.md) |
+| Perfil explícito y secretos no vacíos | El artefacto no fija perfil; `API_KEY` vacía impide arrancar; AWS usa rol IAM si no hay claves | [0015](adr/0015-endurecimiento-de-la-configuracion-de-arranque.md) |
+| Config runtime del frontend y prod estricto | La SPA lee `config.json`; `prod` exige CORS y bucket S3 al arrancar | [0016](adr/0016-configuracion-runtime-del-frontend-y-validacion-estricta-en-prod.md) |
 
 ---
 

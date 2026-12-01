@@ -3,8 +3,8 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { safeReturnUrl } from '../../../../core/auth/auth.guard';
+import { RuntimeConfigService } from '../../../../core/config/runtime-config.service';
 import type { AppError } from '../../../../core/models/api.models';
-import { environment } from '../../../../../environments/environment';
 import { AuthShellComponent } from '../../components/auth-shell/auth-shell';
 import { Button } from '../../../../shared/components/button/button';
 
@@ -22,7 +22,7 @@ export class RegisterComponent {
   private router = inject(Router);
   private route = inject(ActivatedRoute);
 
-  readonly registrationEnabled = environment.registrationEnabled;
+  readonly registrationEnabled = inject(RuntimeConfigService).registrationEnabled;
 
   readonly name = signal('');
   readonly email = signal('');

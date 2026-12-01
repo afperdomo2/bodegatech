@@ -12,19 +12,19 @@
 
 | Métrica | Valor |
 |---|---|
-| Archivos de test | 102 |
-| Tests definidos | 620 |
-| Tests ejecutados | 620 |
+| Archivos de test | 103 |
+| Tests definidos | 624 |
+| Tests ejecutados | 624 |
 | Tests omitidos | 0 |
 | Fallos | 0 |
-| Cobertura de líneas | 87.77% (4330/4933) |
-| Cobertura de ramas | 81.85% (3000/3665) |
-| Cobertura de statements | 86.85% (5371/6184) |
-| Cobertura de funciones | 82.15% (1151/1401) |
+| Cobertura de líneas | 87.81% (4345/4948) |
+| Cobertura de ramas | 81.92% (3014/3679) |
+| Cobertura de statements | 86.89% (5391/6204) |
+| Cobertura de funciones | 82.2% (1155/1405) |
 | Umbral | 85% líneas / 75% ramas (+ 80 statements / 75 funciones) |
 
 Verificado con `pnpm test:coverage` (Vitest 4.1.5, v8).
-Duración aproximada: **12 s** solo tests, **17 s** incluyendo el reporte.
+Duración aproximada: **13 s** incluyendo el reporte de cobertura.
 
 Sobre **todo** `src/**` la cobertura se mantiene por encima del umbral configurado; el reporte se genera con `pnpm test:coverage`.
 
@@ -37,11 +37,12 @@ Sobre **todo** `src/**` la cobertura se mantiene por encima del umbral configura
 | State services | 11 | 91 | `features/**/state/*.spec.ts` |
 | Servicios de UI | 2 | 16 | `shared/services/{modal,toast}.service.spec.ts` |
 | Utilidades, constantes e interceptor | 4 | 38 | `core/utils`, `core/constants`, `core/interceptors` |
+| Configuración runtime | 1 | 4 | `core/config/*.spec.ts` |
 | Componentes compartidos y layout | 22 | 108 | `shared/components`, `core/components`, `layout` |
 | Forms y modales de feature | 23 | 111 | `features/**/components/*.spec.ts` |
 | Páginas smart | 14 | 138 | `features/**/pages/*.spec.ts` |
 | Rutas y root | 9 | 20 | `app.routes`, `app`, `features/**/*.routes.spec.ts` |
-| **Total** | **102** | **620** | |
+| **Total** | **103** | **624** | |
 
 ### Definición de terminado (DoD)
 
@@ -98,7 +99,7 @@ Sobre **todo** `src/**` la cobertura se mantiene por encima del umbral configura
 | `shared/services/modal.service.spec.ts` | 8 | `open` con config/TemplateRef, `confirm`, `cancel`, `isLoading` |
 | `shared/services/toast.service.spec.ts` | 8 | Cola, auto-dismiss con fake timers, dismiss/clear |
 
-### Utilidades, constantes e interceptor (4 archivos, 38 tests)
+### Utilidades, constantes e interceptor (5 archivos, 42 tests)
 
 | Archivo | Tests | Qué cubre |
 |---|---:|---|
@@ -106,6 +107,7 @@ Sobre **todo** `src/**` la cobertura se mantiene por encima del umbral configura
 | `core/utils/query-params.utils.spec.ts` | 9 | Normalización de page/status/sort/dir/boolean, `statusToIsActive` |
 | `core/constants/constants.spec.ts` | 9 | Labels, options, `isStockIncrease` y fallbacks de movimientos y unidades |
 | `core/interceptors/error.interceptor.spec.ts` | 5 | `ProblemDetail` → `AppError`: 400, 404, 409, 500, sin body |
+| `core/config/runtime-config.service.spec.ts` | 4 | Carga de `config.json`, override de valores y fallback a `environment` |
 
 ### Componentes compartidos y layout (22 archivos, 108 tests)
 
@@ -175,6 +177,7 @@ Sobre **todo** `src/**` la cobertura se mantiene por encima del umbral configura
 | `core/utils` | 100% | 100% | 2 |
 | `core/constants` | 100% | 92.3% | 3 |
 | `core/interceptors` | 100% | 72.7% | 1 |
+| `core/config` | 100% | 100% | 1 |
 | `core/components` | 100% | 100% | 1 |
 | `shared/services` | 100% | 100% | 2 |
 | `shared/components` | 92.4% | 90.7% | 18 |

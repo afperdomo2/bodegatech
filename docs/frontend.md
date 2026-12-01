@@ -47,6 +47,17 @@
 - pnpm 10.30.3
 - TypeScript 5.9
 
+## Configuración runtime (`config.json`)
+
+- `RuntimeConfigService` (`core/config/`) carga `config.json`, servido junto a `index.html`, en un
+  `provideAppInitializer` **antes** de restaurar la sesión.
+- Campos: `apiUrl` (string no vacío) y `registrationEnabled` (boolean). Valores vacíos, `null` o de
+  tipo incorrecto se ignoran y se conservan los de `environment.ts` / `environment.prod.ts`.
+- `ApiService`, `authInterceptor`, `login` y `register` leen del servicio; no importan `environment`.
+- En despliegue el archivo se genera desde variables de entorno:
+  `API_URL=... REGISTRATION_ENABLED=false ./scripts/frontend-config.sh` (o `make config-frontend`).
+  Ver [`deployment.md`](deployment.md) y ADR-0016.
+
 ## Comandos esenciales
 
 ```bash
@@ -117,8 +128,8 @@ Definidos en `src/tailwind.css`. **No inventar duraciones ni easings por compone
   arrancar el router.
 - `authGuard` protege el layout y redirige a `/login?returnUrl=...` si no hay sesión;
   `guestGuard` evita que un usuario autenticado vuelva a login/registro.
-- `authInterceptor` añade `withCredentials` y `X-XSRF-TOKEN` solo a `environment.apiUrl`
-  (nunca al PUT directo a S3) y gestiona el `401` global.
+- `authInterceptor` añade `withCredentials` y `X-XSRF-TOKEN` solo a la URL de la API resuelta en
+  runtime (`RuntimeConfigService`), nunca al PUT directo a S3, y gestiona el `401` global.
 - `/login` y `/register` están fuera de `MainLayout`; el resto de rutas exigen sesión.
 - El topbar usa `bt-user-menu` (avatar + nombre + chevron) con `Mi perfil` y `Cerrar sesión`;
   no reutiliza `bt-dropdown-menu`, que es para filtros y orden.

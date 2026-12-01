@@ -87,6 +87,20 @@ Reglas del proyecto:
 - Todo `@RequestParam` y `@PathVariable` lleva nombre explícito: `@RequestParam(name = "page", ...)`, `@PathVariable("id")`.
 - Para desarrollo usar `./gradlew bootRun`; para depurar, `./gradlew bootRun --debug-jvm` + configuración de *attach* al puerto 5005.
 
+## Configuración externa y secretos
+
+- El artefacto **no** fija perfil: se activa con `SPRING_PROFILES_ACTIVE`. `./gradlew bootRun` y
+  `.vscode/launch.json` añaden `dev`; `make backend` también (ADR-0015).
+- `app.api-key: ${API_KEY}` no admite cadena vacía: `ApiKeyInterceptor#validateConfiguration`
+  lanza `IllegalStateException` al arrancar. La comparación usa `MessageDigest.isEqual`.
+- En `prod`, `ProdConfigValidator` aborta el arranque si faltan `CORS_ALLOWED_ORIGINS`,
+  `AWS_S3_BUCKET_NAME` o `AWS_S3_PUBLIC_URL` (ADR-0016).
+- El pool de conexiones se ajusta con `DB_POOL_SIZE`, `DB_POOL_MIN_IDLE` y `DB_POOL_TIMEOUT` (ms).
+- `AwsS3Config` usa credenciales estáticas solo si existen `AWS_ACCESS_KEY_ID` y
+  `AWS_SECRET_ACCESS_KEY`; si no, `DefaultCredentialsProvider` (rol IAM, perfil local).
+- Los placeholders `${VAR}` viven en `application.yml`, `application-dev.yml` y
+  `application-prod.yml`; `.env` se importa **solo** en `dev`.
+
 ## Convenciones de nombres
 
 | Tipo | Patrón |

@@ -13,26 +13,26 @@
 
 | Métrica | Valor |
 |---|---|
-| Archivos de test | 58 |
-| Tests definidos | 470 |
-| Tests ejecutados | 470 |
+| Archivos de test | 60 |
+| Tests definidos | 487 |
+| Tests ejecutados | 487 |
 | Tests omitidos | 0 |
 | Fallos | 0 |
-| Tests unitarios | 320 |
+| Tests unitarios | 337 |
 | Tests de contrato HTTP | 75 |
 | Tests de integración | 74 |
 | Smoke | 1 |
 | Cobertura de líneas (JaCoCo) | 95.7% |
-| Cobertura de ramas (JaCoCo) | 85.6% |
+| Cobertura de ramas (JaCoCo) | 85.9% |
 
-Verificado con `./gradlew test jacocoTestReport` (Docker en ejecución).
-Duración aproximada: **65 s** solo tests, **70 s** incluyendo el reporte.
+Verificado con `./gradlew test jacocoTestReport jacocoTestCoverageVerification` (Docker en ejecución).
+Duración aproximada: **57 s** incluyendo el reporte y la verificación de cobertura.
 
 ### Distribución por técnica
 
 | Técnica | Tests | Dónde |
 |---|---|---|
-| Unitarios sin Mockito | 90 | SKU, paginación, errores, API key, entry points y mappers |
+| Unitarios sin Mockito | 107 | SKU, paginación, errores, API key, entry points y mappers |
 | Unitarios con Mockito | 230 | Servicios, controladores, auth, usuarios e imágenes |
 | Contrato HTTP (`@WebMvcTest`) | 75 | Todos los controladores, incluidos auth y usuarios |
 | Integración con Testcontainers | 74 | Repositorios, Specifications, Actuator, seguridad y usuarios |
@@ -40,7 +40,7 @@ Duración aproximada: **65 s** solo tests, **70 s** incluyendo el reporte.
 
 ## 2. Inventario de suites
 
-### Unitarios (320)
+### Unitarios (337)
 
 | Archivo | Tests | Qué cubre |
 |---|---|---|
@@ -51,7 +51,9 @@ Duración aproximada: **65 s** solo tests, **70 s** incluyendo el reporte.
 | `common/specification/TextSearchTest` | 3 | Patrón `LIKE` nulo, vacío y normalizado |
 | `common/logging/LevelColorConverterTest` | 7 | Nivel → ANSI y respeto de `ansi.enabled` |
 | `common/exception/GlobalExceptionHandlerTest` | 29 | `ProblemDetail`, traducción de tipos, ramas de SpringDoc y errores de auth |
-| `config/ApiKeyInterceptorTest` | 5 | Header `X-Internal-Api-Key` |
+| `config/ApiKeyInterceptorTest` | 8 | Header `X-Internal-Api-Key`, comparación en tiempo constante y clave vacía al arrancar |
+| `config/AwsS3ConfigTest` | 4 | Proveedor estático con claves y cadena por defecto de AWS sin ellas |
+| `config/ProdConfigValidatorTest` | 10 | CORS y bucket/URL de S3 obligatorios y no vacíos en `prod` |
 | `config/AdminBootstrapTest` | 4 | Creación idempotente del admin, credenciales faltantes y conflicto |
 | `config/CustomUserDetailsServiceTest` | 3 | Carga por email, rol y cuenta desactivada |
 | `config/RestAuthenticationEntryPointTest` | 1 | 401 `ProblemDetail` |
@@ -143,11 +145,11 @@ Duración aproximada: **65 s** solo tests, **70 s** incluyendo el reporte.
 
 | Contador | Cobertura |
 |---|---|
-| Líneas | 95.7% (1709/1786) |
-| Ramas | 85.6% (500/584) |
+| Líneas | 95.7% (1727/1804) |
+| Ramas | 85.9% (512/596) |
 | Instrucciones | 96.3% |
-| Métodos | 93.4% (385/412) |
-| Clases | 100% (75/75) |
+| Métodos | 93.6% (409/437) |
+| Clases | 100% (80/80) |
 
 El reporte excluye `**/*MapperImpl*.class` (código generado por MapStruct). Los
 mappers con lógica propia (`ProductMapper`, `InventoryMapper`,
@@ -230,7 +232,7 @@ make test                  # backend + frontend
 > separar por tipo usa **el sufijo**, no el paquete: `module.product.*` mezcla
 > unitarios, contrato y repositorio.
 
-### Unitarios — 320 tests, sin Docker
+### Unitarios — 337 tests, sin Docker
 
 ```bash
 ./gradlew test \
@@ -272,7 +274,7 @@ make test                  # backend + frontend
 ./gradlew test --tests "*ApplicationTests"
 ```
 
-### Suite completa — 470 tests, con Docker
+### Suite completa — 487 tests, con Docker
 
 ```bash
 ./gradlew test

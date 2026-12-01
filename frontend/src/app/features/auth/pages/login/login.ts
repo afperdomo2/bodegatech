@@ -3,8 +3,8 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { safeReturnUrl } from '../../../../core/auth/auth.guard';
+import { RuntimeConfigService } from '../../../../core/config/runtime-config.service';
 import type { AppError } from '../../../../core/models/api.models';
-import { environment } from '../../../../../environments/environment';
 import { AuthShellComponent } from '../../components/auth-shell/auth-shell';
 import { Button } from '../../../../shared/components/button/button';
 
@@ -22,7 +22,7 @@ export class LoginComponent {
   private router = inject(Router);
   private route = inject(ActivatedRoute);
 
-  readonly registrationEnabled = environment.registrationEnabled;
+  readonly registrationEnabled = inject(RuntimeConfigService).registrationEnabled;
   readonly sessionExpired = this.route.snapshot.queryParamMap.get('reason') === 'expired';
   readonly sessionClosed = this.route.snapshot.queryParamMap.get('reason') === 'logout';
   readonly justRegistered = this.route.snapshot.queryParamMap.get('registered') === '1';
