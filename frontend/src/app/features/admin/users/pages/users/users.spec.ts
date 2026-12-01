@@ -102,18 +102,18 @@ describe('UsersComponent', () => {
     expect(text).toContain('Sin resultados para «ana» con el rol Administrador');
   });
 
-  it('limpia búsqueda y rol sin cambiar la vista', () => {
+  it('quita la búsqueda desde su chip', () => {
     queryParams = { q: 'ana', role: 'ADMIN', status: 'active' };
     const { element, router } = setup();
 
-    const clearButton = Array.from(element.querySelectorAll('button')).find(
-      (button) => button.textContent?.trim() === 'Limpiar filtros',
-    );
-    clearButton?.click();
+    const chipButton = element.querySelector(
+      'button[aria-label="Quitar búsqueda"]',
+    ) as HTMLButtonElement;
+    chipButton.click();
 
     expect(router.navigate).toHaveBeenCalledWith(
       [],
-      expect.objectContaining({ queryParams: { q: null, role: null, page: null } }),
+      expect.objectContaining({ queryParams: { q: null, page: null } }),
     );
   });
 

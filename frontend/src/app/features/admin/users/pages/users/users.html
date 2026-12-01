@@ -18,12 +18,14 @@
 
       <bt-button
         class="shrink-0"
-        variant="ghost"
+        variant="secondary"
         icon="refresh"
         size="sm"
         (click)="refresh()"
         ariaLabel="Refrescar listado"
-      />
+      >
+        Refrescar
+      </bt-button>
     </div>
 
     <div
@@ -94,14 +96,6 @@
             </button>
           </span>
         }
-
-        <button
-          type="button"
-          (click)="clearFilters()"
-          class="text-xs font-medium text-on-surface-variant underline-offset-2 hover:text-on-surface hover:underline"
-        >
-          Limpiar filtros
-        </button>
       </div>
     }
   </div>
@@ -123,15 +117,11 @@
           >group</span
         >
         <p class="text-on-surface-variant">{{ emptyDescription() }}</p>
-        @if (hasActiveFilters()) {
-          <bt-button class="mt-4" variant="link" size="sm" (click)="clearFilters()"
-            >Limpiar filtros</bt-button
-          >
-        } @else if (status() !== 'all') {
+        @if (!hasActiveFilters() && status() !== 'all') {
           <bt-button class="mt-4" variant="link" size="sm" (click)="showAllUsers()"
             >Ver todos los usuarios</bt-button
           >
-        } @else {
+        } @else if (!hasActiveFilters()) {
           <bt-button class="mt-4" variant="link" size="sm" (click)="openCreate()"
             >Crear el primer usuario</bt-button
           >

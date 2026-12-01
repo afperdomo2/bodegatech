@@ -164,7 +164,7 @@ Toda tabla nueva (listado paginado con filtros) debe seguir este patrón.
 | Segmented control | `shared/components/segmented-control` | Filtros exclusivos con icono y contador (`Todos`, `Activos`, `Inactivos`) |
 | Menú de orden | `shared/components/dropdown-menu` | `sort`/`dir` accesible (`role="menu"`); **no** usar `<select>` nativo. El trigger muestra el orden activo (`sortLabel`), no un label fijo |
 | Encabezados ordenables | `bt-data-table` + `DataTableColumn.sortKey` | Clic alterna `asc -> desc -> sin orden` (vuelve al default); usar `[sortField]`, `[sortDirection]` y `(sortChange)` |
-| Chips de filtros activos | markup en la página | Chip con `×` + “Limpiar filtros” |
+| Chips de filtros activos | markup en la página | Chip con `×` para quitar el filtro, sin enlace “Limpiar filtros” |
 | Toolbar | tarjeta bajo el header | Filtros y orden separados del título y de la acción primaria |
 | Header | `bt-page-header [compact]="true"` | Evita el doble margen con la toolbar |
 | Fechas | `core/utils/date.utils.ts` | Relativas (`Hoy`, `Ayer`) con `title` absoluto |
@@ -175,7 +175,7 @@ Estructura canónica:
 ```
 bt-page-header [compact]            -> título + acción primaria
 tarjeta toolbar                     -> segmented control + orden + refrescar
-chips (solo si hay filtros)         -> filtro activo × + limpiar
+chips (solo si hay filtros)         -> filtro activo ×
 bt-data-table                       -> tabla + paginación
 ```
 

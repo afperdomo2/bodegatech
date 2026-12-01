@@ -449,14 +449,6 @@ export class UsersComponent {
     this.commitSearch(this.pendingSearch);
   }
 
-  clearFilters(): void {
-    updateTableQueryParams(this.router, this.route, {
-      q: null,
-      role: null,
-      page: null,
-    });
-  }
-
   showAllUsers(): void {
     updateTableQueryParams(this.router, this.route, {
       status: null,
