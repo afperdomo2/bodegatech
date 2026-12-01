@@ -109,6 +109,19 @@ Definidos en `src/tailwind.css`. **No inventar duraciones ni easings por compone
 - `FormsModule` + `[(ngModel)]` con signals locales para formularios en modales (no Reactive Forms)
 - Minimizar comentarios — el código debe ser auto-documentado
 
+## Autenticación en la SPA
+
+- `core/auth/auth.service.ts` mantiene el usuario en signals; no guarda tokens en
+  `localStorage`.
+- `provideAppInitializer` llama a `GET /api/auth/me` para hidratar la sesión antes de
+  arrancar el router.
+- `authGuard` protege el layout y redirige a `/login?returnUrl=...` si no hay sesión;
+  `guestGuard` evita que un usuario autenticado vuelva a login/registro.
+- `authInterceptor` añade `withCredentials` y `X-XSRF-TOKEN` solo a `environment.apiUrl`
+  (nunca al PUT directo a S3) y gestiona el `401` global.
+- `/login` y `/register` están fuera de `MainLayout`; el resto de rutas exigen sesión.
+- El topbar muestra el usuario real y permite cerrar sesión.
+
 ## Estado de tabla en la URL
 
 Las tablas guardan página, filtros y orden en query params para que F5 y los enlaces compartidos restauren el listado.

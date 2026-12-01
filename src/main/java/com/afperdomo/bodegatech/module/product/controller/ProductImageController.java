@@ -9,6 +9,7 @@ import com.afperdomo.bodegatech.module.product.service.ProductImageService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +30,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/products/{productId}/images")
 @RequiredArgsConstructor
+@SecurityRequirement(name = "sessionAuth")
 @Tag(name = "Imágenes de Productos", description = "API para la gestión de imágenes de productos en S3")
 public class ProductImageController {
 

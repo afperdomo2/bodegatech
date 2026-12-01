@@ -12,6 +12,7 @@ import com.afperdomo.bodegatech.common.util.Sorting;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +29,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/movements")
 @RequiredArgsConstructor
+@SecurityRequirement(name = "sessionAuth")
 @Tag(name = "Movimientos de Inventario", description = "Gestión de movimientos de inventario")
 public class InventoryMovementController {
 

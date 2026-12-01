@@ -161,6 +161,7 @@ o `Specification`. La definición de terminado y la matriz de decisión están e
 | `unit` | `/api/units` | `GET`, `GET /{id}`, `GET /{id}/related`, `POST`, `PATCH /{id}`, `DELETE /{id}` |
 | `inventory` | `/api/inventories` | `GET`, `GET /{id}` (consulta; los cambios entran por movimientos) |
 | `inventorymovement` | `/api/movements` | `GET`, `GET /{id}`, `POST`, `POST /{id}/details` |
+| `auth` | `/api/auth` | `POST /register`, `POST /login`, `GET /me`, `POST /logout` |
 
 ### 🔁 Flujo de una petición
 
@@ -204,6 +205,12 @@ Mapeo excepción → respuesta (`GlobalExceptionHandler`):
 | `MethodArgumentNotValidException` | 400 | `.../errors/validation-error` (+ `errors{ campo: mensaje }`) |
 | `HttpMessageNotReadableException` | 400 | `.../errors/validation-error` (JSON malformado o tipo inválido) |
 | `SkuGenerationException` | 500 | `.../errors/sku-generation-error` |
+| `EmailAlreadyExistsException` | 409 | `.../errors/email-already-exists` (+ `errors.email`) |
+| `RegistrationDisabledException` | 403 | `.../errors/registration-disabled` |
+| `BadCredentialsException` | 401 | `.../errors/invalid-credentials` |
+| `DisabledException` | 403 | `.../errors/account-disabled` |
+| `AuthenticationException` / sin sesión | 401 | `.../errors/unauthorized` |
+| `AccessDeniedException` / CSRF inválido | 403 | `.../errors/forbidden` |
 | `Exception` | 500 | `.../errors/internal-error` |
 
 Las excepciones que heredan de `BusinessException` (`NitAlreadyExistsException`,
@@ -218,9 +225,11 @@ deja de funcionar.
 | Clase | Qué configura |
 |-------|---------------|
 | `JpaConfig` | `@EnableJpaAuditing` + escaneo de repositorios |
-| `OpenApiConfig` | Metadatos de OpenAPI, servidores y los endpoints de Actuator bajo la etiqueta **Observabilidad** |
-| `WebConfig` | CORS (`app.cors.*`) y registro de `ApiKeyInterceptor` **solo** en `/api/product-images/*/processed` |
+| `OpenApiConfig` | Metadatos de OpenAPI, esquemas de seguridad (cookie de sesión y API key interna) y probes de Actuator |
+| `WebConfig` | `CorsConfigurationSource` (`app.cors.*`) y registro de `ApiKeyInterceptor` **solo** en `/api/product-images/*/processed` |
 | `ApiKeyInterceptor` | Exige `X-Internal-Api-Key` == `app.api-key`; si falta o no coincide responde **403** |
+| `SecurityConfig` | Cadena de seguridad, sesión, CSRF, remember-me, 401/403 y reglas de acceso |
+| `AdminBootstrap` | Crea el primer `ADMIN` desde `APP_ADMIN_*` si no existe |
 | `AwsS3Config` / `AwsProperties` | Cliente S3 y propiedades `app.aws.*` (región, credenciales, bucket, public URL, expiración) |
 
 ---
@@ -234,10 +243,11 @@ frontend/src/app/
 ├── app.config.ts      ← provideRouter + provideHttpClient(withInterceptors)
 ├── app.routes.ts      ← rutas raíz con lazy loading por feature
 ├── core/
+│   ├── auth/          ← AuthService, authGuard/guestGuard y authInterceptor
 │   ├── constants/     ← enums y labels (UNIT_TYPE_OPTIONS, etc.)
 │   ├── components/    ← piezas sin estado propio (p. ej. toggle-switch)
 │   ├── interceptors/  ← errorInterceptor (ProblemDetail → AppError)
-│   ├── models/        ← interfaces TS (requests/, responses/, api.models.ts)
+│   ├── models/        ← interfaces TS (requests/, responses/, api.models.ts, auth.models.ts)
 │   └── services/      ← un servicio HTTP por recurso + ApiService base
 ├── shared/
 │   ├── components/    ← bt-* reutilizables (modal, data-table, toast, badge,
@@ -249,7 +259,7 @@ frontend/src/app/
 │   ├── sidebar/
 │   └── topbar/
 └── features/          ← lazy loading
-    ├── auth/          ← /login (pantalla de maqueta, sin guard ni JWT todavía)
+    ├── auth/          ← /login y /register con guards y formularios reales
     ├── dashboard/
     ├── inventory/     ← inventory/ + movements/ + movements-register/
     ├── parametrization/ ← products, categories, units, suppliers, warehouses
@@ -279,12 +289,15 @@ Page (smart)
 ### 🧭 Rutas, layout y manejo de errores
 
 - `app.routes.ts` monta cada feature con `loadChildren` y `MainLayoutComponent` como padre;
-  `/login` queda **fuera** del layout.
+  `/login` y `/register` quedan **fuera** del layout y usan `guestGuard`.
+- El layout raíz usa `authGuard`; una ruta protegida sin sesión redirige a
+  `/login?returnUrl=...`.
 - Comodín `**` y raíz redirigen a `/dashboard`.
 - `<bt-modal>` y `<bt-toast>` viven en `main-layout`, no en cada página: así sobreviven a la
   navegación.
-- El único interceptor global es el de errores; no hay interceptor de autenticación porque aún
-  no hay login real.
+- `errorInterceptor` normaliza `ProblemDetail` y `authInterceptor` añade credenciales, CSRF y
+  gestiona el `401` global. Las llamadas al backend usan `withCredentials`; el `PUT` directo a
+  S3 no.
 
 ---
 
@@ -299,7 +312,7 @@ Page (smart)
 | Logs | `DEBUG` para el proyecto | `WARN` raíz, `INFO` proyecto |
 | Health | `show-details: always` | `show-details: never` (heredado) |
 | Puerto | `8080` | `SERVER_PORT` (default `8080`) |
-| `.env` | `spring.config.import: optional:file:./.env[.properties]` | Variables del entorno |
+| `.env` | Solo `application-dev.yml`: `spring.config.import: optional:file:./.env[.properties]` | Variables de desarrollo local; prod usa el entorno |
 
 Las variables del sistema operativo ganan sobre el `.env`. En producción son obligatorias
 `DB_URL`, `DB_USER`, `DB_PASSWORD` y `API_KEY` (sin valor por defecto: la app no arranca si falta).
@@ -405,8 +418,10 @@ Detalles que el diagrama no muestra:
 
 | Tema | Implementación |
 |------|----------------|
-| Autenticación de usuarios | **No existe todavía.** `/login` es una maqueta sin guard ni JWT |
-| Callbacks internos | `X-Internal-Api-Key` validado por `ApiKeyInterceptor` (403 si falta) |
+| Autenticación de usuarios | Sesión `HttpOnly` (`BODEGATECH_SESSION`) + remember-me persistente. Sin JWT. Ver [ADR-0010](adr/0010-autenticacion-con-sesion-http-only.md) |
+| Autorización | **No implementada todavía.** Los roles `ADMIN`/`OPERADOR` se cargan como authorities, pero ningún endpoint exige rol |
+| CSRF | `csrf.spa()` de Spring Security; Angular envía `X-XSRF-TOKEN` en peticiones mutantes |
+| Callbacks internos | `X-Internal-Api-Key` validado por `ApiKeyInterceptor` (403 si falta). La ruta queda `permitAll` en Spring Security para que el interceptor responda |
 | Credenciales AWS | `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` por entorno; nunca en el repo |
 | IAM | `s3:PutObject`, `s3:GetObject`, `s3:DeleteObject` sobre `/products/*`; la Lambda además `GetObject`/`PutObject` sobre el mismo prefijo |
 | CORS | `app.cors.*` (`CORS_ALLOWED_ORIGINS`, métodos, headers, credenciales, `max-age`) |
@@ -523,6 +538,7 @@ Cada decisión, con su contexto, alternativas y consecuencias, vive como **ADR**
 | `PagedResponse` propio | Contrato mínimo y estable, distinto de `content/page/size/last` | [0004](adr/0004-paged-response-propio.md) |
 | Sin `context-path` | Actuator y Swagger en la raíz; cada controlador declara `/api/...` | [0005](adr/0005-prefijo-api-explicito-sin-context-path.md) |
 | Testcontainers | Docker es requisito para `./gradlew test` | [0006](adr/0006-testcontainers-para-tests-de-integracion.md) |
+| Autenticación con sesión `HttpOnly` + remember-me | Revocación inmediata; sin JWT; mobile futuro con token opaco | [0010](adr/0010-autenticacion-con-sesion-http-only.md) |
 
 ---
 

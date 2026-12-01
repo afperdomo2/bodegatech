@@ -11,6 +11,7 @@ import com.afperdomo.bodegatech.module.category.dto.response.CategorySummaryDto;
 import com.afperdomo.bodegatech.module.category.service.CategoryService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -38,6 +39,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Tests de contrato HTTP de {@link CategoryController}.
  * Verifica la forma exacta de los 409 de negocio y el 404.
  */
+@AutoConfigureMockMvc(addFilters = false)
 @WebMvcTest(controllers = CategoryController.class, properties = "app.api-key=test-api-key")
 class CategoryApiContractTest {
 

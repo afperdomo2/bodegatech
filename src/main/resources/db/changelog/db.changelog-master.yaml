@@ -23,3 +23,6 @@ databaseChangeLog:
   - include:
       file: db/changelog/V20260510008__create_inventory_movements.sql
       relativeToChangelogFile: false
+  - include:
+      file: db/changelog/V20261130001__create_users_and_remember_me.sql
+      relativeToChangelogFile: false

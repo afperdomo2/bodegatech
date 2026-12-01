@@ -7,6 +7,7 @@ import com.afperdomo.bodegatech.module.inventory.dto.response.InventorySummaryDt
 import com.afperdomo.bodegatech.module.inventory.service.InventoryService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -28,6 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Tests de contrato HTTP de {@link InventoryController}.
  */
+@AutoConfigureMockMvc(addFilters = false)
 @WebMvcTest(controllers = InventoryController.class, properties = "app.api-key=test-api-key")
 class InventoryApiContractTest {
 

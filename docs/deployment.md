@@ -12,7 +12,7 @@
 ## Desarrollo local
 
 ```bash
-# 1. Crear variables de entorno locales
+# 1. Crear variables de entorno locales (solo perfil dev)
 cp .env.example .env
 
 # 2. Levantar base de datos
@@ -26,6 +26,9 @@ docker compose -f compose.dev.yml up -d
 cd frontend
 pnpm start
 ```
+
+`.env` solo lo importa `application-dev.yml`. En producción no se lee ningún `.env`:
+las variables se inyectan desde el entorno del despliegue o un secret manager.
 
 ## Build de producción
 
@@ -61,14 +64,50 @@ No se edita la versión a mano. El proceso está en
 
 El perfil `prod` usa `ddl-auto: validate` (Hibernate solo valida, no modifica). Liquibase gestiona el esquema. Requiere estas variables:
 
-| Variable | Descripción |
-|----------|-------------|
-| `DB_URL` | JDBC URL de PostgreSQL |
-| `DB_USER` | Usuario de la BD |
-| `DB_PASSWORD` | Contraseña de la BD |
-| `SERVER_PORT` | Puerto del servidor (ej: `8080`) |
+| Variable | Obligatoria / default | Descripción |
+|----------|----------------------|-------------|
+| `DB_URL` | Obligatoria | JDBC URL de PostgreSQL |
+| `DB_USER` | Obligatoria | Usuario de la BD |
+| `DB_PASSWORD` | Obligatoria / secreta | Contraseña de la BD |
+| `SERVER_PORT` | `8080` | Puerto del servidor |
+| `API_KEY` | Obligatoria / secreta | Secreto para callbacks internos de Lambda |
+| `REMEMBER_ME_KEY` | Obligatoria / secreta | Firma los tokens de remember-me. Sin default en prod |
+| `REMEMBER_ME_VALIDITY_DAYS` | `30` | Días de validez del token persistente |
+| `REMEMBER_ME_SECURE_COOKIE` | `true` | Cookie remember-me con `Secure` |
+| `REMEMBER_ME_COOKIE_NAME` | `BODEGATECH_REMEMBER_ME` | Nombre de la cookie persistente |
+| `SESSION_TIMEOUT` | `8h` | Inactividad máxima de la sesión |
+| `SESSION_COOKIE_NAME` | `BODEGATECH_SESSION` | Nombre de la cookie de sesión |
+| `SESSION_COOKIE_SECURE` | `true` | Cookie de sesión con `Secure` (requiere HTTPS) |
+| `SESSION_COOKIE_SAME_SITE` | `lax` | `none` solo si frontend y API están en sitios distintos |
+| `CSRF_COOKIE_DOMAIN` | Vacío | `.bodegatech.com` si la SPA y la API están en subdominios distintos |
+| `SERVER_SERVLET_SESSION_COOKIE_DOMAIN` | Vacío | Dominio opcional de la cookie de sesión |
+| `APP_AUTH_REGISTRATION_ENABLED` | `false` | Registro público deshabilitado en prod |
+| `APP_ADMIN_BOOTSTRAP_ENABLED` | `false` | `true` solo durante la creación inicial del admin |
+| `APP_ADMIN_NAME` | `Administrador` | Nombre del admin inicial |
+| `APP_ADMIN_EMAIL` | Solo si bootstrap | Email del admin inicial |
+| `APP_ADMIN_PASSWORD` | Solo si bootstrap / secreta | Contraseña del admin inicial; retirar tras el primer arranque |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:4200` | Origen(es) permitidos; en prod usar el dominio real |
+| `CORS_ALLOWED_METHODS` | `GET,POST,PUT,DELETE,PATCH,OPTIONS` | Métodos permitidos |
+| `CORS_ALLOWED_HEADERS` | `*` | Headers permitidos (`X-XSRF-TOKEN` debe estar cubierto) |
+| `CORS_ALLOW_CREDENTIALS` | `true` | Necesario para cookies |
+| `CORS_MAX_AGE` | `3600` | Caché del preflight |
 
 Activar perfil: `java -jar bodegatech.jar --spring.profiles.active=prod`
+
+### Autenticación y cookies
+
+- La sesión usa una cookie `HttpOnly` llamada `BODEGATECH_SESSION`, con `SameSite=Lax` y
+  `Secure` en producción. Requiere HTTPS.
+- El “mantener sesión iniciada” usa una segunda cookie `HttpOnly` y un token persistente en la
+  tabla `persistent_logins`. El token rota en cada uso y se revoca con el logout.
+- Si el frontend y la API están en dominios distintos, hay que configurar
+  `SameSite=None; Secure` y CORS con credenciales. Es más simple servirlos bajo el mismo origen
+  con un reverse proxy (`/api` → backend).
+- Sin una tabla de sesiones compartida, un reinicio del backend cierra las sesiones activas;
+  los usuarios con remember-me vuelven a entrar automáticamente. Para varias instancias o
+  sesiones persistentes, añadir Spring Session JDBC sobre PostgreSQL.
+- El primer `ADMIN` se crea con `APP_ADMIN_BOOTSTRAP_ENABLED=true` y las variables
+  `APP_ADMIN_*`; el bootstrap es idempotente y no actualiza la contraseña si el admin ya existe.
 
 ## Docker Compose
 

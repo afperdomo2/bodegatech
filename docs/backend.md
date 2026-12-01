@@ -131,6 +131,24 @@ Si hay diferencia de nombres entre entidad y DTO (ej: `isBase` → `isBaseUnit`)
 - Inventario usa `GET /api/inventories/stats?warehouseId=...` con `InventoryStatsDto` (`total`, `lowStock`).
 - Agregar test de `getStats` en el `*ServiceTest` correspondiente.
 
+## Autenticación y seguridad
+
+- **Sesión `HttpOnly`**, no JWT. Cookie `BODEGATECH_SESSION`, 8h de inactividad y
+  `SameSite=Lax` (`Secure` en prod).
+- **Remember-me persistente** con `PersistentTokenBasedRememberMeServices` y la tabla
+  `persistent_logins`; el token rota en cada uso.
+- **CSRF** con `csrf.spa()`; login y registro se excluyen porque aún no hay sesión.
+  Angular envía `X-XSRF-TOKEN` en peticiones mutantes.
+- **Registro** crea siempre `OPERADOR`. El primer `ADMIN` se crea con
+  `AdminBootstrap` (`APP_ADMIN_*`), nunca con una migración con contraseña.
+- **Endpoints:** `/api/auth/register`, `/api/auth/login`, `/api/auth/me`,
+  `/api/auth/logout`.
+- **Protección:** todo `/api/**` exige sesión salvo login/registro y el callback de Lambda,
+  que sigue protegido por `X-Internal-Api-Key`.
+- **Autorización:** aún no hay `@PreAuthorize`; los roles solo se cargan como authorities.
+- **Swagger:** el esquema `sessionAuth` (cookie) es global; login/registro, Actuator y el
+  callback muestran su propio candado o ninguno.
+
 ## Tests
 
 - Tests de integración usan Testcontainers PostgreSQL — requieren Docker corriendo.

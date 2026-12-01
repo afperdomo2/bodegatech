@@ -220,9 +220,9 @@ La configuración se resuelve con **Spring Profiles**. `dev` es el perfil activo
 | Health detallado | `show-details: always` | `show-details: never` |
 | Puerto | `8080` | `SERVER_PORT` (default `8080`) |
 
-En desarrollo, `application.yml` importa el `.env` de la raíz (`spring.config.import`) y Docker Compose lo usa para interpolar `compose.dev.yml`. El archivo está en `.gitignore`; la plantilla versionada es [`.env.example`](.env.example). Las variables reales del sistema operativo tienen prioridad sobre el `.env`.
+En desarrollo, `application-dev.yml` importa el `.env` de la raíz (`spring.config.import`) y Docker Compose lo usa para interpolar `compose.dev.yml`. En producción Spring Boot no lee `.env`: usa las variables del entorno. El archivo está en `.gitignore`; la plantilla versionada es [`.env.example`](.env.example). Las variables reales del sistema operativo tienen prioridad sobre el `.env`.
 
-En producción son obligatorias `DB_URL`, `DB_USER`, `DB_PASSWORD` y `API_KEY`. `SERVER_PORT` (8080), `CORS_ALLOWED_ORIGINS` (`http://localhost:4200`) y las variables `AWS_*` tienen valores por defecto; las credenciales AWS solo son necesarias para operar con S3. La lista completa está en `src/main/resources/application.yml` y `application-prod.yml`, y el flujo de despliegue en [`docs/deployment.md`](docs/deployment.md).
+En producción son obligatorias `DB_URL`, `DB_USER`, `DB_PASSWORD`, `API_KEY` y `REMEMBER_ME_KEY`. `SERVER_PORT` (8080), `CORS_ALLOWED_ORIGINS` (`http://localhost:4200`) y las variables `AWS_*` tienen valores por defecto; en prod CORS debe apuntar al dominio real y las credenciales AWS solo son necesarias para operar con S3. La lista completa está en `src/main/resources/application.yml` y `application-prod.yml`, y el flujo de despliegue en [`docs/deployment.md`](docs/deployment.md).
 
 ```bash
 # Cambiar de perfil

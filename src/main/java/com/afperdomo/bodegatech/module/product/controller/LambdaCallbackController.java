@@ -5,6 +5,8 @@ import com.afperdomo.bodegatech.module.product.service.ProductImageService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -26,6 +28,7 @@ public class LambdaCallbackController {
     private final ProductImageService productImageService;
 
     @PatchMapping("/{imageId}/processed")
+    @SecurityRequirements(@SecurityRequirement(name = "internalApiKey"))
     @Operation(
             summary = "Callback de Lambda: imagen procesada",
             description = "Notifica al backend que Lambda procesó la imagen. Actualiza thumbnailKey, mediumKey y status=READY. Requiere header X-Internal-Api-Key."

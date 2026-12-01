@@ -1,0 +1,98 @@
+<div class="min-h-screen grid bg-surface lg:grid-cols-[1.05fr_1fr]">
+  <!-- Panel de marca (desktop) -->
+  <aside
+    class="auth-brand-panel relative hidden overflow-hidden bg-primary p-10 text-on-primary lg:flex lg:flex-col lg:justify-between xl:p-14"
+    aria-label="BodegaTech"
+  >
+    <div
+      aria-hidden="true"
+      class="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-white/5"
+    ></div>
+    <div
+      aria-hidden="true"
+      class="pointer-events-none absolute -bottom-28 -left-20 h-80 w-80 rounded-full bg-white/5"
+    ></div>
+
+    <div class="relative flex items-center gap-3">
+      <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-white/10">
+        <bt-logo-mark [size]="34" variant="mono" class="text-on-primary" />
+      </div>
+      <div>
+        <p class="text-lg font-semibold tracking-tight">BodegaTech</p>
+        <p class="text-xs text-on-primary/70">Sistema de inventario</p>
+      </div>
+    </div>
+
+    <div class="relative max-w-[34rem] space-y-6">
+      <p class="text-xs font-semibold uppercase tracking-[0.22em] text-on-primary/60">
+        Gestión de bodega
+      </p>
+      <h2 class="text-3xl font-semibold leading-tight xl:text-4xl">
+        Tu inventario, bajo control y con trazabilidad.
+      </h2>
+      <p class="text-sm leading-relaxed text-on-primary/75">
+        Productos, bodegas, proveedores y movimientos en un solo lugar. Accede con tu cuenta
+        corporativa para continuar.
+      </p>
+
+      <ul class="space-y-3 text-sm text-on-primary/85">
+        <li class="flex items-start gap-3">
+          <span
+            class="material-symbols-outlined mt-0.5 text-lg text-on-primary/70"
+            aria-hidden="true"
+            >inventory_2</span
+          >
+          <span>Stock actualizado por producto y bodega.</span>
+        </li>
+        <li class="flex items-start gap-3">
+          <span
+            class="material-symbols-outlined mt-0.5 text-lg text-on-primary/70"
+            aria-hidden="true"
+            >history</span
+          >
+          <span>Movimientos con trazabilidad y auditoría.</span>
+        </li>
+        <li class="flex items-start gap-3">
+          <span
+            class="material-symbols-outlined mt-0.5 text-lg text-on-primary/70"
+            aria-hidden="true"
+            >shield_lock</span
+          >
+          <span>Acceso protegido y roles configurables.</span>
+        </li>
+      </ul>
+    </div>
+
+    <p class="relative text-xs text-on-primary/50">
+      © {{ year }} BodegaTech. Todos los derechos reservados.
+    </p>
+  </aside>
+
+  <!-- Formulario -->
+  <main class="flex min-h-screen items-center justify-center px-5 py-10 sm:px-10">
+    <div class="w-full max-w-[28rem] animate-fade-in">
+      <div class="mb-8 flex items-center gap-3 lg:hidden">
+        <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10">
+          <bt-logo-mark [size]="30" variant="mono" class="text-primary" />
+        </div>
+        <div>
+          <p class="text-base font-semibold text-on-surface">BodegaTech</p>
+          <p class="text-xs text-on-surface-variant">Sistema de inventario</p>
+        </div>
+      </div>
+
+      <header class="mb-8 space-y-2">
+        <h1 class="text-2xl font-semibold tracking-tight text-on-surface">{{ title() }}</h1>
+        @if (subtitle()) {
+          <p class="text-sm leading-relaxed text-on-surface-variant">{{ subtitle() }}</p>
+        }
+      </header>
+
+      <ng-content />
+
+      <p class="mt-8 text-center text-xs text-on-surface-variant lg:hidden">
+        © {{ year }} BodegaTech. Todos los derechos reservados.
+      </p>
+    </div>
+  </main>
+</div>

@@ -11,3 +11,15 @@ logging:
 
 server:
   port: ${SERVER_PORT:8080}
+  servlet:
+    session:
+      cookie:
+        secure: ${SESSION_COOKIE_SECURE:true}
+        same-site: ${SESSION_COOKIE_SAME_SITE:lax}
+
+app:
+  auth:
+    registration-enabled: ${APP_AUTH_REGISTRATION_ENABLED:false}
+  security:
+    remember-me-key: ${REMEMBER_ME_KEY}
+    remember-me-secure-cookie: ${REMEMBER_ME_SECURE_COOKIE:true}

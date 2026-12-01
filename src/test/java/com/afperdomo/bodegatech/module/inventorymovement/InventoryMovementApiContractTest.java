@@ -6,6 +6,7 @@ import com.afperdomo.bodegatech.module.inventorymovement.dto.response.InventoryM
 import com.afperdomo.bodegatech.module.inventorymovement.service.InventoryMovementService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -25,6 +26,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Tests de contrato HTTP de {@link InventoryMovementController}.
  */
+@AutoConfigureMockMvc(addFilters = false)
 @WebMvcTest(controllers = InventoryMovementController.class, properties = "app.api-key=test-api-key")
 class InventoryMovementApiContractTest {
 

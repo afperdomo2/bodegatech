@@ -9,6 +9,7 @@ import com.afperdomo.bodegatech.module.unit.enums.UnitType;
 import com.afperdomo.bodegatech.module.unit.service.MeasurementUnitService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -31,6 +32,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Tests de contrato HTTP de {@link MeasurementUnitController}.
  */
+@AutoConfigureMockMvc(addFilters = false)
 @WebMvcTest(controllers = MeasurementUnitController.class, properties = "app.api-key=test-api-key")
 class MeasurementUnitApiContractTest {
 

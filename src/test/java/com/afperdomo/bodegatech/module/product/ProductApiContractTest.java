@@ -9,6 +9,7 @@ import com.afperdomo.bodegatech.module.product.dto.response.ProductSummaryDto;
 import com.afperdomo.bodegatech.module.product.service.ProductService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -37,6 +38,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Slice web con MockMvc: valida rutas, status, JSON, validación y ProblemDetail
  * sin base de datos ni servidor real.
  */
+@AutoConfigureMockMvc(addFilters = false)
 @WebMvcTest(controllers = ProductController.class, properties = "app.api-key=test-api-key")
 class ProductApiContractTest {
 

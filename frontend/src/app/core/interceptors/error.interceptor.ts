@@ -4,11 +4,11 @@ import type { AppError, ProblemDetail } from '../models/api.models';
 
 /**
  * Interceptor funcional que normaliza todas las respuestas de error HTTP.
- * 
+ *
  * Convierte RFC 9457 ProblemDetail (usado por el backend) a AppError (usado por el frontend).
  * De este modo, los servicios y componentes manejan errores de manera consistente sin
  * conocer los detalles de la estructura de respuesta del backend.
- * 
+ *
  * Errores capturados:
  * - 400: Validación de DTOs. El ProblemDetail incluye { errors: { fieldName: message } }
  * - 404: Recurso no encontrado
@@ -20,7 +20,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
     catchError((error: HttpErrorResponse) => {
       const appError = normalizeError(error);
       return throwError(() => appError);
-    })
+    }),
   );
 };
 
@@ -35,8 +35,8 @@ function normalizeError(error: HttpErrorResponse): AppError {
     message: problemDetail?.detail || error.message || 'Error desconocido',
   };
 
-  // 400 - Errores de validación por campo
-  if (error.status === 400 && problemDetail?.errors) {
+  // 400/409 - Errores por campo (validación o email duplicado)
+  if (problemDetail?.errors) {
     appError.fieldErrors = problemDetail.errors;
   }
 

@@ -60,18 +60,20 @@ El MVP es la versión funcional mínima que entrega valor real al usuario. Inclu
 
 **Objetivo:** Controlar el acceso al sistema mediante autenticación JWT y roles de usuario.
 
-**Estado:** 🔧 Estructura base (página login creada, sin lógica real)
+**Estado:** ✅ Autenticación implementada con sesión `HttpOnly` y remember-me. 🔧 Autorización por roles pendiente.
 
 #### Funcionalidades
-- [ ] Login con email y contraseña
-- [ ] Generación y validación de JWT
-- [ ] Refresh token
-- [ ] Cierre de sesión (invalidación de token)
-- [ ] Guard de rutas en frontend
-- [ ] Roles: `ADMIN`, `OPERADOR` (extensible a más roles)
+- [x] Registro con email y contraseña
+- [x] Login con email y contraseña
+- [x] Sesión `HttpOnly` con Spring Security (sin JWT)
+- [x] “Mantener sesión iniciada” con token persistente rotativo
+- [x] Cierre de sesión con invalidación en servidor
+- [x] Guards de rutas en frontend
+- [x] Roles `ADMIN` / `OPERADOR` en el modelo y en los authorities
 - [ ] Protección de endpoints por rol en backend
+- [ ] Gestión de usuarios y sesiones desde la UI
 
-#### Entidades
+#### Entidad
 ```
 User
 ├── id (UUID)
@@ -87,9 +89,10 @@ User
 #### Endpoints API
 | Método | Ruta | Descripción |
 |--------|------|-------------|
-| POST | `/api/auth/login` | Autenticación, retorna JWT |
-| POST | `/api/auth/refresh` | Renovar token |
-| POST | `/api/auth/logout` | Invalidar token |
+| POST | `/api/auth/register` | Crear cuenta con rol OPERADOR |
+| POST | `/api/auth/login` | Autenticar y crear sesión |
+| GET | `/api/auth/me` | Usuario de la sesión actual |
+| POST | `/api/auth/logout` | Invalidar sesión y remember-me |
 
 ---
 

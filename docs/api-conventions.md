@@ -17,6 +17,19 @@ Errores:
 > Devuelven el formato estándar de Spring Boot (`{"status":"UP"}`) con `200`/`503`,
 > porque los consumen orquestadores y balanceadores. Ver `docs/deployment.md` →
 > **Health checks**.
+>
+> ⚠️ **Desactualizado en errores:** el código usa RFC 9457 `ProblemDetail`
+> (`application/problem+json`), no `{ success: false }`. Los conflictos de negocio son
+> **409**, no 422. El código manda.
+
+## Autenticación
+
+- `POST /api/auth/register` → `201` + `ApiResponse<AuthUserDto>`.
+- `POST /api/auth/login` → `200` + `ApiResponse<AuthUserDto>` + cookie de sesión.
+- `GET /api/auth/me` → `200` + `ApiResponse<AuthUserDto>`; `401` sin sesión.
+- `POST /api/auth/logout` → `204`; invalida sesión y remember-me.
+- El resto de `/api/**` exige sesión: `401` `ProblemDetail` sin ella.
+- Usuario sin permisos o CSRF inválido → `403` `ProblemDetail`.
 
 ## Códigos HTTP
 
