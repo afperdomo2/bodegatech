@@ -142,6 +142,20 @@ No necesitas instalar dependencias antes: el wrapper descarga Gradle si hace fal
 
 La tarea `bootRun` activa el perfil `dev` (Liquibase aplica las migraciones y Hibernate valida el esquema). Para depurar con VS Code, usar la configuración **BodegaTech (dev)** de `.vscode/launch.json` (F5), que también define `SPRING_PROFILES_ACTIVE=dev`.
 
+#### Datos de ejemplo (solo desarrollo)
+
+El perfil `dev` aplica un seed con categorías, unidades, proveedores, bodegas, 12 productos,
+stock y movimientos de los últimos 45 días. Se carga la primera vez que arrancas sobre una base
+vacía. Para recargarlo desde cero:
+
+```bash
+make seed   # ⚠️ borra el volumen de PostgreSQL de desarrollo
+```
+
+El seed no crea usuarios. Para entrar como administrador, activa una vez
+`APP_ADMIN_BOOTSTRAP_ENABLED=true` con `APP_ADMIN_EMAIL` y `APP_ADMIN_PASSWORD` en `.env`
+(después vuelve a `false`); los operadores pueden registrarse desde la UI.
+
 ### 4. Arrancar el frontend
 
 ```bash

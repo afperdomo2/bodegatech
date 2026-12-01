@@ -29,6 +29,7 @@ ADR.
 | [0012](0012-autoservicio-de-perfil-y-contrasena.md) | Autoservicio de perfil y contraseña; sin reset administrativo | Aceptada | 2026-12-01 |
 | [0013](0013-endpoint-agregado-de-dashboard.md) | Endpoint agregado de solo lectura para el dashboard | Aceptada | 2026-12-01 |
 | [0014](0014-endpoint-agregado-de-reportes.md) | Endpoint agregado de reportes con comparación de periodos | Aceptada | 2026-12-01 |
+| [0015](0015-datos-semilla-solo-en-desarrollo.md) | Datos semilla solo en el entorno de desarrollo | Aceptada | 2026-12-01 |
 | [0015](0015-endurecimiento-de-la-configuracion-de-arranque.md) | Perfil explícito, `API_KEY` no vacía y credenciales AWS por cadena por defecto | Aceptada | 2026-12-01 |
 | [0016](0016-configuracion-runtime-del-frontend-y-validacion-estricta-en-prod.md) | Configuración runtime del frontend y validación estricta en producción | Aceptada | 2026-12-01 |
 

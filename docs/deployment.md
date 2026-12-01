@@ -30,6 +30,13 @@ pnpm start
 `.env` solo lo importa `application-dev.yml`. En producción no se lee ningún `.env`:
 las variables se inyectan desde el entorno del despliegue o un secret manager.
 
+### Datos de ejemplo (solo dev)
+
+El perfil `dev` usa `db/changelog-dev.yaml` (maestro + seed). Para recargarlos desde cero,
+`make seed` recrea el volumen de PostgreSQL y arranca el backend. `db.changelog-master.yaml` no
+incluye el seed, así que `test` y `prod` nunca reciben datos de ejemplo. Detalle en
+[ADR-0015](adr/0015-datos-semilla-solo-en-desarrollo.md).
+
 ## Build de producción
 
 ### Backend

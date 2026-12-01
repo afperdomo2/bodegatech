@@ -269,6 +269,12 @@ Orden de aplicación: el de los `include` en `db.changelog-master.yaml`, que es 
 Nunca se modifica un archivo ya aplicado (ver
 [arquitectura](architecture.md#-base-de-datos-y-migraciones-liquibase)).
 
+> **Datos semilla (solo dev):** `db/changelog/seed/V20261201003__seed_dev_data.sql` no forma parte
+> del changelog maestro. Se incluye desde `db.changelog-dev.yaml` y solo se aplica con el perfil
+> `dev`, cuando las tablas de catálogo/stock están vacías. No cambia el esquema ni el modelo; se
+> recarga con `make seed` (borra el volumen). Ver
+> [ADR-0015](adr/0015-datos-semilla-solo-en-desarrollo.md).
+
 ---
 
 ## ⚠ Deudas y riesgos

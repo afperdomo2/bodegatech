@@ -1,0 +1,9 @@
+databaseChangeLog:
+  # Changelog exclusivo del perfil `dev`: aplica el esquema completo y, después,
+  # los datos de ejemplo. Ni `test` ni `prod` apuntan a este archivo.
+  - include:
+      file: db/changelog/db.changelog-master.yaml
+      relativeToChangelogFile: false
+  - include:
+      file: db/changelog/seed/V20261201003__seed_dev_data.sql
+      relativeToChangelogFile: false

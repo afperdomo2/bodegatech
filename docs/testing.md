@@ -13,14 +13,14 @@
 
 | Métrica | Valor |
 |---|---|
-| Archivos de test | 60 |
-| Tests definidos | 487 |
-| Tests ejecutados | 487 |
+| Archivos de test | 61 |
+| Tests definidos | 488 |
+| Tests ejecutados | 488 |
 | Tests omitidos | 0 |
 | Fallos | 0 |
 | Tests unitarios | 337 |
 | Tests de contrato HTTP | 75 |
-| Tests de integración | 74 |
+| Tests de integración | 75 |
 | Smoke | 1 |
 | Cobertura de líneas (JaCoCo) | 95.7% |
 | Cobertura de ramas (JaCoCo) | 85.9% |
@@ -35,7 +35,7 @@ Duración aproximada: **57 s** incluyendo el reporte y la verificación de cober
 | Unitarios sin Mockito | 107 | SKU, paginación, errores, API key, entry points y mappers |
 | Unitarios con Mockito | 230 | Servicios, controladores, auth, usuarios e imágenes |
 | Contrato HTTP (`@WebMvcTest`) | 75 | Todos los controladores, incluidos auth y usuarios |
-| Integración con Testcontainers | 74 | Repositorios, Specifications, Actuator, seguridad y usuarios |
+| Integración con Testcontainers | 75 | Repositorios, Specifications, Actuator, seguridad, usuarios y seed |
 | Smoke | 1 | Arranque del contexto completo |
 
 ## 2. Inventario de suites
@@ -94,7 +94,7 @@ Duración aproximada: **57 s** incluyendo el reporte y la verificación de cober
 | `module/dashboard/DashboardApiContractTest` | 3 | Envelope, acotado de `days` y 500 `ProblemDetail` |
 | `module/report/ReportApiContractTest` | 3 | Envelope, acotado de `days` y 500 `ProblemDetail` |
 
-### Integración (74)
+### Integración (75)
 
 | Archivo | Tests | Qué cubre |
 |---|---|---|
@@ -113,6 +113,7 @@ Duración aproximada: **57 s** incluyendo el reporte y la verificación de cober
 | `module/user/UserRepositoryTest` | 2 | Búsqueda por email case-insensitive y rol |
 | `module/dashboard/DashboardRepositoryTest` | 5 | Valor a costo, stock bajo, bodegas, serie diaria y actividad |
 | `module/report/ReportRepositoryTest` | 5 | Ventanas actual/anterior, rupturas, serie y ranking |
+| `seed/DevSeedChangelogIntegrationTest` | 1 | Aplica el changelog `dev` y valida counts, invariante de stock, stock bajo y fechas |
 
 ### Smoke (1)
 
@@ -225,7 +226,7 @@ make test                  # backend + frontend
 | `SkuGeneratorTest`, `PaginationTest`, `GlobalExceptionHandlerTest`, `ApiKeyInterceptorTest`, `S3PresignedUrlGeneratorTest` | Unitario | No |
 | `*ApiContractTest`, `*SecurityTest` | Contrato HTTP | No |
 | `*RepositoryTest`, `SpecificationsTest` | Integración (repositorio) | Sí |
-| `*IntegrationTest` | Integración (Actuator) | Sí |
+| `*IntegrationTest` | Integración (Actuator, seguridad y seed) | Sí |
 | `*ApplicationTests` | Smoke | Sí |
 
 > Los patrones de `--tests` se combinan con **OR** y van entre comillas. Para
@@ -254,7 +255,7 @@ make test                  # backend + frontend
   --tests "*SecurityTest"
 ```
 
-### Repositorios y Specifications — 52 tests, con Docker
+### Repositorios y Specifications — 58 tests, con Docker
 
 ```bash
 ./gradlew test \
@@ -262,7 +263,7 @@ make test                  # backend + frontend
   --tests "*SpecificationsTest"
 ```
 
-### Integración (Actuator y seguridad) — 16 tests, con Docker
+### Integración (Actuator, seguridad y seed) — 17 tests, con Docker
 
 ```bash
 ./gradlew test --tests "*IntegrationTest"
@@ -274,7 +275,7 @@ make test                  # backend + frontend
 ./gradlew test --tests "*ApplicationTests"
 ```
 
-### Suite completa — 487 tests, con Docker
+### Suite completa — 488 tests, con Docker
 
 ```bash
 ./gradlew test

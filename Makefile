@@ -15,7 +15,7 @@ HOST_ARCH := $(shell uname -m)
 CF_ARCH := $(if $(filter aarch64 arm64,$(HOST_ARCH)),arm64,amd64)
 
 .DEFAULT_GOAL := help
-.PHONY: help setup env up down reset logs psql backend build-backend \
+.PHONY: help setup env up down reset seed logs psql backend build-backend \
 	test-backend test-backend-coverage test-class health install frontend build-frontend \
 	test-frontend lint format format-check lint-fix build test clean adr hooks \
 	config-frontend \
@@ -49,6 +49,12 @@ down: ## Detiene PostgreSQL (conserva los datos)
 reset: ## Borra el volumen de PostgreSQL y lo recrea
 	$(COMPOSE) down -v
 	$(COMPOSE) up -d
+
+seed: ## Recrea la BD y arranca el backend con datos de ejemplo (borra el volumen)
+	$(COMPOSE) down -v
+	$(COMPOSE) up -d --wait
+	@echo "Arrancando backend: Liquibase aplicará esquema + datos semilla. Ctrl-C para salir."
+	$(GRADLE) bootRun
 
 logs: ## Sigue los logs de PostgreSQL
 	$(COMPOSE) logs -f postgres

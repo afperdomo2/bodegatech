@@ -285,6 +285,7 @@ Page (smart)
 | Activación | `./gradlew bootRun` (la tarea añade `dev`) o `SPRING_PROFILES_ACTIVE=dev` | `SPRING_PROFILES_ACTIVE=prod` |
 | Datasource | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | `DB_URL`, `DB_USER`, `DB_PASSWORD` |
 | Esquema | Liquibase + `ddl-auto: validate` | Liquibase + `ddl-auto: validate` |
+| Changelog | `db.changelog-dev.yaml` (maestro + seed) | `db.changelog-master.yaml` |
 | SQL en consola | `show-sql: true` + TRACE de bindings | No |
 | Logs | `DEBUG` para el proyecto | `WARN` raíz, `INFO` proyecto |
 | Health | `show-details: always` | `show-details: never` (heredado) |
@@ -317,6 +318,11 @@ correcta para un balanceador, no un fallo.
 Scripts SQL versionados en `src/main/resources/db/changelog/`, incluidos en orden por
 `db.changelog-master.yaml`. Flyway **no** tiene auto-configuración en Spring Boot 4: por eso el
 proyecto usa Liquibase, que corre antes de Hibernate.
+
+> **Datos semilla (solo dev):** `application-dev.yml` apunta a `db.changelog-dev.yaml`, que
+> incluye el maestro y `seed/V20261201003__seed_dev_data.sql`. `test` y `prod` usan el maestro,
+> así que el seed no existe en su camino de migración. El seed se aplica solo si el catálogo está
+> vacío y se recarga con `make seed` (borra el volumen). Ver [ADR-0015](adr/0015-datos-semilla-solo-en-desarrollo.md).
 
 El modelo de datos (ER, tablas, constraints, índices y reglas) está en
 [`database.md`](database.md).
