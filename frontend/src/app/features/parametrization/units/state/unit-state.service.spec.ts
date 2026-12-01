@@ -58,7 +58,15 @@ describe('UnitStateService', () => {
 
     state.loadUnits(2, 5, true, 'name', 'asc');
 
-    expect(unitService.getAll).toHaveBeenCalledWith(2, 5, true, undefined, undefined, 'name', 'asc');
+    expect(unitService.getAll).toHaveBeenCalledWith(
+      2,
+      5,
+      true,
+      undefined,
+      undefined,
+      'name',
+      'asc',
+    );
     expect(state.units()).toEqual([unit()]);
     expect(state.currentPage()).toBe(2);
     expect(state.pageSize()).toBe(5);
@@ -70,7 +78,9 @@ describe('UnitStateService', () => {
   });
 
   it('loadUnits expone el error y deja la lista vacía', () => {
-    unitService.getAll.mockReturnValue(throwError(() => appError({ message: 'Fallo de unidades' })));
+    unitService.getAll.mockReturnValue(
+      throwError(() => appError({ message: 'Fallo de unidades' })),
+    );
 
     state.loadUnits();
 
@@ -99,7 +109,9 @@ describe('UnitStateService', () => {
     expect(state.baseUnitsForType()).toEqual([unit()]);
     expect(state.isLoadingBaseUnits()).toBe(false);
 
-    unitService.getBaseUnitsOfType.mockReturnValue(throwError(() => appError({ message: 'Fallo base' })));
+    unitService.getBaseUnitsOfType.mockReturnValue(
+      throwError(() => appError({ message: 'Fallo base' })),
+    );
     state.loadBaseUnitsOfType(UnitType.MASS);
 
     expect(state.generalError()).toBe('Fallo base');
@@ -121,7 +133,11 @@ describe('UnitStateService', () => {
   it('createUnit asigna fieldErrors ante un 400 y no incrementa operationSuccess', () => {
     unitService.create.mockReturnValue(
       throwError(() =>
-        appError({ status: 400, message: 'Error de validación', fieldErrors: { abbreviation: 'Requerido' } }),
+        appError({
+          status: 400,
+          message: 'Error de validación',
+          fieldErrors: { abbreviation: 'Requerido' },
+        }),
       ),
     );
 
@@ -147,7 +163,9 @@ describe('UnitStateService', () => {
   });
 
   it('deleteUnit remueve la unidad y decrementa totalElements', () => {
-    unitService.getAll.mockReturnValue(of(pagedOk([unit(), unit({ id: 'unit-2' })], { totalElements: 2 })));
+    unitService.getAll.mockReturnValue(
+      of(pagedOk([unit(), unit({ id: 'unit-2' })], { totalElements: 2 })),
+    );
     state.loadUnits();
 
     unitService.delete.mockReturnValue(of(void 0));
@@ -204,7 +222,9 @@ describe('UnitStateService', () => {
     expect(state.relatedUnits()).toEqual([unitRelated()]);
     expect(state.isLoadingRelated()).toBe(false);
 
-    unitService.getRelated.mockReturnValue(throwError(() => appError({ message: 'Fallo relacionadas' })));
+    unitService.getRelated.mockReturnValue(
+      throwError(() => appError({ message: 'Fallo relacionadas' })),
+    );
     state.loadRelatedUnits('unit-1');
 
     expect(state.generalError()).toBe('Fallo relacionadas');

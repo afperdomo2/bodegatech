@@ -132,7 +132,6 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
             beginAtZero: true,
             grid: {
               color: '#e8ebf0',
-              
             },
           },
           x: {

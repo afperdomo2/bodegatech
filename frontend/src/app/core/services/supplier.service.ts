@@ -1,6 +1,9 @@
 import { Injectable, inject } from '@angular/core';
 import { ApiService } from './api';
-import type { CreateSupplierRequest, UpdateSupplierRequest } from '../models/requests/supplier.requests';
+import type {
+  CreateSupplierRequest,
+  UpdateSupplierRequest,
+} from '../models/requests/supplier.requests';
 import type { SupplierDto, SupplierDetail } from '../models/responses/supplier.responses';
 import type { ApiResponse, PagedResponse, StatusStatsDto } from '../models/api.models';
 import type { SortDirection } from '../utils/query-params.utils';

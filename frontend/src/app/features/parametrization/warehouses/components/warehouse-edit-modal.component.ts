@@ -54,7 +54,7 @@ export class WarehouseEditModalComponent {
   }
 
   triggerSubmit(): false | UpdateWarehouseRequest {
-    this.submitCount.update(c => c + 1);
+    this.submitCount.update((c) => c + 1);
     if (this.hasErrors()) return false;
     const vals = this.currentValues();
     return {

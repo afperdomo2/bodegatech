@@ -12,7 +12,11 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import type { CategoryDto, CreateCategoryRequest, UpdateCategoryRequest } from '../../../../../core/models/category.models';
+import type {
+  CategoryDto,
+  CreateCategoryRequest,
+  UpdateCategoryRequest,
+} from '../../../../../core/models/category.models';
 import {
   parsePage,
   parseSortDirection,
@@ -21,7 +25,11 @@ import {
   statusToIsActive,
   updateTableQueryParams,
 } from '../../../../../core/utils/query-params.utils';
-import { DataTable, type DataTableColumn, type TableSortEvent } from '../../../../../shared/components/data-table/data-table';
+import {
+  DataTable,
+  type DataTableColumn,
+  type TableSortEvent,
+} from '../../../../../shared/components/data-table/data-table';
 import { BtCellDirective } from '../../../../../shared/components/data-table/data-table-cell.directive';
 import { PageHeader } from '../../../../../shared/components/page-header/page-header';
 import { Button } from '../../../../../shared/components/button/button';
@@ -98,7 +106,7 @@ export class CategoriesComponent {
   ];
 
   readonly sortLabel = computed(
-    () => this.sortItems.find(item => item.value === this.sortValue())?.label ?? 'Ordenar',
+    () => this.sortItems.find((item) => item.value === this.sortValue())?.label ?? 'Ordenar',
   );
 
   readonly statusOptions = computed<SegmentedOption[]>(() => {
@@ -166,7 +174,13 @@ export class CategoriesComponent {
       const sortBy = this.sortField();
       const direction = this.sortDirection();
       untracked(() =>
-        this.state.loadCategories(page, this.state.pageSize(), statusToIsActive(status), sortBy, direction),
+        this.state.loadCategories(
+          page,
+          this.state.pageSize(),
+          statusToIsActive(status),
+          sortBy,
+          direction,
+        ),
       );
     });
 
@@ -241,7 +255,7 @@ export class CategoriesComponent {
     });
   }
 
-   confirmCreateCategory(): false | void {
+  confirmCreateCategory(): false | void {
     this.markAllTouched();
 
     if (this.hasClientErrors()) {
@@ -270,7 +284,7 @@ export class CategoriesComponent {
     });
   }
 
-   confirmEditCategory(): false | void {
+  confirmEditCategory(): false | void {
     this.markAllTouched();
 
     if (this.hasClientErrors() || !this.selectedCategory()) {
@@ -299,46 +313,46 @@ export class CategoriesComponent {
     });
   }
 
-   confirmDeleteCategory(): void {
-     if (!this.selectedCategory()) return;
-     this.pendingAction.set('delete');
-     this.state.deleteCategory(this.selectedCategory()!.id);
-   }
+  confirmDeleteCategory(): void {
+    if (!this.selectedCategory()) return;
+    this.pendingAction.set('delete');
+    this.state.deleteCategory(this.selectedCategory()!.id);
+  }
 
-   onIsActiveFilterChange(value: string): void {
-     const status = parseStatus(value);
-     updateTableQueryParams(this.router, this.route, {
-       status: status === 'all' ? null : status,
-       page: null,
-     });
-   }
+  onIsActiveFilterChange(value: string): void {
+    const status = parseStatus(value);
+    updateTableQueryParams(this.router, this.route, {
+      status: status === 'all' ? null : status,
+      page: null,
+    });
+  }
 
-   onPageChange(page: number): void {
-     updateTableQueryParams(this.router, this.route, {
-       page: page <= 1 ? null : page,
-     });
-   }
+  onPageChange(page: number): void {
+    updateTableQueryParams(this.router, this.route, {
+      page: page <= 1 ? null : page,
+    });
+  }
 
-   onSortChange(value: string): void {
-     const [sortBy, direction] = value.split(':');
-     updateTableQueryParams(this.router, this.route, {
-       sort: sortBy === 'createdAt' ? null : sortBy,
-       dir: direction,
-       page: null,
-     });
-   }
+  onSortChange(value: string): void {
+    const [sortBy, direction] = value.split(':');
+    updateTableQueryParams(this.router, this.route, {
+      sort: sortBy === 'createdAt' ? null : sortBy,
+      dir: direction,
+      page: null,
+    });
+  }
 
-   onHeaderSort(event: TableSortEvent): void {
-     if (event.direction === null) {
-       updateTableQueryParams(this.router, this.route, { sort: null, dir: null, page: null });
-       return;
-     }
-     this.onSortChange(`${event.field}:${event.direction}`);
-   }
+  onHeaderSort(event: TableSortEvent): void {
+    if (event.direction === null) {
+      updateTableQueryParams(this.router, this.route, { sort: null, dir: null, page: null });
+      return;
+    }
+    this.onSortChange(`${event.field}:${event.direction}`);
+  }
 
-   clearFilters(): void {
-     updateTableQueryParams(this.router, this.route, { status: null, page: null });
-   }
+  clearFilters(): void {
+    updateTableQueryParams(this.router, this.route, { status: null, page: null });
+  }
 
   onEditClick(category: unknown): void {
     this.openEditModal(category as CategoryDto);

@@ -30,12 +30,27 @@ describe('InventoryStateService', () => {
 
   it('loadInventories carga items, paginación y filtros de bodega/stock bajo', () => {
     inventoryService.getAll.mockReturnValue(
-      of(pagedOk([inventorySummary()], { currentPage: 2, pageSize: 5, totalElements: 6, totalPages: 2 })),
+      of(
+        pagedOk([inventorySummary()], {
+          currentPage: 2,
+          pageSize: 5,
+          totalElements: 6,
+          totalPages: 2,
+        }),
+      ),
     );
 
     state.loadInventories(2, 5, 'wh-1', true, 'quantity', 'asc');
 
-    expect(inventoryService.getAll).toHaveBeenCalledWith(2, 5, 'wh-1', undefined, true, 'quantity', 'asc');
+    expect(inventoryService.getAll).toHaveBeenCalledWith(
+      2,
+      5,
+      'wh-1',
+      undefined,
+      true,
+      'quantity',
+      'asc',
+    );
     expect(state.items()).toEqual([inventorySummary()]);
     expect(state.currentPage()).toBe(2);
     expect(state.pageSize()).toBe(5);
@@ -48,7 +63,9 @@ describe('InventoryStateService', () => {
   });
 
   it('loadInventories expone el error y apaga isLoading', () => {
-    inventoryService.getAll.mockReturnValue(throwError(() => appError({ message: 'Fallo inventario' })));
+    inventoryService.getAll.mockReturnValue(
+      throwError(() => appError({ message: 'Fallo inventario' })),
+    );
 
     state.loadInventories();
 
@@ -81,7 +98,9 @@ describe('InventoryStateService', () => {
   });
 
   it('loadInventoryById expone el error y apaga isLoadingDetail', () => {
-    inventoryService.getById.mockReturnValue(throwError(() => appError({ message: 'No encontrado' })));
+    inventoryService.getById.mockReturnValue(
+      throwError(() => appError({ message: 'No encontrado' })),
+    );
 
     state.loadInventoryById('inv-1');
 

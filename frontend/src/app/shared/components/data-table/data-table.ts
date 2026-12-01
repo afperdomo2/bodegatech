@@ -141,7 +141,9 @@ export class DataTable {
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   getValue(item: unknown, key: string): any {
-    return key.split('.').reduce((obj: unknown, k: string) => (obj as Record<string, unknown>)?.[k], item);
+    return key
+      .split('.')
+      .reduce((obj: unknown, k: string) => (obj as Record<string, unknown>)?.[k], item);
   }
 
   getAlignClass(align?: string) {
@@ -218,7 +220,7 @@ export class DataTable {
   }
 
   getCellTemplate(key: string): TemplateRef<unknown> | null {
-    const directive = this.cellTemplates?.find(d => d.btCell() === key);
+    const directive = this.cellTemplates?.find((d) => d.btCell() === key);
     return directive?.templateRef ?? null;
   }
 }

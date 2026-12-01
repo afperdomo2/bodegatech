@@ -1,4 +1,13 @@
-import { Component, input, output, ViewChild, type TemplateRef, ChangeDetectionStrategy, signal, computed } from '@angular/core';
+import {
+  Component,
+  input,
+  output,
+  ViewChild,
+  type TemplateRef,
+  ChangeDetectionStrategy,
+  signal,
+  computed,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { UnitFormComponent } from './unit-form.component';
 import { type UnitType } from '../../../../core/constants/unit-type.constants';
@@ -36,15 +45,18 @@ import type { CreateMeasurementUnitRequest } from '../../../../core/models/reque
           [submitTrigger]="submitCount()"
           (typeChange)="typeChange.emit($event)"
           (isBaseUnitChange)="isBaseUnitChange.emit($event)"
-          (formChange)="currentValues.set($event)" />
+          (formChange)="currentValues.set($event)"
+        />
       </div>
     </ng-template>
   `,
-  styles: [`
-    :host {
-      display: none;
-    }
-  `]
+  styles: [
+    `
+      :host {
+        display: none;
+      }
+    `,
+  ],
 })
 export class UnitCreateModalComponent {
   @ViewChild('createModalTemplate') templateRef!: TemplateRef<unknown>;
@@ -110,7 +122,7 @@ export class UnitCreateModalComponent {
   });
 
   triggerSubmit(): false | CreateMeasurementUnitRequest {
-    this.submitCount.update(c => c + 1);
+    this.submitCount.update((c) => c + 1);
     if (this.hasErrors()) return false;
     return {
       name: this.currentValues().name,

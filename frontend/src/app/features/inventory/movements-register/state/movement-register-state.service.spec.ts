@@ -49,7 +49,12 @@ describe('MovementRegisterStateService', () => {
 
   it('loadFormOptions transforma bodegas, productos y proveedores a RichSelectOption', () => {
     warehouseService.getAll.mockReturnValue(
-      of(pagedOk([warehouse(), warehouse({ id: 'wh-2', name: 'Bodega sur', code: 'BOD-02', location: null })])),
+      of(
+        pagedOk([
+          warehouse(),
+          warehouse({ id: 'wh-2', name: 'Bodega sur', code: 'BOD-02', location: null }),
+        ]),
+      ),
     );
     productService.getAll.mockReturnValue(
       of(
@@ -119,7 +124,9 @@ describe('MovementRegisterStateService', () => {
   it('loadFormOptions reporta el error del proveedor y apaga isLoadingOptions', () => {
     warehouseService.getAll.mockReturnValue(of(pagedOk([warehouse()])));
     productService.getAll.mockReturnValue(of(pagedOk([product()])));
-    supplierService.getAll.mockReturnValue(throwError(() => appError({ message: 'Fallo proveedores' })));
+    supplierService.getAll.mockReturnValue(
+      throwError(() => appError({ message: 'Fallo proveedores' })),
+    );
 
     state.loadFormOptions();
 
@@ -129,7 +136,9 @@ describe('MovementRegisterStateService', () => {
 
   it('loadFormOptions reporta el error de productos sin bloquear las demás opciones', () => {
     warehouseService.getAll.mockReturnValue(of(pagedOk([warehouse()])));
-    productService.getAll.mockReturnValue(throwError(() => appError({ message: 'Fallo productos' })));
+    productService.getAll.mockReturnValue(
+      throwError(() => appError({ message: 'Fallo productos' })),
+    );
     supplierService.getAll.mockReturnValue(of(pagedOk([supplier()])));
 
     state.loadFormOptions();
@@ -190,7 +199,9 @@ describe('MovementRegisterStateService', () => {
   });
 
   it('createMovement usa generalError ante un 409', () => {
-    movementService.create.mockReturnValue(throwError(() => appError({ message: 'Stock insuficiente' })));
+    movementService.create.mockReturnValue(
+      throwError(() => appError({ message: 'Stock insuficiente' })),
+    );
 
     state.createMovement(createRequest);
 

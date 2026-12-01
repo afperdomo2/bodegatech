@@ -13,7 +13,13 @@ import { ModalService } from '../../../../../shared/services/modal.service';
 import { ToastService } from '../../../../../shared/services/toast.service';
 import { WarehouseService } from '../../../../../core/services/warehouse.service';
 import { mockRouterQuery, type RouterQueryStub } from '../../../../../../testing/mocks';
-import { inventory, inventoryStats, inventorySummary, pagedOk, warehouse } from '../../../../../../testing/fixtures';
+import {
+  inventory,
+  inventoryStats,
+  inventorySummary,
+  pagedOk,
+  warehouse,
+} from '../../../../../../testing/fixtures';
 import { InventoryStateService } from '../../state/inventory-state.service';
 import { InventoryComponent } from './inventory';
 

@@ -5,10 +5,7 @@ import type {
   ProblemDetail,
   StatusStatsDto,
 } from '../app/core/models/api.models';
-import type {
-  CategoryDetail,
-  CategoryDto,
-} from '../app/core/models/responses/category.responses';
+import type { CategoryDetail, CategoryDto } from '../app/core/models/responses/category.responses';
 import type {
   InventoryDto,
   InventoryStatsDto,
@@ -41,10 +38,7 @@ export function ok<T>(data: T, message?: string): ApiResponse<T> {
 }
 
 /** Respuesta paginada con valores coherentes por defecto. */
-export function paged<T>(
-  items: T[],
-  overrides: Partial<PagedResponse<T>> = {},
-): PagedResponse<T> {
+export function paged<T>(items: T[], overrides: Partial<PagedResponse<T>> = {}): PagedResponse<T> {
   const pageSize = overrides.pageSize ?? (items.length || 10);
   const totalElements = overrides.totalElements ?? items.length;
   const totalPages = overrides.totalPages ?? Math.max(1, Math.ceil(totalElements / pageSize));
@@ -200,9 +194,7 @@ export function unit(overrides: Partial<MeasurementUnitDto> = {}): MeasurementUn
   };
 }
 
-export function unitDetail(
-  overrides: Partial<MeasurementUnitDetail> = {},
-): MeasurementUnitDetail {
+export function unitDetail(overrides: Partial<MeasurementUnitDetail> = {}): MeasurementUnitDetail {
   return {
     ...unit(),
     updatedAt: '2026-10-06T09:20:00',
@@ -314,9 +306,7 @@ export function inventory(overrides: Partial<InventoryDto> = {}): InventoryDto {
   };
 }
 
-export function inventoryStats(
-  overrides: Partial<InventoryStatsDto> = {},
-): InventoryStatsDto {
+export function inventoryStats(overrides: Partial<InventoryStatsDto> = {}): InventoryStatsDto {
   return { total: 15, lowStock: 4, ...overrides };
 }
 
@@ -338,9 +328,7 @@ export function movementSummary(
   };
 }
 
-export function movementDetail(
-  overrides: Partial<MovementDetailDto> = {},
-): MovementDetailDto {
+export function movementDetail(overrides: Partial<MovementDetailDto> = {}): MovementDetailDto {
   return {
     id: 'movd-1',
     productId: 'prod-1',

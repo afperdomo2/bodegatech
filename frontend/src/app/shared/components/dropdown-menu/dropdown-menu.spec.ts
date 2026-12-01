@@ -16,7 +16,8 @@ const ITEMS: DropdownMenuItem[] = [
       label="Ordenar"
       [items]="items"
       [value]="value()"
-      (itemSelect)="onSelect($event)" />
+      (itemSelect)="onSelect($event)"
+    />
   `,
 })
 class Host {

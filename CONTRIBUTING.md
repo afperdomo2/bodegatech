@@ -50,7 +50,8 @@ make hooks        # git config core.hooksPath .githooks
 ```
 
 - `pre-commit`: escanea secretos en lo staged con `gitleaks` (si está instalado) y, si hay cambios
-  en `frontend/`, comprueba el formato de esos archivos con Prettier y ejecuta `pnpm lint`.
+  en `frontend/`, formatea esos archivos con Prettier (los vuelve a añadir al staging) y ejecuta
+  `pnpm lint`. Un commit no falla por formato; si falla, es por lint.
 - `commit-msg`: exige Conventional Commits.
 
 Se pueden saltar con `--no-verify`, pero CI ejecuta gitleaks igualmente. `gitleaks` es opcional en

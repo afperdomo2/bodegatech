@@ -16,7 +16,7 @@ import type { ApiResponse, PagedResponse } from '../models/api.models';
 /**
  * Servicio HTTP puro para productos.
  * Solo maneja comunicación con la API — sin estado, sin signals.
- * 
+ *
  * Los métodos retornan Observables tipados que otros servicios (StateService)
  * pueden consumir y transformar en estado reactivo.
  */
@@ -85,7 +85,7 @@ export class ProductService {
    * Entrada: UpdateProductRequest (campos opcionales)
    * Retorna: ProductDto (básico, sin costPrice/version/timestamps)
    * Solo los campos enviados en el request se actualizan
-   * 
+   *
    * Nota: stock NO se actualiza vía CRUD — se gestiona vía Movimientos de Inventario.
    * mainImageUrl NO se actualiza vía CRUD — se gestiona vía ProductImageService.
    */

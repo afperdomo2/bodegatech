@@ -33,7 +33,9 @@ describe('ToastComponent', () => {
       'check_circle',
     );
     expect(alerts[1].textContent).toContain('No se pudo guardar');
-    expect(alerts[1].querySelector('.material-symbols-outlined')?.textContent?.trim()).toBe('error');
+    expect(alerts[1].querySelector('.material-symbols-outlined')?.textContent?.trim()).toBe(
+      'error',
+    );
   });
 
   it('aplica las clases de color por tipo', () => {

@@ -4,7 +4,8 @@
   [style.minWidth]="minWidth() || null"
   [disabled]="isBlocked()"
   [attr.aria-busy]="loading() ? 'true' : null"
-  [attr.aria-label]="ariaLabel() || null">
+  [attr.aria-label]="ariaLabel() || null"
+>
   @if (loading()) {
     <span class="bt-button__spinner" aria-hidden="true"></span>
   } @else if (icon()) {

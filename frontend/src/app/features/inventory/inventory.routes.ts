@@ -8,10 +8,14 @@ export const INVENTORY_ROUTES: Routes = [
   },
   {
     path: 'movements',
-    loadComponent: () => import('./movements/pages/movements/movements').then(m => m.MovementsComponent),
+    loadComponent: () =>
+      import('./movements/pages/movements/movements').then((m) => m.MovementsComponent),
   },
   {
     path: 'movements-register',
-    loadChildren: () => import('./movements-register/movements-register.routes').then(m => m.MOVEMENTS_REGISTER_ROUTES),
+    loadChildren: () =>
+      import('./movements-register/movements-register.routes').then(
+        (m) => m.MOVEMENTS_REGISTER_ROUTES,
+      ),
   },
 ];

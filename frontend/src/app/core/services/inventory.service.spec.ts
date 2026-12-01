@@ -2,7 +2,13 @@ import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { InventoryService } from './inventory.service';
 import { ApiService } from './api';
-import { inventory, inventoryStats, inventorySummary, ok, pagedOk } from '../../../testing/fixtures';
+import {
+  inventory,
+  inventoryStats,
+  inventorySummary,
+  ok,
+  pagedOk,
+} from '../../../testing/fixtures';
 import { mockApiService } from '../../../testing/mocks';
 
 describe('InventoryService', () => {

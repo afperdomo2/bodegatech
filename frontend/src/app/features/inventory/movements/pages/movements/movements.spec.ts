@@ -1,7 +1,10 @@
 import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
-import type { InventoryMovementDto, InventoryMovementSummaryDto } from '../../../../../core/models/responses/movement.responses';
+import type {
+  InventoryMovementDto,
+  InventoryMovementSummaryDto,
+} from '../../../../../core/models/responses/movement.responses';
 import type { RouterQueryStub } from '../../../../../../testing/mocks';
 import { mockRouterQuery } from '../../../../../../testing/mocks';
 import { movement, movementSummary } from '../../../../../../testing/fixtures';

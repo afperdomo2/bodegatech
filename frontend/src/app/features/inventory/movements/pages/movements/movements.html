@@ -1,28 +1,41 @@
 <div class="flex flex-col gap-6 p-6 md:p-8">
-  <bt-page-header [title]="'Movimientos'" [subtitle]="'Historial de movimientos contables'" [compact]="true">
-    <bt-button variant="secondary" icon="refresh" size="sm" (click)="onRefresh()" ariaLabel="Refrescar listado">
+  <bt-page-header
+    [title]="'Movimientos'"
+    [subtitle]="'Historial de movimientos contables'"
+    [compact]="true"
+  >
+    <bt-button
+      variant="secondary"
+      icon="refresh"
+      size="sm"
+      (click)="onRefresh()"
+      ariaLabel="Refrescar listado"
+    >
       Refrescar
     </bt-button>
   </bt-page-header>
 
   <!-- Toolbar: orden -->
-  <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-3 md:p-4">
-    <span class="text-sm text-on-surface-variant">
-      {{ state.totalElements() }} movimientos
-    </span>
+  <div
+    class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-3 md:p-4"
+  >
+    <span class="text-sm text-on-surface-variant"> {{ state.totalElements() }} movimientos </span>
     <bt-dropdown-menu
       icon="sort"
       [label]="sortLabel()"
       [ariaLabel]="'Ordenar por ' + sortLabel()"
       [items]="sortItems"
       [value]="sortValue()"
-      (itemSelect)="onSortChange($event)" />
+      (itemSelect)="onSortChange($event)"
+    />
   </div>
 
   @if (state.isEmpty()) {
     <div class="flex items-center justify-center py-12 bg-surface-container rounded-lg">
       <div class="text-center">
-        <span class="material-symbols-outlined text-5xl text-on-surface-variant/30 mb-4">swap_horiz</span>
+        <span class="material-symbols-outlined text-5xl text-on-surface-variant/30 mb-4"
+          >swap_horiz</span
+        >
         <p class="text-on-surface-variant">No hay movimientos registrados</p>
       </div>
     </div>
@@ -37,21 +50,28 @@
       [sortField]="headerSortField()"
       [sortDirection]="sortDirection()"
       (sortChange)="onHeaderSort($event)"
-      (pageChange)="onPageChange($event)">
-
+      (pageChange)="onPageChange($event)"
+    >
       <ng-template btCell="type" let-row="row">
         <bt-movement-type-badge [type]="row.type" size="sm" />
       </ng-template>
 
       <ng-template btCell="warehouseName" let-row="row">
         <div class="min-w-0 max-w-[12rem] py-1">
-          <p class="truncate text-sm font-medium text-on-surface leading-tight" [attr.title]="row.warehouseName">{{ row.warehouseName }}</p>
+          <p
+            class="truncate text-sm font-medium text-on-surface leading-tight"
+            [attr.title]="row.warehouseName"
+          >
+            {{ row.warehouseName }}
+          </p>
           <p class="truncate text-xs text-on-surface-variant mt-0.5">{{ row.warehouseCode }}</p>
         </div>
       </ng-template>
 
       <ng-template btCell="detailCount" let-row="row">
-        <span class="inline-flex items-center px-2 py-1 bg-surface-200 text-on-surface-variant text-xs font-medium rounded">
+        <span
+          class="inline-flex items-center px-2 py-1 bg-surface-200 text-on-surface-variant text-xs font-medium rounded"
+        >
           {{ row.detailCount }}
         </span>
       </ng-template>
@@ -61,26 +81,31 @@
           [attr.datetime]="row.createdAt"
           [attr.title]="formatFullDate(row.createdAt)"
           aria-hidden="true"
-          class="text-sm text-on-surface">{{ formatRelativeDateTime(row.createdAt) }}</time>
+          class="text-sm text-on-surface"
+          >{{ formatRelativeDateTime(row.createdAt) }}</time
+        >
         <span class="sr-only">{{ formatFullDate(row.createdAt) }}</span>
       </ng-template>
 
       <ng-template btCell="actions" let-row="row">
         <div class="flex items-center justify-center">
           <div class="relative group">
-            <button type="button"
+            <button
+              type="button"
               (click)="onRowDetailClick(row)"
               class="p-2 hover:bg-surface-200 rounded-lg transition-colors text-on-surface-variant hover:text-on-surface"
-              aria-label="Ver detalle">
+              aria-label="Ver detalle"
+            >
               <span class="material-symbols-outlined text-xl">visibility</span>
             </button>
-            <span class="absolute -top-8 left-1/2 -translate-x-1/2 px-2 py-1 text-xs bg-surface-900 text-white rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10">
+            <span
+              class="absolute -top-8 left-1/2 -translate-x-1/2 px-2 py-1 text-xs bg-surface-900 text-white rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10"
+            >
               Ver detalle
             </span>
           </div>
         </div>
       </ng-template>
-
     </bt-data-table>
   }
 </div>
@@ -88,4 +113,5 @@
 <bt-movement-detail-modal
   #detailModalComponent
   [detail]="state.selectedDetail()"
-  [isLoading]="state.isLoadingDetail()" />
+  [isLoading]="state.isLoadingDetail()"
+/>

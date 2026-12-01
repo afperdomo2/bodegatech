@@ -5,18 +5,21 @@ import type {
   CreateCategoryRequest,
   UpdateCategoryRequest,
 } from '../../../../core/models/requests/category.requests';
-import type { CategorySummaryDto, CategoryDetail } from '../../../../core/models/responses/category.responses';
+import type {
+  CategorySummaryDto,
+  CategoryDetail,
+} from '../../../../core/models/responses/category.responses';
 import type { AppError, StatusStatsDto } from '../../../../core/models/api.models';
 import type { SortDirection } from '../../../../core/utils/query-params.utils';
 
 /**
  * Servicio de estado reactivo para categorías.
- * 
+ *
  * Mantiene el estado global (signals) del módulo de categorías y orquesta
  * las llamadas al CategoryService (HTTP). Los componentes inyectan este servicio
  * para leer y manipular el estado de forma reactiva.
- * 
- * Patrón: 
+ *
+ * Patrón:
  * - Estado privado (_categories, _isLoading, etc.) escrito vía signals
  * - Lectura pública vía .asReadonly() para que los componentes no puedan mutarlo
  * - Métodos públicos (loadCategories, createCategory, etc.) que manejan lógica de negocio
@@ -45,7 +48,7 @@ export class CategoryStateService {
 
   private _selectedDetail = signal<CategoryDetail | null>(null);
   private _isLoadingDetail = signal(false);
-  
+
   private _isActiveFilter = signal<boolean | null>(null); // null = Todos, true = Activos, false = Inactivos
 
   // ========== ESTADO PÚBLICO (READ-ONLY SIGNALS) ==========
@@ -66,7 +69,7 @@ export class CategoryStateService {
 
   readonly selectedDetail = this._selectedDetail.asReadonly();
   readonly isLoadingDetail = this._isLoadingDetail.asReadonly();
-  
+
   readonly isActiveFilter = this._isActiveFilter.asReadonly();
 
   // ========== COMPUTED STATE ==========
@@ -74,7 +77,9 @@ export class CategoryStateService {
   /**
    * Indica si hay algún error activo
    */
-  readonly hasError = computed(() => this._generalError() !== null || Object.keys(this._fieldErrors()).length > 0);
+  readonly hasError = computed(
+    () => this._generalError() !== null || Object.keys(this._fieldErrors()).length > 0,
+  );
 
   /**
    * Indica si hay resultados sin paginar
@@ -91,7 +96,7 @@ export class CategoryStateService {
   /**
    * Cargar categorías con paginación y filtro opcional de estado.
    * Se puede llamar al cambiar de página o al cambiar el filtro de isActive.
-   * 
+   *
    * @param page número de página (default 1)
    * @param pageSize tamaño de página (default 10)
    * @param isActive filtro opcional: true=activos, false=inactivos, null=todos (default null)
@@ -144,22 +149,25 @@ export class CategoryStateService {
     this._fieldErrors.set({});
     this._generalError.set(null);
 
-    this.categoryService.create(request).pipe(finalize(() => this._isSaving.set(false))).subscribe({
-      next: (response) => {
-        this._categories.update(cats => [(response.data as CategorySummaryDto), ...cats]);
-        this._generalError.set(null);
-        this._fieldErrors.set({});
-        this._totalElements.update(t => t + 1);
-        this._operationSuccess.update(val => val + 1);
-      },
-      error: (error: AppError) => {
-        if (error.status === 400 && error.fieldErrors) {
-          this._fieldErrors.set(error.fieldErrors);
-        } else {
-          this._generalError.set(error.message);
-        }
-      },
-    });
+    this.categoryService
+      .create(request)
+      .pipe(finalize(() => this._isSaving.set(false)))
+      .subscribe({
+        next: (response) => {
+          this._categories.update((cats) => [response.data as CategorySummaryDto, ...cats]);
+          this._generalError.set(null);
+          this._fieldErrors.set({});
+          this._totalElements.update((t) => t + 1);
+          this._operationSuccess.update((val) => val + 1);
+        },
+        error: (error: AppError) => {
+          if (error.status === 400 && error.fieldErrors) {
+            this._fieldErrors.set(error.fieldErrors);
+          } else {
+            this._generalError.set(error.message);
+          }
+        },
+      });
   }
 
   /**
@@ -171,23 +179,26 @@ export class CategoryStateService {
     this._fieldErrors.set({});
     this._generalError.set(null);
 
-    this.categoryService.update(id, request).pipe(finalize(() => this._isSaving.set(false))).subscribe({
-      next: (response) => {
-        this._categories.update(cats =>
-          cats.map(cat => cat.id === id ? (response.data as CategorySummaryDto) : cat)
-        );
-        this._generalError.set(null);
-        this._fieldErrors.set({});
-        this._operationSuccess.update(val => val + 1);
-      },
-      error: (error: AppError) => {
-        if (error.status === 400 && error.fieldErrors) {
-          this._fieldErrors.set(error.fieldErrors);
-        } else {
-          this._generalError.set(error.message);
-        }
-      },
-    });
+    this.categoryService
+      .update(id, request)
+      .pipe(finalize(() => this._isSaving.set(false)))
+      .subscribe({
+        next: (response) => {
+          this._categories.update((cats) =>
+            cats.map((cat) => (cat.id === id ? (response.data as CategorySummaryDto) : cat)),
+          );
+          this._generalError.set(null);
+          this._fieldErrors.set({});
+          this._operationSuccess.update((val) => val + 1);
+        },
+        error: (error: AppError) => {
+          if (error.status === 400 && error.fieldErrors) {
+            this._fieldErrors.set(error.fieldErrors);
+          } else {
+            this._generalError.set(error.message);
+          }
+        },
+      });
   }
 
   /**
@@ -200,11 +211,11 @@ export class CategoryStateService {
 
     this.categoryService.delete(id).subscribe({
       next: () => {
-        this._categories.update(cats => cats.filter(cat => cat.id !== id));
-        this._totalElements.update(t => Math.max(0, t - 1));
+        this._categories.update((cats) => cats.filter((cat) => cat.id !== id));
+        this._totalElements.update((t) => Math.max(0, t - 1));
         this._generalError.set(null);
         this._isDeleting.set(false);
-        this._operationSuccess.update(val => val + 1);
+        this._operationSuccess.update((val) => val + 1);
       },
       error: (error: AppError) => {
         this._generalError.set(error.message);

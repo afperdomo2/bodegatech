@@ -11,7 +11,6 @@ export interface CreateProductRequest {
   supplierId?: string;
 }
 
-
 export interface UpdateProductRequest {
   name?: string;
   description?: string;

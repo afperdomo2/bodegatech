@@ -22,7 +22,14 @@ describe('MovementStateService', () => {
 
   it('loadMovements carga items, paginación y ordenamiento', () => {
     movementService.getAll.mockReturnValue(
-      of(pagedOk([movementSummary()], { currentPage: 1, pageSize: 5, totalElements: 6, totalPages: 2 })),
+      of(
+        pagedOk([movementSummary()], {
+          currentPage: 1,
+          pageSize: 5,
+          totalElements: 6,
+          totalPages: 2,
+        }),
+      ),
     );
 
     state.loadMovements(1, 5, 'type', 'asc');
@@ -38,7 +45,9 @@ describe('MovementStateService', () => {
   });
 
   it('loadMovements expone el error y apaga isLoading', () => {
-    movementService.getAll.mockReturnValue(throwError(() => appError({ message: 'Fallo movimientos' })));
+    movementService.getAll.mockReturnValue(
+      throwError(() => appError({ message: 'Fallo movimientos' })),
+    );
 
     state.loadMovements();
 
@@ -59,7 +68,9 @@ describe('MovementStateService', () => {
   });
 
   it('loadMovementById expone el error y apaga isLoadingDetail', () => {
-    movementService.getById.mockReturnValue(throwError(() => appError({ message: 'No encontrado' })));
+    movementService.getById.mockReturnValue(
+      throwError(() => appError({ message: 'No encontrado' })),
+    );
 
     state.loadMovementById('mov-1');
 

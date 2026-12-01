@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, untracked, ViewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  untracked,
+  ViewChild,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -9,7 +17,11 @@ import {
   parseSortField,
   updateTableQueryParams,
 } from '../../../../../core/utils/query-params.utils';
-import { DataTable, type DataTableColumn, type TableSortEvent } from '../../../../../shared/components/data-table/data-table';
+import {
+  DataTable,
+  type DataTableColumn,
+  type TableSortEvent,
+} from '../../../../../shared/components/data-table/data-table';
 import { BtCellDirective } from '../../../../../shared/components/data-table/data-table-cell.directive';
 import { PageHeader } from '../../../../../shared/components/page-header/page-header';
 import { Button } from '../../../../../shared/components/button/button';
@@ -74,7 +86,7 @@ export class MovementsComponent {
   ];
 
   readonly sortLabel = computed(
-    () => this.sortItems.find(item => item.value === this.sortValue())?.label ?? 'Ordenar',
+    () => this.sortItems.find((item) => item.value === this.sortValue())?.label ?? 'Ordenar',
   );
 
   tableColumns: DataTableColumn[] = [
@@ -91,9 +103,7 @@ export class MovementsComponent {
       const page = this.page();
       const sortBy = this.sortField();
       const direction = this.sortDirection();
-      untracked(() =>
-        this.state.loadMovements(page, this.state.pageSize(), sortBy, direction),
-      );
+      untracked(() => this.state.loadMovements(page, this.state.pageSize(), sortBy, direction));
     });
 
     effect(() => {

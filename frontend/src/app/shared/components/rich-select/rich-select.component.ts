@@ -29,7 +29,8 @@ export interface RichSelectOption {
     <div class="relative" [class.opacity-50]="disabled()">
       @if (label()) {
         <label class="block text-sm font-medium text-on-surface mb-1.5">
-          {{ label() }} @if (required()) {
+          {{ label() }}
+          @if (required()) {
             <span class="text-error font-semibold">*</span>
           }
         </label>
@@ -52,10 +53,13 @@ export interface RichSelectOption {
         "
         [class.border-outline-variant]="!fieldError()"
         [attr.aria-haspopup]="true"
-        [attr.aria-expanded]="isOpen()">
+        [attr.aria-expanded]="isOpen()"
+      >
         @if (loading()) {
           <span class="flex items-center gap-2 text-on-surface-variant">
-            <span class="inline-block w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin"></span>
+            <span
+              class="inline-block w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin"
+            ></span>
             Cargando...
           </span>
         } @else if (selectedOption(); as opt) {
@@ -78,7 +82,8 @@ export interface RichSelectOption {
                 [class.bg-error/20]="opt.badgeColor === 'error'"
                 [class.text-error]="opt.badgeColor === 'error'"
                 [class.bg-info/20]="opt.badgeColor === 'info'"
-                [class.text-info]="opt.badgeColor === 'info'">
+                [class.text-info]="opt.badgeColor === 'info'"
+              >
                 {{ opt.badge }}
               </span>
             }
@@ -93,7 +98,8 @@ export interface RichSelectOption {
             type="button"
             (click)="clearSelection(); $event.stopPropagation()"
             class="p-1 rounded-full hover:bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors"
-            title="Limpiar selección">
+            title="Limpiar selección"
+          >
             <span class="material-symbols-outlined text-lg">close</span>
           </button>
         }
@@ -101,7 +107,8 @@ export interface RichSelectOption {
         <!-- Arrow icon -->
         <span
           class="material-symbols-outlined text-lg transition-transform duration-200 flex-shrink-0"
-          [class.rotate-180]="isOpen()">
+          [class.rotate-180]="isOpen()"
+        >
           expand_more
         </span>
       </button>
@@ -117,18 +124,23 @@ export interface RichSelectOption {
       <!-- Dropdown Panel -->
       @if (isOpen() && !disabled()) {
         <div
-          class="absolute z-50 w-full mt-1 bg-surface border border-outline-variant rounded-lg shadow-lg overflow-hidden">
+          class="absolute z-50 w-full mt-1 bg-surface border border-outline-variant rounded-lg shadow-lg overflow-hidden"
+        >
           <!-- Search input for filtering -->
           @if (showSearch()) {
             <div class="p-2 border-b border-outline-variant bg-surface-container">
               <div class="relative">
-                <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-lg">search</span>
+                <span
+                  class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-lg"
+                  >search</span
+                >
                 <input
                   type="text"
                   [(ngModel)]="searchQuery"
                   (mousedown)="$event.stopPropagation()"
                   placeholder="Buscar..."
-                  class="w-full pl-9 pr-3 py-2 bg-surface border border-outline-variant rounded-lg text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" />
+                  class="w-full pl-9 pr-3 py-2 bg-surface border border-outline-variant rounded-lg text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                />
               </div>
             </div>
           }
@@ -149,7 +161,8 @@ export interface RichSelectOption {
                   class="w-full flex items-center gap-2 px-4 py-3 text-left transition-colors duration-150 hover:bg-surface-container focus:outline-none focus:bg-surface-container"
                   [class.bg-primary/10]="option.value === selectedValue()"
                   [class.border-l-4]="option.value === selectedValue()"
-                  [class.border-primary]="option.value === selectedValue()">
+                  [class.border-primary]="option.value === selectedValue()"
+                >
                   <div class="flex-1 min-w-0">
                     <div class="flex items-center gap-2">
                       <span class="font-medium text-on-surface truncate">{{ option.label }}</span>
@@ -165,7 +178,8 @@ export interface RichSelectOption {
                           [class.bg-error/20]="option.badgeColor === 'error'"
                           [class.text-error]="option.badgeColor === 'error'"
                           [class.bg-info/20]="option.badgeColor === 'info'"
-                          [class.text-info]="option.badgeColor === 'info'">
+                          [class.text-info]="option.badgeColor === 'info'"
+                        >
                           {{ option.badge }}
                         </span>
                       }
@@ -187,9 +201,13 @@ export interface RichSelectOption {
       }
     </div>
   `,
-  styles: [`
-    :host { display: block; }
-  `],
+  styles: [
+    `
+      :host {
+        display: block;
+      }
+    `,
+  ],
 })
 export class RichSelectComponent {
   private elementRef = inject(ElementRef);
@@ -223,7 +241,7 @@ export class RichSelectComponent {
     return this.options().filter(
       (opt) =>
         opt.label.toLowerCase().includes(query) ||
-        opt.sublabels?.some((sub) => sub.toLowerCase().includes(query))
+        opt.sublabels?.some((sub) => sub.toLowerCase().includes(query)),
     );
   });
 

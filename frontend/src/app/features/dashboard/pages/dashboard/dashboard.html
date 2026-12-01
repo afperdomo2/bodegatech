@@ -2,19 +2,21 @@
   <!-- Page Header with Actions -->
   <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
     <div>
-      <bt-page-header
-        title="Dashboard"
-        subtitle="Resumen de tu sistema de inventario">
+      <bt-page-header title="Dashboard" subtitle="Resumen de tu sistema de inventario">
       </bt-page-header>
     </div>
     <div class="flex flex-col sm:flex-row gap-3">
-      <button type="button"
-        class="flex items-center justify-center gap-2 px-4 py-2 bg-surface-100 text-surface-700 font-medium rounded-lg hover:bg-surface-200 transition-colors">
+      <button
+        type="button"
+        class="flex items-center justify-center gap-2 px-4 py-2 bg-surface-100 text-surface-700 font-medium rounded-lg hover:bg-surface-200 transition-colors"
+      >
         <span class="material-symbols-outlined text-lg">calendar_today</span>
         <span class="hidden sm:inline">Hoy</span>
       </button>
-      <button type="button"
-        class="flex items-center justify-center gap-2 px-4 py-2 bg-primary text-on-primary font-medium rounded-lg hover:bg-on-primary-fixed-variant transition-colors">
+      <button
+        type="button"
+        class="flex items-center justify-center gap-2 px-4 py-2 bg-primary text-on-primary font-medium rounded-lg hover:bg-on-primary-fixed-variant transition-colors"
+      >
         <span class="material-symbols-outlined text-lg">download</span>
         <span class="hidden sm:inline">Exportar</span>
       </button>
@@ -30,7 +32,8 @@
         [trendValue]="stat.trendValue"
         [trendIcon]="stat.trendIcon"
         [icon]="stat.icon"
-        [variant]="stat.variant">
+        [variant]="stat.variant"
+      >
       </bt-stat-card>
     }
   </div>
@@ -38,7 +41,9 @@
   <!-- Charts and Activity Section -->
   <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6">
     <!-- Bar Chart -->
-    <div class="lg:col-span-2 bg-surface-container-lowest rounded-lg p-4 md:p-6 shadow-sm border border-outline-variant">
+    <div
+      class="lg:col-span-2 bg-surface-container-lowest rounded-lg p-4 md:p-6 shadow-sm border border-outline-variant"
+    >
       <h2 class="text-lg font-semibold text-on-surface mb-4">Movimientos de Stock</h2>
       <div class="relative h-72">
         <canvas #barChartCanvas></canvas>
@@ -46,16 +51,20 @@
     </div>
 
     <!-- Recent Activities -->
-    <div class="bg-surface-container-lowest rounded-lg p-4 md:p-6 shadow-sm border border-outline-variant">
+    <div
+      class="bg-surface-container-lowest rounded-lg p-4 md:p-6 shadow-sm border border-outline-variant"
+    >
       <h2 class="text-lg font-semibold text-on-surface mb-4">Actividad Reciente</h2>
       <div class="space-y-3 max-h-80 overflow-y-auto">
         @for (activity of activities(); track activity.id) {
-          <div
-            [class]="'flex gap-3 p-3 rounded-lg ' + getActivityBgColor(activity.type)">
+          <div [class]="'flex gap-3 p-3 rounded-lg ' + getActivityBgColor(activity.type)">
             <div class="flex-shrink-0">
               <span
-                [class]="'material-symbols-outlined flex items-center justify-center w-8 h-8 rounded-full ' +
-                         getActivityIconColor(activity.type)">
+                [class]="
+                  'material-symbols-outlined flex items-center justify-center w-8 h-8 rounded-full ' +
+                  getActivityIconColor(activity.type)
+                "
+              >
                 {{ activity.icon }}
               </span>
             </div>

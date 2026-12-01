@@ -13,10 +13,7 @@ const OPTIONS: SegmentedOption[] = [
   standalone: true,
   imports: [SegmentedControl],
   template: `
-    <bt-segmented-control
-      [options]="options"
-      [value]="value()"
-      (valueChange)="onChange($event)" />
+    <bt-segmented-control [options]="options" [value]="value()" (valueChange)="onChange($event)" />
   `,
 })
 class Host {

@@ -11,7 +11,8 @@ describe('Skeleton', () => {
     const fixture = TestBed.createComponent(Skeleton);
     fixture.detectChanges();
 
-    const group = fixture.debugElement.query(By.css('.bt-skeleton__group')).nativeElement as HTMLElement;
+    const group = fixture.debugElement.query(By.css('.bt-skeleton__group'))
+      .nativeElement as HTMLElement;
     expect(group.getAttribute('aria-hidden')).toBe('true');
     expect(group.querySelectorAll('.bt-skeleton').length).toBe(1);
   });

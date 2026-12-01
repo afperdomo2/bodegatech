@@ -22,7 +22,11 @@ import {
   statusToIsActive,
   updateTableQueryParams,
 } from '../../../../../core/utils/query-params.utils';
-import { DataTable, type DataTableColumn, type TableSortEvent } from '../../../../../shared/components/data-table/data-table';
+import {
+  DataTable,
+  type DataTableColumn,
+  type TableSortEvent,
+} from '../../../../../shared/components/data-table/data-table';
 import { BtCellDirective } from '../../../../../shared/components/data-table/data-table-cell.directive';
 import { PageHeader } from '../../../../../shared/components/page-header/page-header';
 import { Button } from '../../../../../shared/components/button/button';
@@ -106,7 +110,7 @@ export class ProductsComponent implements OnDestroy {
   ];
 
   readonly sortLabel = computed(
-    () => this.sortItems.find(item => item.value === this.sortValue())?.label ?? 'Ordenar',
+    () => this.sortItems.find((item) => item.value === this.sortValue())?.label ?? 'Ordenar',
   );
 
   readonly statusOptions = computed<SegmentedOption[]>(() => {
@@ -149,7 +153,13 @@ export class ProductsComponent implements OnDestroy {
       width: '18rem',
       sortKey: 'name',
     },
-    { key: 'salePrice', label: 'Precio de Venta', type: 'number', align: 'right', sortKey: 'salePrice' },
+    {
+      key: 'salePrice',
+      label: 'Precio de Venta',
+      type: 'number',
+      align: 'right',
+      sortKey: 'salePrice',
+    },
     { key: 'unitName', label: 'Unidad', type: 'text', align: 'center' },
     { key: 'isActive', label: 'Estado', type: 'badge', align: 'center' },
     { key: 'createdAt', label: 'Creado', type: 'date', sortKey: 'createdAt' },
@@ -164,7 +174,13 @@ export class ProductsComponent implements OnDestroy {
       const sortBy = this.sortField();
       const direction = this.sortDirection();
       untracked(() =>
-        this.state.loadProducts(page, this.state.pageSize(), statusToIsActive(status), sortBy, direction),
+        this.state.loadProducts(
+          page,
+          this.state.pageSize(),
+          statusToIsActive(status),
+          sortBy,
+          direction,
+        ),
       );
     });
 
@@ -208,7 +224,7 @@ export class ProductsComponent implements OnDestroy {
       }
     });
 
-     // Effect: abre el modal de edición cuando el detalle llega
+    // Effect: abre el modal de edición cuando el detalle llega
     effect(() => {
       const detail = this.state.selectedDetail();
       const isLoading = this.state.isLoadingDetail();

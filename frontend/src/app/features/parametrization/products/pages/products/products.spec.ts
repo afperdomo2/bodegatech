@@ -5,7 +5,11 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import type { Params } from '@angular/router';
 import { vi } from 'vitest';
-import type { ProductDetail, ProductStatsDto, ProductSummaryDto } from '../../../../../core/models/responses/product.responses';
+import type {
+  ProductDetail,
+  ProductStatsDto,
+  ProductSummaryDto,
+} from '../../../../../core/models/responses/product.responses';
 import type { CategorySummaryDto } from '../../../../../core/models/responses/category.responses';
 import type { MeasurementUnitSummaryDto } from '../../../../../core/models/responses/unit.responses';
 import type { SupplierSummaryDto } from '../../../../../core/models/responses/supplier.responses';

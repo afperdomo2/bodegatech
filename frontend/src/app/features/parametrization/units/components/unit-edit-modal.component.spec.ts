@@ -18,7 +18,8 @@ import { UnitEditModalComponent } from './unit-edit-modal.component';
       [isLoadingDetail]="isLoadingDetail()"
       [selectedDetail]="selectedDetail()"
       [relatedUnits]="relatedUnits()"
-      #modal />
+      #modal
+    />
     <ng-container #anchor />
   `,
 })

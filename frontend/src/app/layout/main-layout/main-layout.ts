@@ -17,7 +17,7 @@ export class MainLayoutComponent {
   sidebarOpen = signal(false);
 
   toggleSidebar(): void {
-    this.sidebarOpen.update(isOpen => !isOpen);
+    this.sidebarOpen.update((isOpen) => !isOpen);
   }
 
   closeSidebar(): void {

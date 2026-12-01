@@ -47,9 +47,9 @@ export interface ProblemDetail {
   timestamp: string;
   // Campos opcionales según el tipo de error
   errors?: Record<string, string>; // 400 - validación por campo
-  categoryName?: string;             // 409 - categoría en uso
-  productCount?: number;             // 409 - cantidad de productos
-  [key: string]: unknown;            // Otros campos personalizados
+  categoryName?: string; // 409 - categoría en uso
+  productCount?: number; // 409 - cantidad de productos
+  [key: string]: unknown; // Otros campos personalizados
 }
 
 /**
@@ -58,8 +58,8 @@ export interface ProblemDetail {
  */
 export interface AppError {
   status: number;
-  message: string;           // del campo 'detail' de ProblemDetail
+  message: string; // del campo 'detail' de ProblemDetail
   fieldErrors?: Record<string, string>; // errores de validación por campo (400)
-  categoryName?: string;     // nombre de categoría en conflicto (409)
-  productCount?: number;     // cantidad de productos en conflicto (409)
+  categoryName?: string; // nombre de categoría en conflicto (409)
+  productCount?: number; // cantidad de productos en conflicto (409)
 }

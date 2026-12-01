@@ -17,7 +17,8 @@ import { ProductEditModalComponent } from './product-edit-modal.component';
       [categories]="categories()"
       [units]="units()"
       [suppliers]="suppliers()"
-      #modal />
+      #modal
+    />
     <ng-container #anchor />
   `,
 })

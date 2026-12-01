@@ -1,8 +1,14 @@
 import { finalize } from 'rxjs';
 import { Injectable, inject, signal, computed } from '@angular/core';
 import { WarehouseService } from '../../../../core/services/warehouse.service';
-import type { CreateWarehouseRequest, UpdateWarehouseRequest } from '../../../../core/models/requests/warehouse.requests';
-import type { WarehouseDto, WarehouseDetail } from '../../../../core/models/responses/warehouse.responses';
+import type {
+  CreateWarehouseRequest,
+  UpdateWarehouseRequest,
+} from '../../../../core/models/requests/warehouse.requests';
+import type {
+  WarehouseDto,
+  WarehouseDetail,
+} from '../../../../core/models/responses/warehouse.responses';
 import type { AppError, StatusStatsDto } from '../../../../core/models/api.models';
 import type { SortDirection } from '../../../../core/utils/query-params.utils';
 
@@ -51,7 +57,7 @@ export class WarehouseStateService {
   readonly isActiveFilter = this._isActiveFilter.asReadonly();
 
   readonly hasError = computed(
-    () => this._generalError() !== null || Object.keys(this._fieldErrors()).length > 0
+    () => this._generalError() !== null || Object.keys(this._fieldErrors()).length > 0,
   );
   readonly isEmpty = computed(() => this._warehouses().length === 0 && !this._isLoading());
   readonly isLast = computed(() => this._currentPage() >= this._totalPages());
@@ -100,22 +106,25 @@ export class WarehouseStateService {
     this._fieldErrors.set({});
     this._generalError.set(null);
 
-    this.warehouseService.create(request).pipe(finalize(() => this._isSaving.set(false))).subscribe({
-      next: (response) => {
-        this._warehouses.update(list => [response.data as WarehouseDto, ...list]);
-        this._totalElements.update(t => t + 1);
-        this._generalError.set(null);
-        this._fieldErrors.set({});
-        this._operationSuccess.update(val => val + 1);
-      },
-      error: (error: AppError) => {
-        if ((error.status === 400 || error.status === 422) && error.fieldErrors) {
-          this._fieldErrors.set(error.fieldErrors);
-        } else {
-          this._generalError.set(error.message);
-        }
-      },
-    });
+    this.warehouseService
+      .create(request)
+      .pipe(finalize(() => this._isSaving.set(false)))
+      .subscribe({
+        next: (response) => {
+          this._warehouses.update((list) => [response.data as WarehouseDto, ...list]);
+          this._totalElements.update((t) => t + 1);
+          this._generalError.set(null);
+          this._fieldErrors.set({});
+          this._operationSuccess.update((val) => val + 1);
+        },
+        error: (error: AppError) => {
+          if ((error.status === 400 || error.status === 422) && error.fieldErrors) {
+            this._fieldErrors.set(error.fieldErrors);
+          } else {
+            this._generalError.set(error.message);
+          }
+        },
+      });
   }
 
   updateWarehouse(id: string, request: UpdateWarehouseRequest): void {
@@ -124,23 +133,26 @@ export class WarehouseStateService {
     this._fieldErrors.set({});
     this._generalError.set(null);
 
-    this.warehouseService.update(id, request).pipe(finalize(() => this._isSaving.set(false))).subscribe({
-      next: (response) => {
-        this._warehouses.update(list =>
-          list.map(s => s.id === id ? (response.data as WarehouseDto) : s)
-        );
-        this._generalError.set(null);
-        this._fieldErrors.set({});
-        this._operationSuccess.update(val => val + 1);
-      },
-      error: (error: AppError) => {
-        if ((error.status === 400 || error.status === 422) && error.fieldErrors) {
-          this._fieldErrors.set(error.fieldErrors);
-        } else {
-          this._generalError.set(error.message);
-        }
-      },
-    });
+    this.warehouseService
+      .update(id, request)
+      .pipe(finalize(() => this._isSaving.set(false)))
+      .subscribe({
+        next: (response) => {
+          this._warehouses.update((list) =>
+            list.map((s) => (s.id === id ? (response.data as WarehouseDto) : s)),
+          );
+          this._generalError.set(null);
+          this._fieldErrors.set({});
+          this._operationSuccess.update((val) => val + 1);
+        },
+        error: (error: AppError) => {
+          if ((error.status === 400 || error.status === 422) && error.fieldErrors) {
+            this._fieldErrors.set(error.fieldErrors);
+          } else {
+            this._generalError.set(error.message);
+          }
+        },
+      });
   }
 
   deleteWarehouse(id: string): void {
@@ -149,11 +161,11 @@ export class WarehouseStateService {
 
     this.warehouseService.delete(id).subscribe({
       next: () => {
-        this._warehouses.update(list => list.filter(s => s.id !== id));
-        this._totalElements.update(t => Math.max(0, t - 1));
+        this._warehouses.update((list) => list.filter((s) => s.id !== id));
+        this._totalElements.update((t) => Math.max(0, t - 1));
         this._generalError.set(null);
         this._isDeleting.set(false);
-        this._operationSuccess.update(val => val + 1);
+        this._operationSuccess.update((val) => val + 1);
       },
       error: (error: AppError) => {
         this._generalError.set(error.message);

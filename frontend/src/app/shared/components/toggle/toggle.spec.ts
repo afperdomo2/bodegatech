@@ -10,7 +10,8 @@ import { Toggle } from './toggle';
       label="Mostrar inactivos"
       icon="visibility"
       [checked]="checked()"
-      (checkedChange)="onChange($event)" />
+      (checkedChange)="onChange($event)"
+    />
   `,
 })
 class Host {
@@ -53,9 +54,7 @@ describe('Toggle', () => {
     fixture.detectChanges();
 
     expect(input.checked).toBe(true);
-    const knob = element.querySelector(
-      'div[class*="bg-surface-200"] span',
-    ) as HTMLElement;
+    const knob = element.querySelector('div[class*="bg-surface-200"] span') as HTMLElement;
     expect(knob.classList.contains('translate-x-5')).toBe(true);
   });
 

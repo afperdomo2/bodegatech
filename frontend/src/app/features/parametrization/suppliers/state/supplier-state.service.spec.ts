@@ -59,7 +59,9 @@ describe('SupplierStateService', () => {
   });
 
   it('loadSuppliers expone el error y apaga isLoading', () => {
-    supplierService.getAll.mockReturnValue(throwError(() => appError({ message: 'Fallo proveedores' })));
+    supplierService.getAll.mockReturnValue(
+      throwError(() => appError({ message: 'Fallo proveedores' })),
+    );
 
     state.loadSuppliers();
 
@@ -94,7 +96,11 @@ describe('SupplierStateService', () => {
   it('createSupplier asigna fieldErrors ante un 400', () => {
     supplierService.create.mockReturnValue(
       throwError(() =>
-        appError({ status: 400, message: 'Error de validación', fieldErrors: { nit: 'Formato inválido' } }),
+        appError({
+          status: 400,
+          message: 'Error de validación',
+          fieldErrors: { nit: 'Formato inválido' },
+        }),
       ),
     );
 
@@ -108,10 +114,14 @@ describe('SupplierStateService', () => {
   });
 
   it('updateSupplier reemplaza el proveedor de la lista', () => {
-    supplierService.getAll.mockReturnValue(of(pagedOk([supplier(), supplier({ id: 'sup-2', name: 'Insumos SAS' })])));
+    supplierService.getAll.mockReturnValue(
+      of(pagedOk([supplier(), supplier({ id: 'sup-2', name: 'Insumos SAS' })])),
+    );
     state.loadSuppliers();
 
-    supplierService.update.mockReturnValue(of(ok(supplier({ id: 'sup-2', name: 'Insumos del Norte' }))));
+    supplierService.update.mockReturnValue(
+      of(ok(supplier({ id: 'sup-2', name: 'Insumos del Norte' }))),
+    );
     state.updateSupplier('sup-2', { name: 'Insumos del Norte' });
 
     expect(supplierService.update).toHaveBeenCalledWith('sup-2', { name: 'Insumos del Norte' });
@@ -121,7 +131,9 @@ describe('SupplierStateService', () => {
   });
 
   it('deleteSupplier remueve el proveedor y reporta el error', () => {
-    supplierService.getAll.mockReturnValue(of(pagedOk([supplier(), supplier({ id: 'sup-2' })], { totalElements: 2 })));
+    supplierService.getAll.mockReturnValue(
+      of(pagedOk([supplier(), supplier({ id: 'sup-2' })], { totalElements: 2 })),
+    );
     state.loadSuppliers();
 
     supplierService.delete.mockReturnValue(of(void 0));
@@ -133,7 +145,9 @@ describe('SupplierStateService', () => {
     expect(state.operationSuccess()).toBe(1);
     expect(state.isDeleting()).toBe(false);
 
-    supplierService.delete.mockReturnValue(throwError(() => appError({ message: 'Proveedor en uso' })));
+    supplierService.delete.mockReturnValue(
+      throwError(() => appError({ message: 'Proveedor en uso' })),
+    );
     state.deleteSupplier('sup-2');
 
     expect(state.generalError()).toBe('Proveedor en uso');
@@ -148,7 +162,9 @@ describe('SupplierStateService', () => {
     expect(state.selectedDetail()).toEqual(supplier());
     expect(state.isLoadingDetail()).toBe(false);
 
-    supplierService.getById.mockReturnValue(throwError(() => appError({ message: 'No encontrado' })));
+    supplierService.getById.mockReturnValue(
+      throwError(() => appError({ message: 'No encontrado' })),
+    );
     state.loadSupplierById('sup-1');
 
     expect(state.generalError()).toBe('No encontrado');

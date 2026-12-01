@@ -91,7 +91,9 @@ export class ProductStateService {
 
   // ========== COMPUTED STATE ==========
 
-  readonly hasError = computed(() => this._generalError() !== null || Object.keys(this._fieldErrors()).length > 0);
+  readonly hasError = computed(
+    () => this._generalError() !== null || Object.keys(this._fieldErrors()).length > 0,
+  );
   readonly isEmpty = computed(() => this._products().length === 0 && !this._isLoading());
   readonly isLast = computed(() => this._currentPage() >= this._totalPages());
 
@@ -183,22 +185,25 @@ export class ProductStateService {
     this._fieldErrors.set({});
     this._generalError.set(null);
 
-    this.productService.create(request).pipe(finalize(() => this._isSaving.set(false))).subscribe({
-      next: (response) => {
-        this._products.update(products => [(response.data as ProductSummaryDto), ...products]);
-        this._generalError.set(null);
-        this._fieldErrors.set({});
-        this._totalElements.update(t => t + 1);
-        this._operationSuccess.update(val => val + 1);
-      },
-      error: (error: AppError) => {
-        if (error.status === 400 && error.fieldErrors) {
-          this._fieldErrors.set(error.fieldErrors);
-        } else {
-          this._generalError.set(error.message);
-        }
-      },
-    });
+    this.productService
+      .create(request)
+      .pipe(finalize(() => this._isSaving.set(false)))
+      .subscribe({
+        next: (response) => {
+          this._products.update((products) => [response.data as ProductSummaryDto, ...products]);
+          this._generalError.set(null);
+          this._fieldErrors.set({});
+          this._totalElements.update((t) => t + 1);
+          this._operationSuccess.update((val) => val + 1);
+        },
+        error: (error: AppError) => {
+          if (error.status === 400 && error.fieldErrors) {
+            this._fieldErrors.set(error.fieldErrors);
+          } else {
+            this._generalError.set(error.message);
+          }
+        },
+      });
   }
 
   /**
@@ -210,23 +215,26 @@ export class ProductStateService {
     this._fieldErrors.set({});
     this._generalError.set(null);
 
-    this.productService.update(id, request).pipe(finalize(() => this._isSaving.set(false))).subscribe({
-      next: (response) => {
-        this._products.update(products =>
-          products.map(prod => prod.id === id ? (response.data as ProductSummaryDto) : prod)
-        );
-        this._generalError.set(null);
-        this._fieldErrors.set({});
-        this._operationSuccess.update(val => val + 1);
-      },
-      error: (error: AppError) => {
-        if (error.status === 400 && error.fieldErrors) {
-          this._fieldErrors.set(error.fieldErrors);
-        } else {
-          this._generalError.set(error.message);
-        }
-      },
-    });
+    this.productService
+      .update(id, request)
+      .pipe(finalize(() => this._isSaving.set(false)))
+      .subscribe({
+        next: (response) => {
+          this._products.update((products) =>
+            products.map((prod) => (prod.id === id ? (response.data as ProductSummaryDto) : prod)),
+          );
+          this._generalError.set(null);
+          this._fieldErrors.set({});
+          this._operationSuccess.update((val) => val + 1);
+        },
+        error: (error: AppError) => {
+          if (error.status === 400 && error.fieldErrors) {
+            this._fieldErrors.set(error.fieldErrors);
+          } else {
+            this._generalError.set(error.message);
+          }
+        },
+      });
   }
 
   /**
@@ -239,11 +247,11 @@ export class ProductStateService {
     this.productService.delete(id).subscribe({
       next: () => {
         // Éxito (204): remover producto de la lista
-        this._products.update(products => products.filter(p => p.id !== id));
-        this._totalElements.update(t => Math.max(0, t - 1));
+        this._products.update((products) => products.filter((p) => p.id !== id));
+        this._totalElements.update((t) => Math.max(0, t - 1));
         this._generalError.set(null);
         this._isDeleting.set(false);
-        this._operationSuccess.update(val => val + 1);
+        this._operationSuccess.update((val) => val + 1);
       },
       error: (error: AppError) => {
         this._generalError.set(error.message);

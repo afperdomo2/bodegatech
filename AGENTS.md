@@ -7,6 +7,7 @@
 - **Preparar `.env` una sola vez antes del backend:** `cp .env.example .env`. `compose.dev.yml` exige `DB_*` (falla sin `.env`) y `application.yml` resuelve `${API_KEY}` sin valor por defecto.
 - **BD requerida antes de `bootRun`, `build` con tests o `test`:** `docker compose -f compose.dev.yml up -d`. El compose solo levanta PostgreSQL; backend y frontend corren en local.
 - **Frontend:** todos los comandos npm/pnpm se ejecutan **dentro de `frontend/`**, no desde la raíz.
+- **Formato del frontend:** tras cualquier cambio en `frontend/`, ejecutar `pnpm exec prettier --write <archivos tocados>` (o `pnpm format`). El `pre-commit` formatea lo staged y lo vuelve a añadir; CI valida con `pnpm format:check`. `pnpm build` **no** ejecuta Prettier.
 - **`pnpm build` ejecuta `ng lint && ng build`** — el lint falla el build si hay errores.
 - **Hay CI de backend y frontend.** Backend: `backend-ci.yml` ejecuta `./gradlew test jacocoTestReport` con Java 25. Frontend: `frontend-ci.yml` ejecuta lint, build y tests.
 - **Las decisiones de arquitectura se registran como ADR.** Si un cambio es difícil de revertir, transversal, añade una dependencia o cambia contrato/datos/seguridad, crea un ADR con `make adr TITLE="..."` y añádelo a `docs/adr/README.md`. Un ADR aceptado no se edita: se reemplaza por otro.
@@ -43,6 +44,8 @@ pnpm build       # lint + build
 pnpm test        # Vitest (@angular/build:unit-test)
 pnpm test --include=src/app/app.spec.ts   # un solo spec; OJO: sin `--`
 pnpm lint:fix
+pnpm format      # Prettier (reescribe)
+pnpm format:check
 pnpm ng generate component features/{feature}/pages/{page} --standalone --skip-tests
 pnpm ng generate service core/services/{service}
 

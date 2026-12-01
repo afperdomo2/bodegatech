@@ -3,17 +3,21 @@
   <bt-page-header
     [title]="'Categorías'"
     [subtitle]="'Parametrización de categorías del sistema'"
-    [compact]="true">
+    [compact]="true"
+  >
     <bt-button icon="add" (click)="openCreateModal()">Nueva Categoría</bt-button>
   </bt-page-header>
 
   <!-- Toolbar: filtros y orden -->
-  <div class="flex flex-col gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-3 md:p-4">
+  <div
+    class="flex flex-col gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-3 md:p-4"
+  >
     <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
       <bt-segmented-control
         [options]="statusOptions()"
         [value]="isActiveFilter()"
-        (valueChange)="onIsActiveFilterChange($event)" />
+        (valueChange)="onIsActiveFilterChange($event)"
+      />
 
       <div class="flex items-center gap-2">
         <bt-dropdown-menu
@@ -22,14 +26,16 @@
           [ariaLabel]="'Ordenar por ' + sortLabel()"
           [items]="sortItems"
           [value]="sortValue()"
-          (itemSelect)="onSortChange($event)" />
+          (itemSelect)="onSortChange($event)"
+        />
 
         <bt-button
           variant="secondary"
           icon="refresh"
           size="sm"
           (click)="refreshCategories()"
-          ariaLabel="Refrescar listado">
+          ariaLabel="Refrescar listado"
+        >
           Refrescar
         </bt-button>
       </div>
@@ -37,13 +43,16 @@
 
     @if (isActiveFilter() !== 'all') {
       <div class="flex flex-wrap items-center gap-2 border-t border-surface-200 pt-3">
-        <span class="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
+        <span
+          class="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary"
+        >
           Estado: {{ statusChipLabel() }}
           <button
             type="button"
             (click)="clearFilters()"
             class="rounded-full p-0.5 transition-colors hover:bg-primary/10"
-            aria-label="Quitar filtro de estado">
+            aria-label="Quitar filtro de estado"
+          >
             <span class="material-symbols-outlined text-sm">close</span>
           </button>
         </span>
@@ -51,60 +60,75 @@
     }
   </div>
 
-    <!-- Empty State -->
-    @if (state.isEmpty()) {
-      <div class="flex items-center justify-center py-12 bg-surface-container rounded-lg">
-        <div class="text-center">
-          <span class="material-symbols-outlined text-5xl text-on-surface-variant/30 mb-4">category</span>
-          <p class="text-on-surface-variant">{{ emptyMessage() }}</p>
-          @if (isActiveFilter() !== 'all') {
-            <bt-button class="mt-4" variant="link" size="sm" (click)="clearFilters()">Ver todas las categorías</bt-button>
-          } @else {
-            <bt-button class="mt-4" variant="link" size="sm" (click)="openCreateModal()">Crear la primera categoría</bt-button>
-          }
-        </div>
+  <!-- Empty State -->
+  @if (state.isEmpty()) {
+    <div class="flex items-center justify-center py-12 bg-surface-container rounded-lg">
+      <div class="text-center">
+        <span class="material-symbols-outlined text-5xl text-on-surface-variant/30 mb-4"
+          >category</span
+        >
+        <p class="text-on-surface-variant">{{ emptyMessage() }}</p>
+        @if (isActiveFilter() !== 'all') {
+          <bt-button class="mt-4" variant="link" size="sm" (click)="clearFilters()"
+            >Ver todas las categorías</bt-button
+          >
+        } @else {
+          <bt-button class="mt-4" variant="link" size="sm" (click)="openCreateModal()"
+            >Crear la primera categoría</bt-button
+          >
+        }
       </div>
-    } @else {
-      <!-- Data Table using shared component -->
-      <bt-data-table
-        [columns]="tableColumns"
-        [data]="state.categories()"
-        [currentPage]="getCurrentPageForDataTable()"
-        [pageSize]="state.pageSize()"
-        [totalItems]="state.totalElements()"
-        [loading]="state.isLoading()"
-        [sortField]="headerSortField()"
-        [sortDirection]="sortDirection()"
-        (sortChange)="onHeaderSort($event)"
-        (pageChange)="onPageChange($event)">
-        <ng-template btCell="actions" let-row="row">
-          <div class="flex items-center justify-center gap-2">
-            <div class="relative group/edit">
-              <button type="button"
-                (click)="onEditClick(row)"
-                class="p-2 hover:bg-surface-200 rounded-lg transition-colors text-surface-600 hover:text-surface-900"
-                aria-label="Editar">
-                <span class="material-symbols-outlined text-xl">edit</span>
-              </button>
-              <span class="absolute -top-8 left-1/2 -translate-x-1/2 px-2 py-1 text-xs bg-surface-900 text-white rounded opacity-0 group-hover/edit:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10">
-                Editar
-              </span>
-            </div>
-            <div class="relative group/delete">
-              <button type="button"
-                (click)="onDeleteClick(row)"
-                class="p-2 hover:bg-error/10 rounded-lg transition-colors text-error hover:text-error/90"
-                aria-label="Eliminar">
-                <span class="material-symbols-outlined text-xl">delete</span>
-              </button>
-              <span class="absolute -top-8 left-1/2 -translate-x-1/2 px-2 py-1 text-xs bg-surface-900 text-white rounded opacity-0 group-hover/delete:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10">
-                Eliminar
-              </span>
-            </div>
+    </div>
+  } @else {
+    <!-- Data Table using shared component -->
+    <bt-data-table
+      [columns]="tableColumns"
+      [data]="state.categories()"
+      [currentPage]="getCurrentPageForDataTable()"
+      [pageSize]="state.pageSize()"
+      [totalItems]="state.totalElements()"
+      [loading]="state.isLoading()"
+      [sortField]="headerSortField()"
+      [sortDirection]="sortDirection()"
+      (sortChange)="onHeaderSort($event)"
+      (pageChange)="onPageChange($event)"
+    >
+      <ng-template btCell="actions" let-row="row">
+        <div class="flex items-center justify-center gap-2">
+          <div class="relative group/edit">
+            <button
+              type="button"
+              (click)="onEditClick(row)"
+              class="p-2 hover:bg-surface-200 rounded-lg transition-colors text-surface-600 hover:text-surface-900"
+              aria-label="Editar"
+            >
+              <span class="material-symbols-outlined text-xl">edit</span>
+            </button>
+            <span
+              class="absolute -top-8 left-1/2 -translate-x-1/2 px-2 py-1 text-xs bg-surface-900 text-white rounded opacity-0 group-hover/edit:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10"
+            >
+              Editar
+            </span>
           </div>
-        </ng-template>
-      </bt-data-table>
-    }
+          <div class="relative group/delete">
+            <button
+              type="button"
+              (click)="onDeleteClick(row)"
+              class="p-2 hover:bg-error/10 rounded-lg transition-colors text-error hover:text-error/90"
+              aria-label="Eliminar"
+            >
+              <span class="material-symbols-outlined text-xl">delete</span>
+            </button>
+            <span
+              class="absolute -top-8 left-1/2 -translate-x-1/2 px-2 py-1 text-xs bg-surface-900 text-white rounded opacity-0 group-hover/delete:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10"
+            >
+              Eliminar
+            </span>
+          </div>
+        </div>
+      </ng-template>
+    </bt-data-table>
+  }
 </div>
 
 <!-- Modal Templates -->
@@ -126,8 +150,8 @@
         [class.border-error]="nameError() || state.fieldErrors()['name']"
         [class.focus:border-error]="nameError() || state.fieldErrors()['name']"
         [class.focus:ring-error/20]="nameError() || state.fieldErrors()['name']"
-        class="px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface placeholder-on-surface-variant
-                 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors">
+        class="px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface placeholder-on-surface-variant focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors"
+      />
 
       <!-- Error message con icono y animación -->
       @if (nameError() || state.fieldErrors()['name']) {
@@ -142,8 +166,10 @@
     <div class="flex flex-col gap-2">
       <div class="flex items-center justify-between">
         <label class="text-sm font-medium text-on-surface">Descripción</label>
-        <span class="text-xs text-on-surface-variant"
-              [class.text-error]="formDescription().length > 500">
+        <span
+          class="text-xs text-on-surface-variant"
+          [class.text-error]="formDescription().length > 500"
+        >
           {{ formDescription().length }}/500
         </span>
       </div>
@@ -156,8 +182,8 @@
         [class.border-error]="descriptionError() || state.fieldErrors()['description']"
         [class.focus:border-error]="descriptionError() || state.fieldErrors()['description']"
         [class.focus:ring-error/20]="descriptionError() || state.fieldErrors()['description']"
-        class="px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface placeholder-on-surface-variant
-                 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors resize-none">
+        class="px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface placeholder-on-surface-variant focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors resize-none"
+      >
       </textarea>
 
       <!-- Error message con icono -->
@@ -176,7 +202,9 @@
   @if (state.isLoadingDetail()) {
     <div class="flex items-center justify-center py-12">
       <div class="flex flex-col items-center gap-4">
-        <div class="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
+        <div
+          class="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin"
+        ></div>
         <p class="text-sm text-on-surface-variant">Cargando datos...</p>
       </div>
     </div>
@@ -196,8 +224,8 @@
           [class.border-error]="nameError() || state.fieldErrors()['name']"
           [class.focus:border-error]="nameError() || state.fieldErrors()['name']"
           [class.focus:ring-error/20]="nameError() || state.fieldErrors()['name']"
-          class="px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface placeholder-on-surface-variant
-                   focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors">
+          class="px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface placeholder-on-surface-variant focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors"
+        />
 
         <!-- Error message con icono y animación -->
         @if (nameError() || state.fieldErrors()['name']) {
@@ -212,8 +240,10 @@
       <div class="flex flex-col gap-2">
         <div class="flex items-center justify-between">
           <label class="text-sm font-medium text-on-surface">Descripción</label>
-          <span class="text-xs text-on-surface-variant"
-                [class.text-error]="formDescription().length > 500">
+          <span
+            class="text-xs text-on-surface-variant"
+            [class.text-error]="formDescription().length > 500"
+          >
             {{ formDescription().length }}/500
           </span>
         </div>
@@ -226,8 +256,8 @@
           [class.border-error]="descriptionError() || state.fieldErrors()['description']"
           [class.focus:border-error]="descriptionError() || state.fieldErrors()['description']"
           [class.focus:ring-error/20]="descriptionError() || state.fieldErrors()['description']"
-          class="px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface placeholder-on-surface-variant
-                   focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors resize-none">
+          class="px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface placeholder-on-surface-variant focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors resize-none"
+        >
         </textarea>
 
         <!-- Error message con icono -->
@@ -239,30 +269,31 @@
         }
       </div>
 
-       @if (state.generalError()) {
-         <div class="p-3 bg-error/10 border border-error rounded-lg">
-           <p class="text-xs text-error font-medium">{{ state.generalError() }}</p>
-         </div>
-       }
+      @if (state.generalError()) {
+        <div class="p-3 bg-error/10 border border-error rounded-lg">
+          <p class="text-xs text-error font-medium">{{ state.generalError() }}</p>
+        </div>
+      }
 
-       <!-- Toggle isActive -->
-       <div class="pt-2">
-         <bt-toggle-switch
-           [checked]="editingIsActive()"
-           (checkedChange)="editingIsActive.set($event)"
-           label="Categoría activa"
-         />
-       </div>
-     </form>
-   }
- </ng-template>
+      <!-- Toggle isActive -->
+      <div class="pt-2">
+        <bt-toggle-switch
+          [checked]="editingIsActive()"
+          (checkedChange)="editingIsActive.set($event)"
+          label="Categoría activa"
+        />
+      </div>
+    </form>
+  }
+</ng-template>
 
 <!-- Delete Modal Template -->
 <ng-template #deleteModalTemplate>
   <div class="space-y-4">
     <p class="text-sm text-on-surface">
       ¿Está seguro de que desea eliminar la categoría
-      <strong>{{ selectedCategory()?.name }}</strong>?
+      <strong>{{ selectedCategory()?.name }}</strong
+      >?
     </p>
 
     @if (state.generalError()) {
@@ -271,8 +302,6 @@
       </div>
     }
 
-    <p class="text-xs text-on-surface-variant italic">
-      Esta acción no se puede deshacer.
-    </p>
+    <p class="text-xs text-on-surface-variant italic">Esta acción no se puede deshacer.</p>
   </div>
 </ng-template>

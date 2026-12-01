@@ -20,26 +20,33 @@ export interface SegmentedOption {
     <div class="max-w-full overflow-x-auto">
       <div
         class="inline-flex items-center gap-1 rounded-full bg-surface-container p-1 whitespace-nowrap"
-        role="group">
+        role="group"
+      >
         @for (option of options(); track option.value) {
           <button
             type="button"
             [attr.aria-pressed]="option.value === value()"
             (click)="select(option.value)"
-            [class]="'inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-medium transition-colors duration-fast ' +
-                     (option.value === value()
-                       ? 'bg-surface-container-lowest text-primary shadow-sm'
-                       : 'text-on-surface-variant hover:text-on-surface')">
+            [class]="
+              'inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-medium transition-colors duration-fast ' +
+              (option.value === value()
+                ? 'bg-surface-container-lowest text-primary shadow-sm'
+                : 'text-on-surface-variant hover:text-on-surface')
+            "
+          >
             @if (option.icon) {
               <span class="material-symbols-outlined text-lg">{{ option.icon }}</span>
             }
             <span>{{ option.label }}</span>
             @if (option.count !== undefined) {
               <span
-                [class]="'rounded-full px-1.5 py-0.5 text-xs ' +
-                         (option.value === value()
-                           ? 'bg-primary/10 text-primary'
-                           : 'bg-surface-container-high text-on-surface-variant')">
+                [class]="
+                  'rounded-full px-1.5 py-0.5 text-xs ' +
+                  (option.value === value()
+                    ? 'bg-primary/10 text-primary'
+                    : 'bg-surface-container-high text-on-surface-variant')
+                "
+              >
                 {{ option.count }}
               </span>
             }

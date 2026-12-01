@@ -97,11 +97,11 @@
   --spacing-gutter: 16px;
 
   /* Container sizes for max-w-* classes (Tailwind v4) */
-  --container-sm: 24rem;   /* 384px */
-  --container-md: 28rem;   /* 448px */
-  --container-lg: 32rem;   /* 512px */
-  --container-xl: 36rem;   /* 576px */
-  --container-2xl: 42rem;  /* 672px */
+  --container-sm: 24rem; /* 384px */
+  --container-md: 28rem; /* 448px */
+  --container-lg: 32rem; /* 512px */
+  --container-xl: 36rem; /* 576px */
+  --container-2xl: 42rem; /* 672px */
 
   /* Border Radius */
   --radius: 2px;
@@ -178,7 +178,6 @@
 @utility duration-slow {
   transition-duration: var(--duration-slow);
 }
-
 
 /* Global styles */
 * {

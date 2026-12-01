@@ -40,7 +40,9 @@ import type { WarehouseDetail } from '../../../../core/models/responses/warehous
                    focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors"
           />
           @if (nameError()) {
-            <p class="flex items-center gap-1.5 text-xs text-error animate-fade-in font-medium mt-1">
+            <p
+              class="flex items-center gap-1.5 text-xs text-error animate-fade-in font-medium mt-1"
+            >
               <span class="material-symbols-outlined text-sm flex-shrink-0">error</span>
               {{ nameError() }}
             </p>
@@ -65,7 +67,9 @@ import type { WarehouseDetail } from '../../../../core/models/responses/warehous
                    focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors"
           />
           @if (codeError()) {
-            <p class="flex items-center gap-1.5 text-xs text-error animate-fade-in font-medium mt-1">
+            <p
+              class="flex items-center gap-1.5 text-xs text-error animate-fade-in font-medium mt-1"
+            >
               <span class="material-symbols-outlined text-sm flex-shrink-0">error</span>
               {{ codeError() }}
             </p>
@@ -75,9 +79,7 @@ import type { WarehouseDetail } from '../../../../core/models/responses/warehous
 
       <!-- Ubicación (textarea 2 rows) -->
       <div>
-        <label class="block text-sm font-medium text-on-surface mb-1">
-          Ubicación
-        </label>
+        <label class="block text-sm font-medium text-on-surface mb-1"> Ubicación </label>
         <textarea
           [(ngModel)]="location"
           (blur)="locationTouched.set(true)"
@@ -177,11 +179,7 @@ export class WarehouseFormComponent {
     return null;
   });
 
-  hasErrors = computed(() => !!(
-    this.nameError() ||
-    this.codeError() ||
-    this.descriptionError()
-  ));
+  hasErrors = computed(() => !!(this.nameError() || this.codeError() || this.descriptionError()));
 
   constructor() {
     effect(() => {
@@ -212,7 +210,7 @@ export class WarehouseFormComponent {
           this.markAllTouched();
         }
       },
-      { allowSignalWrites: true }
+      { allowSignalWrites: true },
     );
   }
 

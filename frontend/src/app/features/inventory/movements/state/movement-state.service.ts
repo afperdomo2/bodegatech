@@ -1,6 +1,9 @@
 import { Injectable, inject, signal, computed } from '@angular/core';
 import { MovementService } from '../../../../core/services/movement.service';
-import type { InventoryMovementDto, InventoryMovementSummaryDto } from '../../../../core/models/responses/movement.responses';
+import type {
+  InventoryMovementDto,
+  InventoryMovementSummaryDto,
+} from '../../../../core/models/responses/movement.responses';
 import type { AppError } from '../../../../core/models/api.models';
 import type { SortDirection } from '../../../../core/utils/query-params.utils';
 
@@ -31,12 +34,25 @@ export class MovementStateService {
   readonly isEmpty = computed(() => this._items().length === 0 && !this._isLoading());
   readonly hasError = computed(() => this._generalError() !== null);
 
-  loadMovements(page = 1, pageSize = 10, sortBy = 'createdAt', direction: SortDirection = 'desc'): void {
+  loadMovements(
+    page = 1,
+    pageSize = 10,
+    sortBy = 'createdAt',
+    direction: SortDirection = 'desc',
+  ): void {
     this._isLoading.set(true);
     this._generalError.set(null);
 
     this.movementService.getAll(page, pageSize, sortBy, direction).subscribe({
-      next: (response: { data: { items: InventoryMovementSummaryDto[]; currentPage: number; pageSize: number; totalElements: number; totalPages: number } }) => {
+      next: (response: {
+        data: {
+          items: InventoryMovementSummaryDto[];
+          currentPage: number;
+          pageSize: number;
+          totalElements: number;
+          totalPages: number;
+        };
+      }) => {
         this._items.set(response.data.items);
         this._currentPage.set(response.data.currentPage);
         this._pageSize.set(response.data.pageSize);

@@ -15,7 +15,11 @@ describe('MovementRegisterComponent', () => {
       { value: 'wh-1', label: 'Bodega principal', sublabels: ['BOD-01', 'Sede norte'] },
     ]);
     const products = signal<RichSelectOption[]>([
-      { value: 'prod-1', label: 'Laptop Lenovo ThinkPad', sublabels: ['LAP-ELE-0001', 'Electrónica'] },
+      {
+        value: 'prod-1',
+        label: 'Laptop Lenovo ThinkPad',
+        sublabels: ['LAP-ELE-0001', 'Electrónica'],
+      },
     ]);
     const suppliers = signal<RichSelectOption[]>([
       { value: 'sup-1', label: 'Distribuidora Andina', sublabels: ['900123456-7'] },

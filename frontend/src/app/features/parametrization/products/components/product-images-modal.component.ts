@@ -21,20 +21,20 @@ import type { ProductImageDto } from '../../../../core/models/responses/product.
  * Puede ser una imagen nueva (con File) o una existente (solo metadata).
  */
 interface ImageUploadItem {
-  file?: File;                      // undefined si es imagen existente
-  previewUrl: string;               // URL.createObjectURL() o URL pública
+  file?: File; // undefined si es imagen existente
+  previewUrl: string; // URL.createObjectURL() o URL pública
   status: 'pending' | 'uploading' | 'success' | 'error';
   errorMessage?: string;
-  imageId?: string;                 // asignado tras confirm o desde BD
-  uploadProgress: number;           // 0-100
-  fileKey?: string;                 // asignado tras generar presigned URL
-  isExisting?: boolean;             // true si viene del backend
-  isMain?: boolean;                 // true si es la imagen principal (solo para existentes)
+  imageId?: string; // asignado tras confirm o desde BD
+  uploadProgress: number; // 0-100
+  fileKey?: string; // asignado tras generar presigned URL
+  isExisting?: boolean; // true si viene del backend
+  isMain?: boolean; // true si es la imagen principal (solo para existentes)
 }
 
 /**
  * Componente dumb del modal de gestión de imágenes de producto.
- * 
+ *
  * Funcionalidades:
  * - Expone @ViewChild('imagesModalTemplate') para que el padre lo abra
  * - Zona de drag & drop para seleccionar/soltar imágenes nuevas
@@ -43,11 +43,11 @@ interface ImageUploadItem {
  * - Máximo 10 imágenes por producto
  * - Flujo automático: preview → presigned URL → S3 upload → confirm
  * - Botón X de cierre manejado por el padre (ModalService)
- * 
+ *
  * Inputs:
  * - productId: ID del producto
  * - productName: nombre para mostrar en el título
- * 
+ *
  * API Pública:
  * - loadExistingImages() → cargar imágenes existentes del backend
  * - resetForm() → limpiar la lista de imágenes
@@ -75,14 +75,10 @@ interface ImageUploadItem {
           <div class="flex flex-col items-center justify-center px-6 py-12 text-center">
             <!-- Icon -->
             <div class="mb-3 text-4xl">📸</div>
-            
+
             <!-- Text -->
-            <p class="mb-1 font-medium text-text-primary">
-              Arrastra imágenes aquí
-            </p>
-            <p class="mb-4 text-sm text-text-secondary">
-              o haz clic para seleccionar
-            </p>
+            <p class="mb-1 font-medium text-text-primary">Arrastra imágenes aquí</p>
+            <p class="mb-4 text-sm text-text-secondary">o haz clic para seleccionar</p>
 
             <!-- Specifications -->
             <p class="text-xs text-text-secondary/70">
@@ -113,9 +109,7 @@ interface ImageUploadItem {
 
             <!-- At limit message -->
             @if (isAtLimit()) {
-              <p class="mt-4 text-xs font-medium text-warning">
-                Máximo de imágenes alcanzado (10)
-              </p>
+              <p class="mt-4 text-xs font-medium text-warning">Máximo de imágenes alcanzado (10)</p>
             }
           </div>
         </div>
@@ -124,7 +118,9 @@ interface ImageUploadItem {
         @if (isLoadingExistingImages()) {
           <div class="flex items-center justify-center py-8">
             <div class="flex flex-col items-center gap-2">
-              <div class="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent"></div>
+              <div
+                class="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent"
+              ></div>
               <p class="text-xs text-text-secondary">Cargando imágenes guardadas...</p>
             </div>
           </div>
@@ -140,29 +136,34 @@ interface ImageUploadItem {
             <div class="grid grid-cols-4 gap-3">
               @for (item of uploadItems(); track item.previewUrl) {
                 <!-- Image Card Container -->
-                <div class="group relative aspect-square overflow-hidden rounded-xl border border-surface-dim/50 bg-surface-container shadow-sm transition-all hover:shadow-md"
+                <div
+                  class="group relative aspect-square overflow-hidden rounded-xl border border-surface-dim/50 bg-surface-container shadow-sm transition-all hover:shadow-md"
                   [class.ring-2]="item.imageId && item.isMain"
                   [class.ring-primary]="item.imageId && item.isMain"
                   [class.border-primary/50]="item.imageId && item.isMain"
                 >
                   <!-- Image -->
-                  <img
-                    [src]="item.previewUrl"
-                    alt="producto"
-                    class="h-full w-full object-cover"
-                  />
+                  <img [src]="item.previewUrl" alt="producto" class="h-full w-full object-cover" />
 
                   <!-- Status Overlay: Uploading -->
                   @if (item.status === 'uploading') {
-                    <div class="absolute inset-0 flex flex-col items-center justify-center bg-black/40 backdrop-blur-sm">
-                      <div class="h-8 w-8 animate-spin rounded-full border-2 border-white border-t-transparent mb-2"></div>
-                      <span class="text-xs font-semibold text-white">{{ item.uploadProgress }}%</span>
+                    <div
+                      class="absolute inset-0 flex flex-col items-center justify-center bg-black/40 backdrop-blur-sm"
+                    >
+                      <div
+                        class="h-8 w-8 animate-spin rounded-full border-2 border-white border-t-transparent mb-2"
+                      ></div>
+                      <span class="text-xs font-semibold text-white"
+                        >{{ item.uploadProgress }}%</span
+                      >
                     </div>
                   }
 
                   <!-- Status Overlay: Error -->
                   @if (item.status === 'error') {
-                    <div class="absolute inset-0 flex flex-col items-center justify-center bg-error/80 backdrop-blur-sm">
+                    <div
+                      class="absolute inset-0 flex flex-col items-center justify-center bg-error/80 backdrop-blur-sm"
+                    >
                       <div class="text-3xl mb-1">⚠</div>
                       @if (item.errorMessage) {
                         <p class="text-xs text-white font-medium text-center px-2 line-clamp-2">
@@ -174,14 +175,23 @@ interface ImageUploadItem {
 
                   <!-- Main Image Badge (top-left) -->
                   @if (item.imageId && item.isMain) {
-                    <div class="absolute top-2 left-2 flex h-7 w-7 items-center justify-center rounded-full bg-yellow-400 shadow-md">
+                    <div
+                      class="absolute top-2 left-2 flex h-7 w-7 items-center justify-center rounded-full bg-yellow-400 shadow-md"
+                    >
                       <span class="text-xs font-bold">★</span>
                     </div>
                   }
 
                   <!-- Action Overlay: Normal state (on hover) -->
-                  @if (item.status === 'success' && item.imageId && !isItemPendingDelete(item.previewUrl) && deletingImageUrl() !== item.previewUrl) {
-                    <div class="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity group-hover:opacity-100 backdrop-blur-sm">
+                  @if (
+                    item.status === 'success' &&
+                    item.imageId &&
+                    !isItemPendingDelete(item.previewUrl) &&
+                    deletingImageUrl() !== item.previewUrl
+                  ) {
+                    <div
+                      class="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity group-hover:opacity-100 backdrop-blur-sm"
+                    >
                       <div class="flex gap-2">
                         <!-- Mark as Main Button (only if not already main) -->
                         @if (!item.isMain) {
@@ -189,12 +199,20 @@ interface ImageUploadItem {
                             type="button"
                             (click)="setAsMain(item)"
                             [disabled]="settingMainImageUrl() === item.previewUrl"
-                            [attr.aria-busy]="settingMainImageUrl() === item.previewUrl ? 'true' : null"
+                            [attr.aria-busy]="
+                              settingMainImageUrl() === item.previewUrl ? 'true' : null
+                            "
                             class="flex h-10 w-10 items-center justify-center rounded-full bg-yellow-400 hover:bg-yellow-500 transition-colors shadow-lg disabled:cursor-wait disabled:opacity-60"
                             title="Marcar como principal"
                           >
-                            <svg class="h-5 w-5 text-yellow-900" fill="currentColor" viewBox="0 0 24 24">
-                              <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                            <svg
+                              class="h-5 w-5 text-yellow-900"
+                              fill="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"
+                              />
                             </svg>
                           </button>
                         }
@@ -207,7 +225,9 @@ interface ImageUploadItem {
                           title="Eliminar imagen"
                         >
                           <svg class="h-5 w-5 text-white" fill="currentColor" viewBox="0 0 24 24">
-                            <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-9l-1 1H5v2h14V4z"/>
+                            <path
+                              d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-9l-1 1H5v2h14V4z"
+                            />
                           </svg>
                         </button>
                       </div>
@@ -215,8 +235,12 @@ interface ImageUploadItem {
                   }
 
                   <!-- Delete Confirmation Overlay -->
-                  @if (isItemPendingDelete(item.previewUrl) && deletingImageUrl() !== item.previewUrl) {
-                    <div class="absolute inset-0 flex flex-col items-center justify-center bg-black/50 backdrop-blur-sm gap-3">
+                  @if (
+                    isItemPendingDelete(item.previewUrl) && deletingImageUrl() !== item.previewUrl
+                  ) {
+                    <div
+                      class="absolute inset-0 flex flex-col items-center justify-center bg-black/50 backdrop-blur-sm gap-3"
+                    >
                       <p class="text-xs font-semibold text-white text-center px-2">
                         ¿Eliminar esta imagen?
                       </p>
@@ -238,7 +262,7 @@ interface ImageUploadItem {
                           title="Confirmar eliminación"
                         >
                           <svg class="h-4 w-4 text-white" fill="currentColor" viewBox="0 0 24 24">
-                            <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+                            <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
                           </svg>
                         </button>
                       </div>
@@ -247,11 +271,13 @@ interface ImageUploadItem {
 
                   <!-- Loading Overlay (while deleting) -->
                   @if (deletingImageUrl() === item.previewUrl) {
-                    <div class="absolute inset-0 flex flex-col items-center justify-center bg-black/60 backdrop-blur-sm gap-2">
-                      <div class="h-6 w-6 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
-                      <p class="text-xs font-medium text-white">
-                        Eliminando...
-                      </p>
+                    <div
+                      class="absolute inset-0 flex flex-col items-center justify-center bg-black/60 backdrop-blur-sm gap-2"
+                    >
+                      <div
+                        class="h-6 w-6 animate-spin rounded-full border-2 border-white border-t-transparent"
+                      ></div>
+                      <p class="text-xs font-medium text-white">Eliminando...</p>
                     </div>
                   }
                 </div>
@@ -399,9 +425,7 @@ export class ProductImagesModalComponent {
 
       // Validar tamaño
       if (file.size > maxSizeBytes) {
-        this.toast.error(
-          `${file.name} excede el tamaño máximo de ${maxSizeMB} MB`
-        );
+        this.toast.error(`${file.name} excede el tamaño máximo de ${maxSizeMB} MB`);
         continue;
       }
 
@@ -428,78 +452,77 @@ export class ProductImagesModalComponent {
   private uploadImage(item: ImageUploadItem): void {
     // Saltar si es imagen existente (sin File)
     if (!item.file) return;
-    
+
     // En este punto, TypeScript sabe que item.file es File (no undefined)
     const file = item.file;
     const productId = this.productId();
     const itemPreviewUrl = item.previewUrl; // Usar previewUrl como identificador único
 
     // 1. Generar presigned URL
-    this.imageService
-      .generatePresignedUrls(productId, [file.name])
-      .subscribe({
-        next: (response) => {
-          const presignedData = response.data[0];
-          if (!presignedData) {
-            this.updateItemStatusByPreviewUrl(itemPreviewUrl, 'error', 'No se recibió URL pre-firmada');
-            return;
-          }
-
-          // Guardar fileKey para confirmar después
-          const uploadUrl = presignedData.uploadUrl;
-
-          // 2. Subir a S3
-          this.uploadItems.update((items) =>
-            items.map((i) =>
-              i.previewUrl === itemPreviewUrl ? { ...i, status: 'uploading' as const } : i
-            )
+    this.imageService.generatePresignedUrls(productId, [file.name]).subscribe({
+      next: (response) => {
+        const presignedData = response.data[0];
+        if (!presignedData) {
+          this.updateItemStatusByPreviewUrl(
+            itemPreviewUrl,
+            'error',
+            'No se recibió URL pre-firmada',
           );
+          return;
+        }
 
-          this.imageService.uploadToS3(uploadUrl, file).subscribe({
-            next: (event) => {
-              if (event.type === HttpEventType.UploadProgress && event.total) {
-                // Actualizar barra de progreso
-                const progress = Math.round((event.loaded / event.total) * 100);
-                this.uploadItems.update((items) =>
-                  items.map((i) =>
-                    i.previewUrl === itemPreviewUrl ? { ...i, uploadProgress: progress } : i
-                  )
+        // Guardar fileKey para confirmar después
+        const uploadUrl = presignedData.uploadUrl;
+
+        // 2. Subir a S3
+        this.uploadItems.update((items) =>
+          items.map((i) =>
+            i.previewUrl === itemPreviewUrl ? { ...i, status: 'uploading' as const } : i,
+          ),
+        );
+
+        this.imageService.uploadToS3(uploadUrl, file).subscribe({
+          next: (event) => {
+            if (event.type === HttpEventType.UploadProgress && event.total) {
+              // Actualizar barra de progreso
+              const progress = Math.round((event.loaded / event.total) * 100);
+              this.uploadItems.update((items) =>
+                items.map((i) =>
+                  i.previewUrl === itemPreviewUrl ? { ...i, uploadProgress: progress } : i,
+                ),
+              );
+            } else if (event.type === HttpEventType.Response) {
+              // S3 upload exitoso → confirmar en BD
+              // AWS S3 devuelve 200 OK sin body — HttpEventType.Response se emite al completar
+              if (presignedData.fileKey && presignedData.imageId) {
+                this.confirmUploadInBackend(
+                  itemPreviewUrl,
+                  presignedData.imageId,
+                  presignedData.fileKey,
                 );
-              } else if (event.type === HttpEventType.Response) {
-                // S3 upload exitoso → confirmar en BD
-                // AWS S3 devuelve 200 OK sin body — HttpEventType.Response se emite al completar
-                if (presignedData.fileKey && presignedData.imageId) {
-                  this.confirmUploadInBackend(itemPreviewUrl, presignedData.imageId, presignedData.fileKey);
-                }
               }
-            },
-            error: (error) => {
-              const msg =
-                error instanceof HttpErrorResponse
-                  ? error.message
-                  : 'Error en subida a S3';
-              this.updateItemStatusByPreviewUrl(itemPreviewUrl, 'error', msg);
-            },
-          });
-        },
-        error: (error) => {
-          const msg =
-            error instanceof HttpErrorResponse
-              ? error.error?.detail || error.message
-              : 'Error al generar URL pre-firmada';
-          this.updateItemStatusByPreviewUrl(itemPreviewUrl, 'error', msg);
-        },
-      });
+            }
+          },
+          error: (error) => {
+            const msg = error instanceof HttpErrorResponse ? error.message : 'Error en subida a S3';
+            this.updateItemStatusByPreviewUrl(itemPreviewUrl, 'error', msg);
+          },
+        });
+      },
+      error: (error) => {
+        const msg =
+          error instanceof HttpErrorResponse
+            ? error.error?.detail || error.message
+            : 'Error al generar URL pre-firmada';
+        this.updateItemStatusByPreviewUrl(itemPreviewUrl, 'error', msg);
+      },
+    });
   }
 
   /**
    * Confirmar la subida en el backend (crear registro en BD).
    */
-  private confirmUploadInBackend(
-    itemPreviewUrl: string,
-    imageId: string,
-    fileKey: string
-  ): void {
+  private confirmUploadInBackend(itemPreviewUrl: string, imageId: string, fileKey: string): void {
     const productId = this.productId();
 
     this.imageService.confirmImages(productId, [{ imageId, fileKey }]).subscribe({
@@ -508,16 +531,14 @@ export class ProductImagesModalComponent {
         if (imageDto) {
           this.uploadItems.update((items) =>
             items.map((i) =>
-              i.previewUrl === itemPreviewUrl
-                ? { ...i, imageId: imageDto.id, fileKey }
-                : i
-            )
-           );
-           this.updateItemStatusByPreviewUrl(itemPreviewUrl, 'success');
-           const fileName = this.getItemByPreviewUrl(itemPreviewUrl)?.file?.name;
-           if (fileName) {
-             this.toast.success(`${fileName} subida exitosamente`);
-           }
+              i.previewUrl === itemPreviewUrl ? { ...i, imageId: imageDto.id, fileKey } : i,
+            ),
+          );
+          this.updateItemStatusByPreviewUrl(itemPreviewUrl, 'success');
+          const fileName = this.getItemByPreviewUrl(itemPreviewUrl)?.file?.name;
+          if (fileName) {
+            this.toast.success(`${fileName} subida exitosamente`);
+          }
         }
       },
       error: (error) => {
@@ -536,7 +557,7 @@ export class ProductImagesModalComponent {
   private updateItemStatusByPreviewUrl(
     previewUrl: string,
     status: 'success' | 'error',
-    errorMessage?: string
+    errorMessage?: string,
   ): void {
     this.uploadItems.update((items) =>
       items.map((i) =>
@@ -545,12 +566,11 @@ export class ProductImagesModalComponent {
               ...i,
               status,
               errorMessage:
-                errorMessage ||
-                (status === 'success' ? undefined : 'Error desconocido'),
+                errorMessage || (status === 'success' ? undefined : 'Error desconocido'),
               uploadProgress: status === 'success' ? 100 : i.uploadProgress,
             }
-          : i
-      )
+          : i,
+      ),
     );
   }
 
@@ -567,7 +587,7 @@ export class ProductImagesModalComponent {
   private updateItemStatus(
     item: ImageUploadItem,
     status: 'success' | 'error',
-    errorMessage?: string
+    errorMessage?: string,
   ): void {
     this.uploadItems.update((items) =>
       items.map((i) =>
@@ -576,12 +596,11 @@ export class ProductImagesModalComponent {
               ...i,
               status,
               errorMessage:
-                errorMessage ||
-                (status === 'success' ? undefined : 'Error desconocido'),
+                errorMessage || (status === 'success' ? undefined : 'Error desconocido'),
               uploadProgress: status === 'success' ? 100 : i.uploadProgress,
             }
-          : i
-      )
+          : i,
+      ),
     );
   }
 
@@ -593,8 +612,8 @@ export class ProductImagesModalComponent {
       items.map((i) =>
         i.previewUrl === item.previewUrl
           ? { ...i, status: 'pending' as const, uploadProgress: 0 }
-          : i
-      )
+          : i,
+      ),
     );
     this.uploadImage(item);
   }
@@ -645,9 +664,7 @@ export class ProductImagesModalComponent {
       this.deletingImageUrl.set(item.previewUrl);
       this.imageService.deleteImage(productId, item.imageId).subscribe({
         next: () => {
-          this.uploadItems.update((items) =>
-            items.filter((i) => i.previewUrl !== item.previewUrl)
-          );
+          this.uploadItems.update((items) => items.filter((i) => i.previewUrl !== item.previewUrl));
           URL.revokeObjectURL(item.previewUrl);
           this.toast.success(`Imagen eliminada`);
           this.itemPendingDelete.set(null);
@@ -664,9 +681,7 @@ export class ProductImagesModalComponent {
       });
     } else {
       // Solo eliminar de la lista local
-      this.uploadItems.update((items) =>
-        items.filter((i) => i.previewUrl !== item.previewUrl)
-      );
+      this.uploadItems.update((items) => items.filter((i) => i.previewUrl !== item.previewUrl));
       URL.revokeObjectURL(item.previewUrl);
       this.itemPendingDelete.set(null);
     }
@@ -702,23 +717,24 @@ export class ProductImagesModalComponent {
 
     const productId = this.productId();
     this.settingMainImageUrl.set(item.previewUrl);
-    this.imageService.setMainImage(productId, item.imageId).pipe(
-      finalize(() => this.settingMainImageUrl.set(null)),
-    ).subscribe({
-      next: () => {
-        this.uploadItems.update((items) =>
-          items.map((i) => ({ ...i, isMain: i.previewUrl === item.previewUrl }))
-        );
-        this.toast.success('Imagen principal actualizada');
-        this.cdr.detectChanges();
-      },
-      error: (error) => {
-        const msg =
-          error instanceof HttpErrorResponse
-            ? error.error?.detail || error.message
-            : 'Error al establecer imagen principal';
-        this.toast.error(msg);
-      },
-    });
+    this.imageService
+      .setMainImage(productId, item.imageId)
+      .pipe(finalize(() => this.settingMainImageUrl.set(null)))
+      .subscribe({
+        next: () => {
+          this.uploadItems.update((items) =>
+            items.map((i) => ({ ...i, isMain: i.previewUrl === item.previewUrl })),
+          );
+          this.toast.success('Imagen principal actualizada');
+          this.cdr.detectChanges();
+        },
+        error: (error) => {
+          const msg =
+            error instanceof HttpErrorResponse
+              ? error.error?.detail || error.message
+              : 'Error al establecer imagen principal';
+          this.toast.error(msg);
+        },
+      });
   }
 }

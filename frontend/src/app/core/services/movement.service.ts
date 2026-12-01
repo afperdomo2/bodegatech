@@ -1,7 +1,10 @@
 import { Injectable, inject } from '@angular/core';
 import { ApiService } from './api';
 import type { CreateMovementRequest } from '../models/requests/movement.requests';
-import type { InventoryMovementDto, InventoryMovementSummaryDto } from '../models/responses/movement.responses';
+import type {
+  InventoryMovementDto,
+  InventoryMovementSummaryDto,
+} from '../models/responses/movement.responses';
 import type { ApiResponse, PagedResponse } from '../models/api.models';
 import type { SortDirection } from '../utils/query-params.utils';
 
@@ -17,7 +20,7 @@ export class MovementService {
 
   getAll(page = 1, size = 10, sortBy = 'createdAt', direction: SortDirection = 'desc') {
     return this.api.get<ApiResponse<PagedResponse<InventoryMovementSummaryDto>>>(
-      `/movements?page=${page}&size=${size}&sortBy=${sortBy}&direction=${direction.toUpperCase()}`
+      `/movements?page=${page}&size=${size}&sortBy=${sortBy}&direction=${direction.toUpperCase()}`,
     );
   }
 

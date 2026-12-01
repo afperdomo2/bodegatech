@@ -1,6 +1,9 @@
 import { Injectable, inject } from '@angular/core';
 import { ApiService } from './api';
-import type { CreateWarehouseRequest, UpdateWarehouseRequest } from '../models/requests/warehouse.requests';
+import type {
+  CreateWarehouseRequest,
+  UpdateWarehouseRequest,
+} from '../models/requests/warehouse.requests';
 import type { WarehouseDto, WarehouseDetail } from '../models/responses/warehouse.responses';
 import type { ApiResponse, PagedResponse, StatusStatsDto } from '../models/api.models';
 import type { SortDirection } from '../utils/query-params.utils';

@@ -16,17 +16,21 @@ fi
 
 # 2) Frontend: formato y lint solo si hay cambios en frontend/.
 staged_frontend=()
+staged_frontend_paths=()
 while IFS= read -r -d '' file; do
   case "$file" in
     frontend/*.ts|frontend/*.html|frontend/*.css|frontend/*.scss|frontend/*.json|frontend/*.md)
       staged_frontend+=("${file#frontend/}")
+      staged_frontend_paths+=("$file")
       ;;
   esac
 done < <(git diff --cached --name-only -z --diff-filter=ACMR -- 'frontend/')
 
 if ((${#staged_frontend[@]} > 0)); then
   echo "→ frontend: prettier + eslint..."
-  (cd frontend && pnpm exec prettier --check "${staged_frontend[@]}")
+  # Prettier reescribe lo staged y se vuelve a añadir: el commit nunca falla por formato.
+  (cd frontend && pnpm exec prettier --write "${staged_frontend[@]}")
+  git add -- "${staged_frontend_paths[@]}"
   (cd frontend && pnpm lint)
 fi
 

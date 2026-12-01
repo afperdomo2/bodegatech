@@ -17,7 +17,7 @@ CF_ARCH := $(if $(filter aarch64 arm64,$(HOST_ARCH)),arm64,amd64)
 .DEFAULT_GOAL := help
 .PHONY: help setup env up down reset logs psql backend build-backend \
 	test-backend test-backend-coverage test-class health install frontend build-frontend \
-	test-frontend lint format build test clean adr hooks \
+	test-frontend lint format format-check lint-fix build test clean adr hooks \
 	tf-fmt tf-validate tf-bootstrap tf-init tf-init-reconfigure tf-plan tf-apply tf-output tf-destroy \
 	tunnel-install tunnel
 
@@ -80,7 +80,13 @@ build-frontend: ## Lint + build del frontend
 lint: ## ESLint del frontend (sin corregir)
 	cd $(FRONTEND) && $(PNPM) lint
 
-format: ## ESLint del frontend con --fix
+format: ## Prettier del frontend (reescribe)
+	cd $(FRONTEND) && $(PNPM) format
+
+format-check: ## Prettier del frontend (comprueba, sin escribir)
+	cd $(FRONTEND) && $(PNPM) format:check
+
+lint-fix: ## ESLint del frontend con --fix
 	cd $(FRONTEND) && $(PNPM) lint:fix
 
 # --- Terraform (AWS dev) ---

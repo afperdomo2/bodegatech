@@ -2,23 +2,20 @@
   <!-- Backdrop + Centering Container -->
   <div
     class="fixed inset-0 bg-black/50 backdrop-blur-sm z-40 flex items-center justify-center p-4 animate-fade-in"
-    (click)="modalService.cancel()">
+    (click)="modalService.cancel()"
+  >
     <!-- Modal -->
     <div
       role="dialog"
       aria-modal="true"
       [attr.aria-label]="modalService.title() || 'Diálogo'"
       [class]="'bg-white rounded-xl shadow-dialog w-full z-50 animate-modal-in ' + sizeClass()"
-      (click)="$event.stopPropagation()">
+      (click)="$event.stopPropagation()"
+    >
       <!-- Header -->
       <div class="flex items-center justify-between px-6 py-4 border-b border-surface-200">
         <h2 class="text-lg font-semibold text-surface-900">{{ modalService.title() }}</h2>
-        <bt-button
-          variant="ghost"
-          size="sm"
-          icon="close"
-          ariaLabel="Cerrar"
-          (click)="onCancel()" />
+        <bt-button variant="ghost" size="sm" icon="close" ariaLabel="Cerrar" (click)="onCancel()" />
       </div>
 
       <!-- Content -->
@@ -30,17 +27,15 @@
 
       @if (!modalService.hideFooter()) {
         <div class="flex gap-3 justify-end px-6 py-4 border-t border-surface-200 bg-surface-50">
-          <bt-button
-            variant="secondary"
-            [disabled]="modalService.isLoading()"
-            (click)="onCancel()">
+          <bt-button variant="secondary" [disabled]="modalService.isLoading()" (click)="onCancel()">
             Cancelar
           </bt-button>
           <bt-button
             variant="primary"
             [loading]="modalService.isLoading()"
             loadingLabel="Procesando..."
-            (click)="onConfirm()">
+            (click)="onConfirm()"
+          >
             Confirmar
           </bt-button>
         </div>

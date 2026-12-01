@@ -1,6 +1,10 @@
 import { Injectable, inject } from '@angular/core';
 import { ApiService } from './api';
-import type { InventoryDto, InventorySummaryDto, InventoryStatsDto } from '../models/responses/inventory.responses';
+import type {
+  InventoryDto,
+  InventorySummaryDto,
+  InventoryStatsDto,
+} from '../models/responses/inventory.responses';
 import type { ApiResponse, PagedResponse } from '../models/api.models';
 import type { SortDirection } from '../utils/query-params.utils';
 

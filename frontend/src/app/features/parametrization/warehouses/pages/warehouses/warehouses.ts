@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked, ViewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+  ViewChild,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -11,7 +20,11 @@ import {
   statusToIsActive,
   updateTableQueryParams,
 } from '../../../../../core/utils/query-params.utils';
-import { DataTable, type DataTableColumn, type TableSortEvent } from '../../../../../shared/components/data-table/data-table';
+import {
+  DataTable,
+  type DataTableColumn,
+  type TableSortEvent,
+} from '../../../../../shared/components/data-table/data-table';
 import { BtCellDirective } from '../../../../../shared/components/data-table/data-table-cell.directive';
 import { PageHeader } from '../../../../../shared/components/page-header/page-header';
 import { Button } from '../../../../../shared/components/button/button';
@@ -88,7 +101,7 @@ export class WarehousesComponent {
   ];
 
   readonly sortLabel = computed(
-    () => this.sortItems.find(item => item.value === this.sortValue())?.label ?? 'Ordenar',
+    () => this.sortItems.find((item) => item.value === this.sortValue())?.label ?? 'Ordenar',
   );
 
   readonly statusOptions = computed<SegmentedOption[]>(() => {
@@ -118,7 +131,15 @@ export class WarehousesComponent {
   private _editPending = signal(false);
 
   tableColumns: DataTableColumn[] = [
-    { key: 'name', label: 'Nombre', type: 'stacked', subtitleKey: 'code', align: 'left', width: '14rem', sortKey: 'name' },
+    {
+      key: 'name',
+      label: 'Nombre',
+      type: 'stacked',
+      subtitleKey: 'code',
+      align: 'left',
+      width: '14rem',
+      sortKey: 'name',
+    },
     { key: 'location', label: 'Ubicación', type: 'truncate', align: 'left', width: '12rem' },
     { key: 'description', label: 'Descripción', type: 'truncate', align: 'left', width: '18rem' },
     { key: 'isActive', label: 'Estado', type: 'badge', align: 'center' },
@@ -134,7 +155,13 @@ export class WarehousesComponent {
       const sortBy = this.sortField();
       const direction = this.sortDirection();
       untracked(() =>
-        this.state.loadWarehouses(page, this.state.pageSize(), statusToIsActive(status), sortBy, direction),
+        this.state.loadWarehouses(
+          page,
+          this.state.pageSize(),
+          statusToIsActive(status),
+          sortBy,
+          direction,
+        ),
       );
     });
 

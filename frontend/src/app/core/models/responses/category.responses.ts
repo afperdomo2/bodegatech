@@ -20,5 +20,5 @@ export type CategorySummaryDto = CategoryDto;
  */
 export interface CategoryDetail extends CategorySummaryDto {
   updatedAt: string; // ISO-8601 datetime
-  version: number;   // para optimistic locking
+  version: number; // para optimistic locking
 }
