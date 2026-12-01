@@ -13,6 +13,7 @@ Gracias por el interés. Esta guía es para **personas**. Si eres un agente de I
 | Docker + Compose | reciente | PostgreSQL local y Testcontainers |
 | Node.js | 22 (`.nvmrc`) | Frontend |
 | pnpm | 10.30.3 | Gestión de dependencias del frontend |
+| gitleaks | opcional | Escaneo local de secretos (CI lo ejecuta siempre) |
 | Terraform | >= 1.11 | Solo si tocas infraestructura AWS |
 
 - Docker debe estar corriendo antes de `make backend` y de `make test`.
@@ -39,6 +40,21 @@ curl -s http://localhost:8080/actuator/health
 ```
 
 Si algo falla al arrancar, está en [`RUNBOOK.md`](RUNBOOK.md), no en esta guía.
+
+### Hooks de Git
+
+El repo versiona hooks en `.githooks/`. Se instalan una vez por clon:
+
+```bash
+make hooks        # git config core.hooksPath .githooks
+```
+
+- `pre-commit`: escanea secretos en lo staged con `gitleaks` (si está instalado) y, si hay cambios
+  en `frontend/`, comprueba el formato de esos archivos con Prettier y ejecuta `pnpm lint`.
+- `commit-msg`: exige Conventional Commits.
+
+Se pueden saltar con `--no-verify`, pero CI ejecuta gitleaks igualmente. `gitleaks` es opcional en
+local: sin él, el hook avisa y continúa.
 
 ## 🌿 Ramas y Pull Requests
 
@@ -264,6 +280,26 @@ Se aplica también desde [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUE
 - **Idea:** usa la plantilla de propuesta y explica el problema antes de la solución.
 - **Seguridad:** no abras un issue público con una clave o un detalle explotable. Rota el secreto
   primero y contacta al mantenedor por privado.
+
+## 🚀 Releases
+
+Las releases son automáticas con [semantic-release](https://semantic-release.gitbook.io/). **No se
+edita la versión a mano**: se deriva de los Conventional Commits.
+
+1. Los cambios llegan a `develop` con commits convencionales.
+2. Al mergear `develop → main`, `.github/workflows/release.yml` analiza los commits desde el último
+   tag.
+3. semantic-release crea el tag `vX.Y.Z` y la GitHub Release con las notas.
+
+| Commits incluidos | Versión |
+|---|---|
+| `fix` | PATCH (`0.1.1`) |
+| `feat` | MINOR (`0.2.0`) |
+| `feat!` o `BREAKING CHANGE:` | MAJOR (`1.0.0`) |
+| `docs`, `test`, `ci`, `chore` | No genera release |
+
+La versión de la aplicación se lee del último tag (`git describe --tags --abbrev=0`). La primera
+release, `v0.1.0`, se creó manualmente antes de activar semantic-release para fijar la base.
 
 ## 📄 Licencia
 
