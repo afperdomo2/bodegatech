@@ -60,6 +60,14 @@ public interface ProductRepository extends JpaRepository<Product, UUID>, SkuVali
     Page<Product> findAll(Specification<Product> spec, Pageable pageable);
 
     /**
+     * Detalle de producto con categoría, unidad, proveedor e imágenes ya cargados.
+     * Evita las cuatro consultas adicionales del mapeo a {@code ProductDetail}.
+     */
+    @EntityGraph(attributePaths = {"category", "unit", "supplier", "images"})
+    @Query("SELECT p FROM Product p WHERE p.id = :id")
+    Optional<Product> findDetailById(@Param("id") UUID id);
+
+    /**
      * Cuenta productos por estado.
      */
     @Query("SELECT COUNT(p) FROM Product p WHERE p.isActive = :isActive")

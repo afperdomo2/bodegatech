@@ -192,6 +192,25 @@ class ProductRepositoryTest extends AbstractPostgresIntegrationSupport {
                 ProductSpecifications.hasActiveStatus(true), PageRequest.of(0, 10)));
     }
 
+    @Test
+    void findDetailByIdFetchesRelationsInOneQuery() {
+        Product saved = productRepository.save(product("Detalle", "SKU-D1-" + shortId(), true));
+
+        entityManager.flush();
+        entityManager.clear();
+        Statistics statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+        statistics.clear();
+
+        Product found = productRepository.findDetailById(saved.getId()).orElseThrow();
+
+        assertThat(found.getCategory().getName()).isNotBlank();
+        assertThat(found.getUnit().getAbbreviation()).isNotBlank();
+        assertThat(found.getImages()).isEmpty();
+        assertThat(statistics.getPrepareStatementCount())
+                .as("una sola consulta para el detalle")
+                .isEqualTo(1);
+    }
+
     /**
      * Verifica que una página de listado no dispare selects por fila al leer las
      * relaciones LAZY. Se limpia la sesión antes de medir para que el grafo de

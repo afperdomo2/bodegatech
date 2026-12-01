@@ -252,19 +252,19 @@ class ProductServiceTest {
 
     @Test
     void findProductByIdReturnsDetail() {
-        when(productRepository.findById(productId)).thenReturn(Optional.of(product));
+        when(productRepository.findDetailById(productId)).thenReturn(Optional.of(product));
         when(productMapper.toDetail(product)).thenReturn(productDetail);
 
         ProductDetail result = productService.findProductById(productId);
 
         assertSame(productDetail, result);
-        verify(productRepository).findById(productId);
+        verify(productRepository).findDetailById(productId);
     }
 
     @Test
     void findProductByIdNotFoundThrows() {
         UUID nonExistentId = UUID.randomUUID();
-        when(productRepository.findById(nonExistentId)).thenReturn(Optional.empty());
+        when(productRepository.findDetailById(nonExistentId)).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class, () -> productService.findProductById(nonExistentId));
         verify(productMapper, never()).toDetail(any());

@@ -5,7 +5,18 @@
     [subtitle]="'Parametrización de unidades de medida del sistema'"
     [compact]="true"
   >
-    <bt-button icon="add" (click)="openCreateModal()">Nueva Unidad</bt-button>
+    <div class="flex flex-wrap items-center gap-2">
+      <bt-button
+        variant="secondary"
+        icon="refresh"
+        size="sm"
+        (click)="refreshUnits()"
+        ariaLabel="Refrescar listado"
+      >
+        Refrescar
+      </bt-button>
+      <bt-button icon="add" (click)="openCreateModal()">Nueva Unidad</bt-button>
+    </div>
   </bt-page-header>
 
   <!-- Toolbar: filtros y orden -->
@@ -28,16 +39,6 @@
           [value]="sortValue()"
           (itemSelect)="onSortChange($event)"
         />
-
-        <bt-button
-          variant="secondary"
-          icon="refresh"
-          size="sm"
-          (click)="refreshUnits()"
-          ariaLabel="Refrescar listado"
-        >
-          Refrescar
-        </bt-button>
       </div>
     </div>
 

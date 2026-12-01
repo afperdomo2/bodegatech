@@ -169,16 +169,16 @@ Toda tabla nueva (listado paginado con filtros) debe seguir este patrón.
 | Encabezados ordenables | `bt-data-table` + `DataTableColumn.sortKey` | Clic alterna `asc -> desc -> sin orden` (vuelve al default); usar `[sortField]`, `[sortDirection]` y `(sortChange)` |
 | Búsqueda | `shared/components/search-input` | `q` en la URL, `[debounceMs]="300"` y chip con `×` |
 | Chips de filtros activos | markup en la página | Chip con `×` para quitar el filtro, sin enlace “Limpiar filtros” |
-| Toolbar | tarjeta bajo el header | Filtros y orden separados del título y de la acción primaria |
-| Header | `bt-page-header [compact]="true"` | Evita el doble margen con la toolbar |
+| Toolbar | tarjeta bajo el header | Solo filtros, búsqueda y orden; sin acciones de página |
+| Header | `bt-page-header [compact]="true"` | Título + refrescar + acción primaria, envueltas en `div.flex` con `gap-2` |
 | Fechas | `core/utils/date.utils.ts` | Relativas (`Hoy`, `Ayer`) con `title` absoluto |
 | Query params | `core/utils/query-params.utils.ts` | `parsePage`, `parseStatus`, `parseSortField`, `parseSortDirection`, `parseBooleanParam`, `statusToIsActive`, `updateTableQueryParams` |
 
 Estructura canónica:
 
 ```
-bt-page-header [compact]            -> título + acción primaria
-tarjeta toolbar                     -> segmented control + orden + refrescar
+bt-page-header [compact]            -> título + refrescar + acción primaria
+tarjeta toolbar                     -> segmented control + búsqueda + orden
 chips (solo si hay filtros)         -> filtro activo ×
 bt-data-table                       -> tabla + paginación
 ```
@@ -194,7 +194,7 @@ Checklist frontend para un módulo nuevo:
 - [ ] Columnas ordenables con `sortKey`, `[sortField]`, `[sortDirection]` y `(sortChange)`; tercer clic limpia el orden.
 - [ ] El trigger de orden muestra el label activo (`sortLabel`).
 - [ ] Chips y estado vacío contextual (“No hay … activos” + “Ver todos”).
-- [ ] Header con `[compact]="true"` y acción primaria solo en el header.
+- [ ] Header con `[compact]="true"` y acciones de página (refrescar + primaria) solo en el header.
 
 ## Patrón Smart/Dumb (componentización)
 

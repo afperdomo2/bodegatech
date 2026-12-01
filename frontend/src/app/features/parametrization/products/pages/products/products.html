@@ -5,21 +5,8 @@
     [subtitle]="'Gestión del catálogo de productos'"
     [compact]="true"
   >
-    <bt-button icon="add" (click)="openCreateModal()">Nuevo Producto</bt-button>
-  </bt-page-header>
-
-  <!-- Toolbar: filtros y orden -->
-  <div class="rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
-    <div class="flex items-center justify-between gap-4">
-      <bt-segmented-control
-        class="min-w-0"
-        [options]="statusOptions()"
-        [value]="isActiveFilter()"
-        (valueChange)="onIsActiveFilterChange($event)"
-      />
-
+    <div class="flex flex-wrap items-center gap-2">
       <bt-button
-        class="shrink-0"
         variant="secondary"
         icon="refresh"
         size="sm"
@@ -28,6 +15,19 @@
       >
         Refrescar
       </bt-button>
+      <bt-button icon="add" (click)="openCreateModal()">Nuevo Producto</bt-button>
+    </div>
+  </bt-page-header>
+
+  <!-- Toolbar: filtros y orden -->
+  <div class="rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
+    <div class="flex items-center gap-4">
+      <bt-segmented-control
+        class="min-w-0"
+        [options]="statusOptions()"
+        [value]="isActiveFilter()"
+        (valueChange)="onIsActiveFilterChange($event)"
+      />
     </div>
 
     <div

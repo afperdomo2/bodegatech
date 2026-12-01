@@ -4,20 +4,8 @@
     subtitle="Administra las cuentas y roles del sistema"
     [compact]="true"
   >
-    <bt-button icon="person_add" (click)="openCreate()">Nuevo usuario</bt-button>
-  </bt-page-header>
-
-  <div class="rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
-    <div class="flex items-center justify-between gap-4">
-      <bt-segmented-control
-        class="min-w-0"
-        [options]="statusOptions()"
-        [value]="status()"
-        (valueChange)="onStatusChange($event)"
-      />
-
+    <div class="flex flex-wrap items-center gap-2">
       <bt-button
-        class="shrink-0"
         variant="secondary"
         icon="refresh"
         size="sm"
@@ -26,6 +14,18 @@
       >
         Refrescar
       </bt-button>
+      <bt-button icon="person_add" (click)="openCreate()">Nuevo usuario</bt-button>
+    </div>
+  </bt-page-header>
+
+  <div class="rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
+    <div class="flex items-center gap-4">
+      <bt-segmented-control
+        class="min-w-0"
+        [options]="statusOptions()"
+        [value]="status()"
+        (valueChange)="onStatusChange($event)"
+      />
     </div>
 
     <div
