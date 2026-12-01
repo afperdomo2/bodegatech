@@ -89,6 +89,8 @@ Lectura rápida:
 | `suppliers` | `name`, `nit`, `contact_name`, `email`, `phone`, `address`, `is_active` | `nit` UNIQUE; todos los campos de contacto son `NOT NULL` |
 | `products` | `name`, `sku`, `barcode`, `sale_price`, `cost_price`, `min_stock`, `max_stock`, `category_id`, `unit_id`, `supplier_id`, `main_image_key`, `is_active` | `sku` y `barcode` UNIQUE; `category_id`/`unit_id` `NOT NULL`; `supplier_id` opcional |
 | `product_images` | `file_key`, `thumbnail_key`, `medium_key`, `is_main`, `status`, `product_id`, `created_at` | FK a producto con **ON DELETE CASCADE**; **sin** `updated_at` ni `version` |
+| `users` | `name`, `email`, `password_hash`, `is_active`, `last_login_at`, `deleted_at` | `email` UNIQUE; soft delete con `deleted_at`; `is_active` para desactivación rápida |
+| `user_roles` | `user_id`, `role` | PK `(user_id, role)`; FK a `users` con **ON DELETE CASCADE**; `role` en (`ADMIN`, `OPERADOR`) |
 
 ### 📦 Stock
 
@@ -124,6 +126,7 @@ Lectura rápida:
 | `inventory_movements` | `suppliers` | `supplier_id` | * → 0..1 | sí | `SET NULL` |
 | `movement_details` | `inventory_movements` | `movement_id` | * → 1 | no | `CASCADE` |
 | `movement_details` | `products` | `product_id` | * → 1 | no | `RESTRICT` |
+| `user_roles` | `users` | `user_id` | * → 1 | no | `CASCADE` |
 
 `RESTRICT` en el DDL equivale a **no declarar** `ON DELETE`: PostgreSQL rechaza el borrado del
 padre mientras existan hijos.
@@ -137,6 +140,7 @@ padre mientras existan hijos.
 | `UnitType` | `MASS`, `VOLUME`, `LENGTH`, `AREA`, `QUANTITY`, `TIME`, `TEMPERATURE` | Tipo de `measurement_units`; una unidad derivada debe compartir el tipo de su base |
 | `MovementType` | `PURCHASE_ENTRY`, `SALE_EXIT`, `TRANSFER_ENTRY`, `TRANSFER_EXIT`, `ADJUSTMENT_POS`, `ADJUSTMENT_NEG` | Define si el movimiento suma o resta stock |
 | `ImageStatus` | `PROCESSING`, `READY`, `FAILED` | Ciclo de vida del procesamiento en Lambda |
+| `UserRole` | `ADMIN`, `OPERADOR` | Roles de `user_roles`; un usuario puede tener varios |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/image-status-dark.png">

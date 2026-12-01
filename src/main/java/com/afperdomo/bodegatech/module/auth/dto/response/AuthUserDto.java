@@ -1,12 +1,13 @@
 package com.afperdomo.bodegatech.module.auth.dto.response;
 
-import com.afperdomo.bodegatech.module.auth.entity.UserRole;
+import com.afperdomo.bodegatech.module.user.enums.UserRole;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.Set;
 import java.util.UUID;
 
 @Data
@@ -25,8 +26,8 @@ public class AuthUserDto {
     @Schema(description = "Email de la cuenta", example = "ana@bodegatech.local")
     private String email;
 
-    @Schema(description = "Rol del usuario", example = "OPERADOR")
-    private UserRole role;
+    @Schema(description = "Roles del usuario", example = "[\"OPERADOR\"]")
+    private Set<UserRole> roles;
 
     @Schema(description = "Indica si la cuenta está activa", example = "true")
     private Boolean isActive;

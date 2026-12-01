@@ -132,6 +132,7 @@ o `Specification`. La definición de terminado y la matriz de decisión están e
 | `inventory` | `/api/inventories` | `GET`, `GET /{id}` (consulta; los cambios entran por movimientos) |
 | `inventorymovement` | `/api/movements` | `GET`, `GET /{id}`, `POST`, `POST /{id}/details` |
 | `auth` | `/api/auth` | `POST /register`, `POST /login`, `GET /me`, `POST /logout` |
+| `user` | `/api/users` | `GET`, `GET /stats`, `GET /{id}`, `POST`, `PATCH /{id}`, `PATCH /{id}/password`, `DELETE /{id}` (solo ADMIN) |
 
 ### 🔁 Flujo de una petición
 
@@ -194,8 +195,9 @@ deja de funcionar.
 | `OpenApiConfig` | Metadatos de OpenAPI, esquemas de seguridad (cookie de sesión y API key interna) y probes de Actuator |
 | `WebConfig` | `CorsConfigurationSource` (`app.cors.*`) y registro de `ApiKeyInterceptor` **solo** en `/api/product-images/*/processed` |
 | `ApiKeyInterceptor` | Exige `X-Internal-Api-Key` == `app.api-key`; si falta o no coincide responde **403** |
-| `SecurityConfig` | Cadena de seguridad, sesión, CSRF, remember-me, 401/403 y reglas de acceso |
+| `SecurityConfig` | Cadena de seguridad, sesión, CSRF, remember-me, `@EnableMethodSecurity`, `SessionRegistry` y 401/403 |
 | `AdminBootstrap` | Crea el primer `ADMIN` desde `APP_ADMIN_*` si no existe |
+| `UserService` / `UserController` | Administración de usuarios, multi-rol, soft delete y revocación de sesiones |
 | `AwsS3Config` / `AwsProperties` | Cliente S3 y propiedades `app.aws.*` (región, credenciales, bucket, public URL, expiración) |
 
 ---
@@ -209,12 +211,12 @@ frontend/src/app/
 ├── app.config.ts      ← provideRouter + provideHttpClient(withInterceptors)
 ├── app.routes.ts      ← rutas raíz con lazy loading por feature
 ├── core/
-│   ├── auth/          ← AuthService, authGuard/guestGuard y authInterceptor
+│   ├── auth/          ← AuthService, guards (auth/guest/role) y authInterceptor
 │   ├── constants/     ← enums y labels (UNIT_TYPE_OPTIONS, etc.)
 │   ├── components/    ← piezas sin estado propio (p. ej. toggle-switch)
 │   ├── interceptors/  ← errorInterceptor (ProblemDetail → AppError)
 │   ├── models/        ← interfaces TS (requests/, responses/, api.models.ts, auth.models.ts)
-│   └── services/      ← un servicio HTTP por recurso + ApiService base
+│   └── services/      ← un servicio HTTP por recurso + ApiService base + UserService
 ├── shared/
 │   ├── components/    ← bt-* reutilizables (modal, data-table, toast, badge,
 │   │                     page-header, rich-select, search-input, stat-card,
@@ -230,7 +232,7 @@ frontend/src/app/
     ├── inventory/     ← inventory/ + movements/ + movements-register/
     ├── parametrization/ ← products, categories, units, suppliers, warehouses
     ├── reports/
-    └── admin/
+    └── admin/         ← users/: gestión de usuarios (solo ADMIN)
 ```
 
 ### 🔄 Flujo de datos en features CRUD
@@ -258,6 +260,8 @@ Page (smart)
   `/login` y `/register` quedan **fuera** del layout y usan `guestGuard`.
 - El layout raíz usa `authGuard`; una ruta protegida sin sesión redirige a
   `/login?returnUrl=...`.
+- `/admin` añade `roleGuard` con `data.roles: ['ADMIN']`; el sidebar oculta la entrada a
+  usuarios sin ese rol.
 - Comodín `**` y raíz redirigen a `/dashboard`.
 - `<bt-modal>` y `<bt-toast>` viven en `main-layout`, no en cada página: así sobreviven a la
   navegación.
@@ -371,7 +375,7 @@ Detalles que el diagrama no muestra:
 | Tema | Implementación |
 |------|----------------|
 | Autenticación de usuarios | Sesión `HttpOnly` (`BODEGATECH_SESSION`) + remember-me persistente. Sin JWT. Ver [ADR-0010](adr/0010-autenticacion-con-sesion-http-only.md) |
-| Autorización | **No implementada todavía.** Los roles `ADMIN`/`OPERADOR` se cargan como authorities, pero ningún endpoint exige rol |
+| Autorización | Roles `ADMIN`/`OPERADOR` en `user_roles`; `/api/users/**` exige `hasRole('ADMIN')` con `@PreAuthorize`. Ver [ADR-0011](adr/0011-gestion-de-usuarios-multi-rol-y-soft-delete.md) |
 | CSRF | `csrf.spa()` de Spring Security; Angular envía `X-XSRF-TOKEN` en peticiones mutantes |
 | Callbacks internos | `X-Internal-Api-Key` validado por `ApiKeyInterceptor` (403 si falta). La ruta queda `permitAll` en Spring Security para que el interceptor responda |
 | Credenciales AWS | `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` por entorno; nunca en el repo |
@@ -488,6 +492,7 @@ Cada decisión, con su contexto, alternativas y consecuencias, vive como **ADR**
 | Sin `context-path` | Actuator y Swagger en la raíz; cada controlador declara `/api/...` | [0005](adr/0005-prefijo-api-explicito-sin-context-path.md) |
 | Testcontainers | Docker es requisito para `./gradlew test` | [0006](adr/0006-testcontainers-para-tests-de-integracion.md) |
 | Autenticación con sesión `HttpOnly` + remember-me | Revocación inmediata; sin JWT; mobile futuro con token opaco | [0010](adr/0010-autenticacion-con-sesion-http-only.md) |
+| Multi-rol + soft delete de usuarios | Tabla `user_roles`, `deleted_at` separado de `is_active`, revocación de sesiones | [0011](adr/0011-gestion-de-usuarios-multi-rol-y-soft-delete.md) |
 
 ---
 

@@ -6,10 +6,10 @@ import com.afperdomo.bodegatech.config.JsonRememberMeServices;
 import com.afperdomo.bodegatech.module.auth.dto.request.LoginRequest;
 import com.afperdomo.bodegatech.module.auth.dto.request.RegisterRequest;
 import com.afperdomo.bodegatech.module.auth.dto.response.AuthUserDto;
-import com.afperdomo.bodegatech.module.auth.entity.User;
-import com.afperdomo.bodegatech.module.auth.entity.UserRole;
-import com.afperdomo.bodegatech.module.auth.mapper.UserMapper;
-import com.afperdomo.bodegatech.module.auth.repository.UserRepository;
+import com.afperdomo.bodegatech.module.user.entity.User;
+import com.afperdomo.bodegatech.module.user.enums.UserRole;
+import com.afperdomo.bodegatech.module.auth.mapper.AuthUserMapper;
+import com.afperdomo.bodegatech.module.user.repository.UserRepository;
 import com.afperdomo.bodegatech.module.auth.service.AuthService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,8 +33,13 @@ import org.springframework.security.web.authentication.session.SessionAuthentica
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -52,7 +57,7 @@ class AuthServiceTest {
     @Mock
     private UserRepository userRepository;
     @Mock
-    private UserMapper userMapper;
+    private AuthUserMapper userMapper;
     @Mock
     private PasswordEncoder passwordEncoder;
     @Mock
@@ -68,6 +73,7 @@ class AuthServiceTest {
 
     private AuthService authService;
 
+    private final Clock clock = Clock.fixed(Instant.parse("2026-11-30T12:00:00Z"), ZoneOffset.UTC);
     private UUID userId;
     private User user;
     private AuthUserDto userDto;
@@ -82,14 +88,15 @@ class AuthServiceTest {
                 securityContextRepository,
                 sessionAuthenticationStrategy,
                 rememberMeServices,
-                logoutHandler);
+                logoutHandler,
+                clock);
         ReflectionTestUtils.setField(authService, "registrationEnabled", true);
         userId = UUID.randomUUID();
         user = User.builder()
                 .name("Ana Pérez")
                 .email("ana@example.com")
                 .passwordHash("encoded")
-                .role(UserRole.OPERADOR)
+                .roles(Set.of(UserRole.OPERADOR))
                 .isActive(true)
                 .build();
         user.setId(userId);
@@ -97,7 +104,7 @@ class AuthServiceTest {
                 .id(userId)
                 .name("Ana Pérez")
                 .email("ana@example.com")
-                .role(UserRole.OPERADOR)
+                .roles(Set.of(UserRole.OPERADOR))
                 .isActive(true)
                 .build();
     }
@@ -132,7 +139,7 @@ class AuthServiceTest {
         assertThat(captor.getValue().getEmail()).isEqualTo("ana@example.com");
         assertThat(captor.getValue().getName()).isEqualTo("Ana Pérez");
         assertThat(captor.getValue().getPasswordHash()).isEqualTo("encoded");
-        assertThat(captor.getValue().getRole()).isEqualTo(UserRole.OPERADOR);
+        assertThat(captor.getValue().getRoles()).containsExactly(UserRole.OPERADOR);
         assertThat(captor.getValue().getIsActive()).isTrue();
         verify(userMapper).toDto(captor.getValue());
     }
@@ -207,6 +214,7 @@ class AuthServiceTest {
         verify(securityContextRepository).saveContext(any(SecurityContext.class), eq(httpRequest), eq(httpResponse));
         assertThat(SecurityContextHolder.getContext().getAuthentication()).isSameAs(authentication);
         assertThat(httpRequest.getAttribute(JsonRememberMeServices.REMEMBER_ME_ATTRIBUTE)).isEqualTo(true);
+        assertThat(user.getLastLoginAt()).isEqualTo(LocalDateTime.ofInstant(clock.instant(), clock.getZone()));
         verify(rememberMeServices).loginSuccess(httpRequest, httpResponse, authentication);
     }
 

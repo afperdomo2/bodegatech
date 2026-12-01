@@ -2,7 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom, map, tap } from 'rxjs';
 import { ApiService } from '../services/api';
 import type { ApiResponse } from '../models/api.models';
-import type { AuthUser, LoginRequest, RegisterRequest } from '../models/auth.models';
+import type { AuthUser, LoginRequest, RegisterRequest, UserRole } from '../models/auth.models';
 
 @Injectable({
   providedIn: 'root',
@@ -14,7 +14,12 @@ export class AuthService {
 
   readonly user = this._user.asReadonly();
   readonly isAuthenticated = computed(() => this._user() !== null);
-  readonly role = computed(() => this._user()?.role ?? null);
+  readonly roles = computed(() => this._user()?.roles ?? []);
+  readonly isAdmin = computed(() => this.roles().includes('ADMIN'));
+
+  hasAnyRole(roles: readonly UserRole[]): boolean {
+    return roles.some((role) => this.roles().includes(role));
+  }
 
   login(request: LoginRequest) {
     return this.api.post<ApiResponse<AuthUser>>('/auth/login', request).pipe(

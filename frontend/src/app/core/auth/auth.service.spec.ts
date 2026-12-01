@@ -14,7 +14,7 @@ describe('AuthService', () => {
     id: 'user-1',
     name: 'Ana Pérez',
     email: 'ana@example.com',
-    role: 'OPERADOR',
+    roles: ['OPERADOR'],
     isActive: true,
   };
 
@@ -35,7 +35,10 @@ describe('AuthService', () => {
     expect(api.post).toHaveBeenCalledWith('/auth/login', request);
     expect(service.user()).toEqual(user);
     expect(service.isAuthenticated()).toBe(true);
-    expect(service.role()).toBe('OPERADOR');
+    expect(service.roles()).toEqual(['OPERADOR']);
+    expect(service.isAdmin()).toBe(false);
+    expect(service.hasAnyRole(['ADMIN', 'OPERADOR'])).toBe(true);
+    expect(service.hasAnyRole(['ADMIN'])).toBe(false);
   });
 
   it('register hace POST y no inicia sesión por sí solo', () => {

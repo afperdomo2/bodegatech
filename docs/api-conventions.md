@@ -31,6 +31,17 @@ Errores:
 - El resto de `/api/**` exige sesión: `401` `ProblemDetail` sin ella.
 - Usuario sin permisos o CSRF inválido → `403` `ProblemDetail`.
 
+## Usuarios (solo ADMIN)
+
+- `GET /api/users?page=1&size=10&sortBy=createdAt&direction=DESC&isActive=&role=&q=&deleted=false`
+- `GET /api/users/stats` → `UserStatsDto` (`total`, `active`, `inactive`, `deleted`).
+- `GET /api/users/{id}` → `UserDetail`.
+- `POST /api/users` → `201` con nombre, email, contraseña, roles e `isActive`.
+- `PATCH /api/users/{id}` → nombre, email, roles o `isActive`.
+- `PATCH /api/users/{id}/password` → `204`; revoca sesiones.
+- `DELETE /api/users/{id}` → `204`; borrado lógico (`deletedAt`), no físico.
+- Todos requieren `hasRole('ADMIN')`; un OPERADOR recibe `403`.
+
 ## Códigos HTTP
 
 | Situación | Código |

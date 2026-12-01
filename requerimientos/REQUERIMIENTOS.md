@@ -60,7 +60,7 @@ El MVP es la versión funcional mínima que entrega valor real al usuario. Inclu
 
 **Objetivo:** Controlar el acceso al sistema mediante autenticación JWT y roles de usuario.
 
-**Estado:** ✅ Autenticación implementada con sesión `HttpOnly` y remember-me. 🔧 Autorización por roles pendiente.
+**Estado:** ✅ Autenticación y autorización por roles implementadas. Gestión de usuarios disponible en `/admin`.
 
 #### Funcionalidades
 - [x] Registro con email y contraseña
@@ -69,9 +69,11 @@ El MVP es la versión funcional mínima que entrega valor real al usuario. Inclu
 - [x] “Mantener sesión iniciada” con token persistente rotativo
 - [x] Cierre de sesión con invalidación en servidor
 - [x] Guards de rutas en frontend
-- [x] Roles `ADMIN` / `OPERADOR` en el modelo y en los authorities
-- [ ] Protección de endpoints por rol en backend
-- [ ] Gestión de usuarios y sesiones desde la UI
+- [x] Roles `ADMIN` / `OPERADOR` en `user_roles` (multi-rol por usuario)
+- [x] Protección de `/api/users/**` con `@PreAuthorize`
+- [x] Gestión de usuarios desde `/admin`
+- [x] Soft delete con `deleted_at` y desactivación con `is_active`
+- [x] Restablecimiento de contraseña y último acceso
 
 #### Entidad
 ```
@@ -80,8 +82,10 @@ User
 ├── name (VARCHAR 100)
 ├── email (VARCHAR 150, único)
 ├── passwordHash (TEXT)
-├── role (ENUM: ADMIN, OPERADOR)
+├── roles (user_roles: ADMIN, OPERADOR)
 ├── isActive (BOOLEAN)
+├── lastLoginAt (TIMESTAMP)
+├── deletedAt (TIMESTAMP, nullable)
 ├── createdAt
 └── updatedAt
 ```
@@ -405,15 +409,27 @@ StockMovement
 
 **Objetivo:** Gestionar los usuarios del sistema y sus permisos de acceso.
 
-**Estado:** 🔧 Página placeholder en frontend / backend no iniciado
+**Estado:** ✅ Implementado (backend + frontend)
 
 #### Funcionalidades
-- [ ] Listar usuarios
-- [ ] Crear usuario con rol
-- [ ] Editar usuario (nombre, email, rol)
-- [ ] Activar / desactivar usuario
-- [ ] Restablecer contraseña
-- [ ] El administrador no puede desactivarse a sí mismo
+- [x] Listar usuarios con filtros y búsqueda
+- [x] Crear usuario con uno o varios roles
+- [x] Editar usuario (nombre, email, roles, estado)
+- [x] Activar / desactivar usuario con revocación de sesión
+- [x] Restablecer contraseña
+- [x] Eliminación lógica (`deletedAt`)
+- [x] El administrador no puede cambiar su rol, desactivarse ni eliminarse
+
+#### Endpoints API (solo ADMIN)
+| Método | Ruta | Descripción |
+|--------|------|-------------|
+| GET | `/api/users` | Listado paginado con filtros y búsqueda |
+| GET | `/api/users/stats` | Conteos por estado |
+| GET | `/api/users/{id}` | Detalle |
+| POST | `/api/users` | Crear usuario con roles |
+| PATCH | `/api/users/{id}` | Editar datos, roles o estado |
+| PATCH | `/api/users/{id}/password` | Restablecer contraseña |
+| DELETE | `/api/users/{id}` | Eliminación lógica |
 
 #### Roles del sistema
 | Rol | Descripción |

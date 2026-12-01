@@ -121,6 +121,12 @@ Definidos en `src/tailwind.css`. **No inventar duraciones ni easings por compone
   (nunca al PUT directo a S3) y gestiona el `401` global.
 - `/login` y `/register` están fuera de `MainLayout`; el resto de rutas exigen sesión.
 - El topbar muestra el usuario real y permite cerrar sesión.
+- `/admin` exige `roleGuard` con `data.roles: ['ADMIN']`; el sidebar oculta la entrada a
+  usuarios sin ese rol. Un OPERADOR que entre manualmente vuelve al dashboard.
+- La gestión de usuarios vive en `features/admin/users/`: tabla con estado/roles/búsqueda,
+  crear, editar, activar/desactivar, eliminar lógicamente y restablecer contraseña.
+- Los roles se muestran con `USER_ROLE_OPTIONS` (`ADMIN` = Administrador,
+  `OPERADOR` = Operador); no usar los antiguos `Admin/Editor/Viewer` de la maqueta.
 
 ## Estado de tabla en la URL
 

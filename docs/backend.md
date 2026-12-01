@@ -145,9 +145,18 @@ Si hay diferencia de nombres entre entidad y DTO (ej: `isBase` → `isBaseUnit`)
   `/api/auth/logout`.
 - **Protección:** todo `/api/**` exige sesión salvo login/registro y el callback de Lambda,
   que sigue protegido por `X-Internal-Api-Key`.
-- **Autorización:** aún no hay `@PreAuthorize`; los roles solo se cargan como authorities.
-- **Swagger:** el esquema `sessionAuth` (cookie) es global; login/registro, Actuator y el
-  callback muestran su propio candado o ninguno.
+- **Roles y autorización:** `UserRole` (`ADMIN`, `OPERADOR`) se guarda en la tabla
+  `user_roles` (varios roles por usuario). `@EnableMethodSecurity` + `@PreAuthorize`
+  protege `/api/users/**` con `hasRole('ADMIN')`; el patrón para endpoints compartidos es
+  `hasAnyRole('ADMIN','OPERADOR')`.
+- **Gestión de usuarios:** `/api/users` permite listar, consultar, crear, editar,
+  restablecer contraseña y eliminar lógicamente. El borrado usa `deleted_at`; la
+  desactivación rápida usa `is_active`. Ambos revocan sesiones y remember-me.
+- **Reglas de administración:** un admin no puede cambiar su propio rol, desactivarse ni
+  eliminarse; tampoco se puede dejar el sistema sin administradores activos.
+- **Último acceso:** `last_login_at` se actualiza en cada login correcto.
+- **Swagger:** el esquema `sessionAuth` (cookie) es global; `/api/users` muestra el candado.
+  Login/registro, Actuator y el callback muestran su propio candado o ninguno.
 
 ## Tests
 

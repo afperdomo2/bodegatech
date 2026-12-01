@@ -5,10 +5,10 @@ import com.afperdomo.bodegatech.common.exception.RegistrationDisabledException;
 import com.afperdomo.bodegatech.module.auth.dto.request.LoginRequest;
 import com.afperdomo.bodegatech.module.auth.dto.request.RegisterRequest;
 import com.afperdomo.bodegatech.module.auth.dto.response.AuthUserDto;
-import com.afperdomo.bodegatech.module.auth.entity.User;
-import com.afperdomo.bodegatech.module.auth.entity.UserRole;
-import com.afperdomo.bodegatech.module.auth.mapper.UserMapper;
-import com.afperdomo.bodegatech.module.auth.repository.UserRepository;
+import com.afperdomo.bodegatech.module.user.entity.User;
+import com.afperdomo.bodegatech.module.user.enums.UserRole;
+import com.afperdomo.bodegatech.module.auth.mapper.AuthUserMapper;
+import com.afperdomo.bodegatech.module.user.repository.UserRepository;
 import com.afperdomo.bodegatech.config.JsonRememberMeServices;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -29,7 +29,10 @@ import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.LocalDateTime;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * Servicio de autenticación.
@@ -45,13 +48,14 @@ import java.util.Locale;
 public class AuthService {
 
     private final UserRepository userRepository;
-    private final UserMapper userMapper;
+    private final AuthUserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final SecurityContextRepository securityContextRepository;
     private final SessionAuthenticationStrategy sessionAuthenticationStrategy;
     private final JsonRememberMeServices rememberMeServices;
     private final LogoutHandler logoutHandler;
+    private final Clock clock;
 
     @Value("${app.auth.registration-enabled:true}")
     private boolean registrationEnabled;
@@ -73,7 +77,7 @@ public class AuthService {
                 .name(request.getName().trim())
                 .email(email)
                 .passwordHash(passwordEncoder.encode(request.getPassword()))
-                .role(UserRole.OPERADOR)
+                .roles(Set.of(UserRole.OPERADOR))
                 .isActive(true)
                 .build();
 
@@ -109,8 +113,12 @@ public class AuthService {
         httpRequest.setAttribute(JsonRememberMeServices.REMEMBER_ME_ATTRIBUTE, rememberMe);
         rememberMeServices.loginSuccess(httpRequest, httpResponse, authentication);
 
+        User user = findUser(email);
+        user.setLastLoginAt(LocalDateTime.now(clock));
+        userRepository.save(user);
+
         log.info("Inicio de sesión correcto: {}", email);
-        return userMapper.toDto(findUser(email));
+        return userMapper.toDto(user);
     }
 
     /**

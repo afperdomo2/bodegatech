@@ -1,8 +1,8 @@
 package com.afperdomo.bodegatech.config;
 
-import com.afperdomo.bodegatech.module.auth.entity.User;
-import com.afperdomo.bodegatech.module.auth.entity.UserRole;
-import com.afperdomo.bodegatech.module.auth.repository.UserRepository;
+import com.afperdomo.bodegatech.module.user.entity.User;
+import com.afperdomo.bodegatech.module.user.enums.UserRole;
+import com.afperdomo.bodegatech.module.user.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -43,7 +43,7 @@ class AdminBootstrapTest {
 
     @Test
     void createsAdminWhenNoAdminExists() {
-        when(userRepository.existsByRole(UserRole.ADMIN)).thenReturn(false);
+        when(userRepository.existsByRolesContaining(UserRole.ADMIN)).thenReturn(false);
         when(passwordEncoder.encode("Secret123!")).thenReturn("{bcrypt}hash");
 
         adminBootstrap.run(null);
@@ -54,13 +54,13 @@ class AdminBootstrapTest {
         assertThat(saved.getName()).isEqualTo("Administrador");
         assertThat(saved.getEmail()).isEqualTo("admin@example.com");
         assertThat(saved.getPasswordHash()).isEqualTo("{bcrypt}hash");
-        assertThat(saved.getRole()).isEqualTo(UserRole.ADMIN);
+        assertThat(saved.getRoles()).contains(UserRole.ADMIN);
         assertThat(saved.getIsActive()).isTrue();
     }
 
     @Test
     void doesNothingWhenAdminAlreadyExists() {
-        when(userRepository.existsByRole(UserRole.ADMIN)).thenReturn(true);
+        when(userRepository.existsByRolesContaining(UserRole.ADMIN)).thenReturn(true);
 
         adminBootstrap.run(null);
 
@@ -70,7 +70,7 @@ class AdminBootstrapTest {
     @Test
     void failsWhenCredentialsAreMissing() {
         ReflectionTestUtils.setField(adminBootstrap, "email", "");
-        when(userRepository.existsByRole(UserRole.ADMIN)).thenReturn(false);
+        when(userRepository.existsByRolesContaining(UserRole.ADMIN)).thenReturn(false);
 
         assertThatThrownBy(() -> adminBootstrap.run(null))
                 .isInstanceOf(IllegalStateException.class)
@@ -81,7 +81,7 @@ class AdminBootstrapTest {
 
     @Test
     void ignoresConcurrentUniqueConstraintFailure() {
-        when(userRepository.existsByRole(UserRole.ADMIN)).thenReturn(false);
+        when(userRepository.existsByRolesContaining(UserRole.ADMIN)).thenReturn(false);
         when(passwordEncoder.encode("Secret123!")).thenReturn("{bcrypt}hash");
         when(userRepository.saveAndFlush(any(User.class)))
                 .thenThrow(new DataIntegrityViolationException("duplicate"));

@@ -4,7 +4,7 @@ import com.afperdomo.bodegatech.common.exception.EmailAlreadyExistsException;
 import com.afperdomo.bodegatech.common.exception.RegistrationDisabledException;
 import com.afperdomo.bodegatech.module.auth.controller.AuthController;
 import com.afperdomo.bodegatech.module.auth.dto.response.AuthUserDto;
-import com.afperdomo.bodegatech.module.auth.entity.UserRole;
+import com.afperdomo.bodegatech.module.user.enums.UserRole;
 import com.afperdomo.bodegatech.module.auth.service.AuthService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -46,7 +46,7 @@ class AuthApiContractTest {
                 .id(UUID.randomUUID())
                 .name("Ana Pérez")
                 .email("ana@example.com")
-                .role(UserRole.OPERADOR)
+                .roles(java.util.Set.of(UserRole.OPERADOR))
                 .isActive(true)
                 .build();
     }
@@ -65,7 +65,7 @@ class AuthApiContractTest {
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.message").value("Cuenta creada exitosamente"))
                 .andExpect(jsonPath("$.data.email").value("ana@example.com"))
-                .andExpect(jsonPath("$.data.role").value("OPERADOR"));
+                .andExpect(jsonPath("$.data.roles[0]").value("OPERADOR"));
     }
 
     @Test

@@ -17,7 +17,7 @@ describe('LoginComponent', () => {
     id: 'user-1',
     name: 'Ana Pérez',
     email: 'ana@example.com',
-    role: 'OPERADOR',
+    roles: ['OPERADOR'],
     isActive: true,
   };
 

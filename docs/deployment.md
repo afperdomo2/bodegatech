@@ -106,6 +106,9 @@ Activar perfil: `java -jar bodegatech.jar --spring.profiles.active=prod`
 - Sin una tabla de sesiones compartida, un reinicio del backend cierra las sesiones activas;
   los usuarios con remember-me vuelven a entrar automáticamente. Para varias instancias o
   sesiones persistentes, añadir Spring Session JDBC sobre PostgreSQL.
+- La revocación de sesiones al desactivar un usuario usa `SessionRegistry`, que es por
+  instancia. Con varias instancias, Spring Session JDBC/Redis es obligatorio para revocar
+  en todas.
 - El primer `ADMIN` se crea con `APP_ADMIN_BOOTSTRAP_ENABLED=true` y las variables
   `APP_ADMIN_*`; el bootstrap es idempotente y no actualiza la contraseña si el admin ya existe.
 

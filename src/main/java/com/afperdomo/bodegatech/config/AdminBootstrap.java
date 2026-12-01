@@ -1,8 +1,8 @@
 package com.afperdomo.bodegatech.config;
 
-import com.afperdomo.bodegatech.module.auth.entity.User;
-import com.afperdomo.bodegatech.module.auth.entity.UserRole;
-import com.afperdomo.bodegatech.module.auth.repository.UserRepository;
+import com.afperdomo.bodegatech.module.user.entity.User;
+import com.afperdomo.bodegatech.module.user.enums.UserRole;
+import com.afperdomo.bodegatech.module.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -14,6 +14,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * Crea el primer usuario ADMIN a partir de variables de entorno.
@@ -42,7 +43,7 @@ public class AdminBootstrap implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        if (userRepository.existsByRole(UserRole.ADMIN)) {
+        if (userRepository.existsByRolesContaining(UserRole.ADMIN)) {
             return;
         }
         if (email.isBlank() || password.isBlank()) {
@@ -54,7 +55,7 @@ public class AdminBootstrap implements ApplicationRunner {
                 .name(name.trim())
                 .email(email.trim().toLowerCase(Locale.ROOT))
                 .passwordHash(passwordEncoder.encode(password))
-                .role(UserRole.ADMIN)
+                .roles(Set.of(UserRole.ADMIN))
                 .isActive(true)
                 .build();
 

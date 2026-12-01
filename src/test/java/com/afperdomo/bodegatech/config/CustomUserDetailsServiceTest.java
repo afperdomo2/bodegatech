@@ -1,8 +1,8 @@
 package com.afperdomo.bodegatech.config;
 
-import com.afperdomo.bodegatech.module.auth.entity.User;
-import com.afperdomo.bodegatech.module.auth.entity.UserRole;
-import com.afperdomo.bodegatech.module.auth.repository.UserRepository;
+import com.afperdomo.bodegatech.module.user.entity.User;
+import com.afperdomo.bodegatech.module.user.enums.UserRole;
+import com.afperdomo.bodegatech.module.user.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -12,6 +12,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 
 import java.util.Optional;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -32,7 +33,7 @@ class CustomUserDetailsServiceTest {
                 .name("Admin")
                 .email("admin@example.com")
                 .passwordHash("{bcrypt}hash")
-                .role(UserRole.ADMIN)
+                .roles(Set.of(UserRole.ADMIN))
                 .isActive(true)
                 .build();
         when(userRepository.findByEmailIgnoreCase("admin@example.com")).thenReturn(Optional.of(user));
@@ -53,7 +54,7 @@ class CustomUserDetailsServiceTest {
                 .name("Operador")
                 .email("operador@example.com")
                 .passwordHash("hash")
-                .role(UserRole.OPERADOR)
+                .roles(Set.of(UserRole.OPERADOR))
                 .isActive(false)
                 .build();
         when(userRepository.findByEmailIgnoreCase("operador@example.com")).thenReturn(Optional.of(user));

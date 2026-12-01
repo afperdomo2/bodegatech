@@ -44,7 +44,7 @@ class AuthSecurityIntegrationTest extends AbstractPostgresIntegrationSupport {
                                 """.formatted(email, password)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.email").value(email))
-                .andExpect(jsonPath("$.data.role").value("OPERADOR"));
+                .andExpect(jsonPath("$.data.roles[0]").value("OPERADOR"));
 
         MvcResult login = mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)

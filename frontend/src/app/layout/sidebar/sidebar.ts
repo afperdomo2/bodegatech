@@ -1,7 +1,8 @@
-import { Component, input, output } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { LogoMark } from '../../shared/components/logo-mark/logo-mark';
+import { AuthService } from '../../core/auth/auth.service';
 
 interface MenuItem {
   label: string;
@@ -24,14 +25,18 @@ interface _MenuSection {
   styleUrl: './sidebar.scss',
 })
 export class SidebarComponent {
+  private auth = inject(AuthService);
+
   isSidebarOpen = input(false);
   sidebarToggled = output<void>();
 
-  mainMenuItems: MenuItem[] = [
+  readonly mainMenuItems = computed<MenuItem[]>(() => [
     { label: 'Dashboard', path: '/dashboard', icon: 'dashboard' },
     { label: 'Reportes', path: '/reports', icon: 'assessment' },
-    { label: 'Administración', path: '/admin', icon: 'admin_panel_settings' },
-  ];
+    ...(this.auth.isAdmin()
+      ? [{ label: 'Administración', path: '/admin', icon: 'admin_panel_settings' }]
+      : []),
+  ]);
 
   inventoryMenuItems: MenuItem[] = [
     { label: 'Inventario', path: '/inventory', icon: 'inventory_2', exact: true },
@@ -67,4 +72,3 @@ export class SidebarComponent {
     return "'FILL' 0";
   }
 }
-

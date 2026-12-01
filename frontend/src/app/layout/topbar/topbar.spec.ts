@@ -10,7 +10,7 @@ describe('TopbarComponent', () => {
     id: '1',
     name: 'Ana Pérez',
     email: 'ana@bodegatech.local',
-    role: 'ADMIN' as const,
+    roles: ['ADMIN'] as const,
     isActive: true,
   });
 
