@@ -29,3 +29,6 @@ databaseChangeLog:
   - include:
       file: db/changelog/V20261130002__user_roles_soft_delete_and_last_login.sql
       relativeToChangelogFile: false
+  - include:
+      file: db/changelog/V20261201001__add_idx_inventory_movements_created_at.sql
+      relativeToChangelogFile: false

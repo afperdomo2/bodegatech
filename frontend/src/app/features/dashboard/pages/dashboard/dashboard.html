@@ -2,39 +2,59 @@
   <!-- Page Header with Actions -->
   <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
     <div>
-      <bt-page-header title="Dashboard" subtitle="Resumen de tu sistema de inventario">
-      </bt-page-header>
+      <bt-page-header
+        title="Dashboard"
+        subtitle="Resumen de tu sistema de inventario"
+      ></bt-page-header>
     </div>
     <div class="flex flex-col sm:flex-row gap-3">
-      <button
-        type="button"
-        class="flex items-center justify-center gap-2 px-4 py-2 bg-surface-100 text-surface-700 font-medium rounded-lg hover:bg-surface-200 transition-colors"
+      <bt-button
+        variant="secondary"
+        icon="refresh"
+        [loading]="state.isLoading()"
+        loadingLabel="Actualizando..."
+        ariaLabel="Actualizar resumen"
+        (click)="reload()"
       >
-        <span class="material-symbols-outlined text-lg">calendar_today</span>
-        <span class="hidden sm:inline">Hoy</span>
-      </button>
-      <button
-        type="button"
-        class="flex items-center justify-center gap-2 px-4 py-2 bg-primary text-on-primary font-medium rounded-lg hover:bg-on-primary-fixed-variant transition-colors"
-      >
-        <span class="material-symbols-outlined text-lg">download</span>
-        <span class="hidden sm:inline">Exportar</span>
-      </button>
+        Actualizar
+      </bt-button>
     </div>
   </div>
 
+  @if (state.hasError()) {
+    <div
+      class="flex flex-col sm:flex-row sm:items-center gap-3 rounded-lg border border-error/30 bg-error-container p-4 text-on-error-container"
+      role="alert"
+    >
+      <span class="material-symbols-outlined" aria-hidden="true">error</span>
+      <p class="flex-1 text-sm">{{ state.error() }}</p>
+      <bt-button variant="link" (click)="reload()">Reintentar</bt-button>
+    </div>
+  }
+
   <!-- KPI Cards Grid -->
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
-    @for (stat of stats(); track stat.title) {
-      <bt-stat-card
-        [title]="stat.title"
-        [value]="stat.value"
-        [trendValue]="stat.trendValue"
-        [trendIcon]="stat.trendIcon"
-        [icon]="stat.icon"
-        [variant]="stat.variant"
-      >
-      </bt-stat-card>
+    @if (state.isLoading() && !state.summary()) {
+      @for (placeholder of cardPlaceholders; track placeholder) {
+        <div class="bg-white rounded-lg p-6 shadow-sm border border-surface-200" aria-hidden="true">
+          <bt-skeleton variant="circle" width="3rem" height="3rem" />
+          <div class="mt-4 space-y-2">
+            <bt-skeleton variant="text" />
+            <bt-skeleton variant="text" width="70%" />
+          </div>
+        </div>
+      }
+    } @else {
+      @for (stat of stats(); track stat.title) {
+        <bt-stat-card
+          [title]="stat.title"
+          [value]="stat.value"
+          [trendValue]="stat.trendValue"
+          [trendIcon]="stat.trendIcon"
+          [icon]="stat.icon"
+          [variant]="stat.variant"
+        ></bt-stat-card>
+      }
     }
   </div>
 
@@ -44,9 +64,21 @@
     <div
       class="lg:col-span-2 bg-surface-container-lowest rounded-lg p-4 md:p-6 shadow-sm border border-outline-variant"
     >
-      <h2 class="text-lg font-semibold text-on-surface mb-4">Movimientos de Stock</h2>
+      <h2 class="text-lg font-semibold text-on-surface">Movimientos de Stock</h2>
+      <p class="text-sm text-on-surface-variant mb-4">
+        Unidades que entraron y salieron en los últimos {{ seriesDays }} días
+      </p>
       <div class="relative h-72">
-        <canvas #barChartCanvas></canvas>
+        <canvas
+          #barChartCanvas
+          role="img"
+          aria-label="Unidades de entrada y salida por día en los últimos 7 días"
+        ></canvas>
+        @if (state.isLoading() && !state.summary()) {
+          <div class="absolute inset-0 bg-surface-container-lowest" aria-hidden="true">
+            <bt-skeleton height="100%" />
+          </div>
+        }
       </div>
     </div>
 
@@ -57,13 +89,19 @@
       <h2 class="text-lg font-semibold text-on-surface mb-4">Actividad Reciente</h2>
       <div class="space-y-3 max-h-80 overflow-y-auto">
         @for (activity of activities(); track activity.id) {
-          <div [class]="'flex gap-3 p-3 rounded-lg ' + getActivityBgColor(activity.type)">
+          <div
+            [class]="
+              'flex gap-3 p-3 rounded-lg ' +
+              (activity.isEntry ? 'bg-success/10' : 'bg-secondary/10')
+            "
+          >
             <div class="flex-shrink-0">
               <span
                 [class]="
                   'material-symbols-outlined flex items-center justify-center w-8 h-8 rounded-full ' +
-                  getActivityIconColor(activity.type)
+                  (activity.isEntry ? 'text-success' : 'text-secondary')
                 "
+                aria-hidden="true"
               >
                 {{ activity.icon }}
               </span>
@@ -75,6 +113,16 @@
               <p class="text-xs text-on-surface-variant mt-1">{{ activity.timestamp }}</p>
             </div>
           </div>
+        } @empty {
+          @if (state.isLoading()) {
+            <div class="space-y-3" aria-hidden="true">
+              <bt-skeleton variant="block" height="4rem" />
+              <bt-skeleton variant="block" height="4rem" />
+              <bt-skeleton variant="block" height="4rem" />
+            </div>
+          } @else {
+            <p class="text-sm text-on-surface-variant">Sin movimientos registrados.</p>
+          }
         }
       </div>
     </div>

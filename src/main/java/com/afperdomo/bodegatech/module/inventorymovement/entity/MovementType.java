@@ -21,4 +21,13 @@ public enum MovementType {
     public String getDisplayName() {
         return displayName;
     }
+
+    /**
+     * Indica si el movimiento suma stock.
+     *
+     * @return {@code true} para entradas y ajustes positivos; {@code false} para salidas
+     */
+    public boolean isStockIncrease() {
+        return this == PURCHASE_ENTRY || this == TRANSFER_ENTRY || this == ADJUSTMENT_POS;
+    }
 }

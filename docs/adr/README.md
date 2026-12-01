@@ -27,6 +27,7 @@ ADR.
 | [0010](0010-autenticacion-con-sesion-http-only.md) | Autenticación con sesión `HttpOnly` y remember-me persistente | Aceptada | 2026-11-30 |
 | [0011](0011-gestion-de-usuarios-multi-rol-y-soft-delete.md) | Gestión de usuarios con multi-rol, soft delete y autorización por método | Aceptada (reset sustituido por 0012) | 2026-12-01 |
 | [0012](0012-autoservicio-de-perfil-y-contrasena.md) | Autoservicio de perfil y contraseña; sin reset administrativo | Aceptada | 2026-12-01 |
+| [0013](0013-endpoint-agregado-de-dashboard.md) | Endpoint agregado de solo lectura para el dashboard | Aceptada | 2026-12-01 |
 
 > Las seis primeras decisiones se tomaron antes de crear este registro y se reconstruyeron a
 > posteriori; por eso todas llevan la misma fecha. A partir de ahora cada ADR se escribe cuando se

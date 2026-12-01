@@ -16,6 +16,7 @@ import type {
   InventoryMovementSummaryDto,
   MovementDetailDto,
 } from '../app/core/models/responses/movement.responses';
+import type { DashboardSummaryDto } from '../app/core/models/responses/dashboard.responses';
 import type {
   ProductDetail,
   ProductDto,
@@ -356,6 +357,47 @@ export function movement(overrides: Partial<InventoryMovementDto> = {}): Invento
     observations: 'Ingreso por compra',
     detailCount: 1,
     details: [movementDetail()],
+    ...overrides,
+  };
+}
+
+// ========== Dashboard ==========
+
+export function dashboardSummary(
+  overrides: Partial<DashboardSummaryDto> = {},
+): DashboardSummaryDto {
+  return {
+    kpis: {
+      inventoryValue: 1245000,
+      lowStockCount: 14,
+      criticalStockCount: 2,
+      activeWarehouses: 3,
+      inactiveWarehouses: 2,
+      movementsToday: 27,
+      movementsTrendPct: 8,
+    },
+    movementSeries: [
+      { date: '2026-11-25', entries: 120, exits: 85 },
+      { date: '2026-11-26', entries: 0, exits: 40 },
+    ],
+    recentMovements: [
+      {
+        id: 'mov-1',
+        type: MovementType.PURCHASE_ENTRY,
+        warehouseName: 'Bodega Central',
+        units: 50,
+        itemCount: 1,
+        occurredAt: '2026-11-20T14:00:00',
+      },
+      {
+        id: 'mov-2',
+        type: MovementType.SALE_EXIT,
+        warehouseName: 'Bodega Norte',
+        units: 5,
+        itemCount: 1,
+        occurredAt: '2026-11-19T09:00:00',
+      },
+    ],
     ...overrides,
   };
 }

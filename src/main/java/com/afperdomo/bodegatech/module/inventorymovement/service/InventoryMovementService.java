@@ -153,9 +153,7 @@ public class InventoryMovementService {
     }
 
     private boolean isEntryType(MovementType type) {
-        return type == MovementType.PURCHASE_ENTRY
-                || type == MovementType.TRANSFER_ENTRY
-                || type == MovementType.ADJUSTMENT_POS;
+        return type.isStockIncrease();
     }
 
     private Inventory createInventory(Product product, Warehouse warehouse) {

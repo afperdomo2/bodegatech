@@ -67,3 +67,9 @@ export const getMovementTypeLabel = (type: MovementType): string => {
 export const getMovementTypeOption = (type: MovementType): MovementTypeOption | undefined => {
   return MOVEMENT_TYPE_OPTIONS.find((opt) => opt.value === type);
 };
+
+/** Indica si el tipo de movimiento suma stock (espejo de `MovementType.isStockIncrease`). */
+export const isStockIncrease = (type: MovementType): boolean =>
+  type === MovementType.PURCHASE_ENTRY ||
+  type === MovementType.TRANSFER_ENTRY ||
+  type === MovementType.ADJUSTMENT_POS;

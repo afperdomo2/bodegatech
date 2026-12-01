@@ -22,7 +22,8 @@ import java.util.List;
 @Entity
 @Table(name = "inventory_movements", indexes = {
         @Index(name = "idx_inventory_movements_warehouse_id", columnList = "warehouse_id"),
-        @Index(name = "idx_inventory_movements_supplier_id", columnList = "supplier_id")
+        @Index(name = "idx_inventory_movements_supplier_id", columnList = "supplier_id"),
+        @Index(name = "idx_inventory_movements_created_at", columnList = "created_at")
 })
 @EqualsAndHashCode(callSuper = true)
 public class InventoryMovement extends BaseEntity {

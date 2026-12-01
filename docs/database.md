@@ -241,7 +241,7 @@ no se repite; un UNIQUE compuesto cubre su primera columna.
 | `products` | `is_active`, `category_id`, `unit_id`, `supplier_id` | Filtros y joins del catálogo |
 | `product_images` | `product_id`, `(product_id, created_at)`, `status` | Galería ordenada por fecha y barrido por estado |
 | `inventories` | `warehouse_id`, `product_id` | Stock por bodega/producto |
-| `inventory_movements` | `warehouse_id`, `supplier_id` | Historial filtrado |
+| `inventory_movements` | `warehouse_id`, `supplier_id`, `created_at` | Historial filtrado y resumen diario del dashboard |
 | `movement_details` | `movement_id`, `product_id` | Detalle del movimiento y trazabilidad por producto |
 
 Además de la PK, cuentan los índices implícitos de cada UNIQUE. Eso deja **7 índices** en
@@ -261,6 +261,9 @@ Además de la PK, cuentan los índices implícitos de cada UNIQUE. Eso deja **7 
 | `V20260510006` | `create_product_images.sql` | `product_images` |
 | `V20260510007` | `create_inventories.sql` | `inventories` |
 | `V20260510008` | `create_inventory_movements.sql` | `inventory_movements` + `movement_details` |
+| `V20261130001` | `create_users_and_remember_me.sql` | `users` + `persistent_logins` |
+| `V20261130002` | `user_roles_soft_delete_and_last_login.sql` | `user_roles`, `last_login_at`, `deleted_at` |
+| `V20261201001` | `add_idx_inventory_movements_created_at.sql` | Índice `created_at` para el resumen del dashboard |
 
 Orden de aplicación: el de los `include` en `db.changelog-master.yaml`, que es cronológico.
 Nunca se modifica un archivo ya aplicado (ver

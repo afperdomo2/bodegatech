@@ -3,6 +3,7 @@ import {
   MovementType,
   getMovementTypeLabel,
   getMovementTypeOption,
+  isStockIncrease,
 } from './movement-type.constants';
 import { UNIT_TYPE_OPTIONS, UnitType, getUnitTypeLabel } from './unit-type.constants';
 
@@ -45,6 +46,15 @@ describe('Constants', () => {
     it('getMovementTypeOption retorna la opción completa o undefined', () => {
       expect(getMovementTypeOption(MovementType.SALE_EXIT)?.icon).toBe('point_of_sale');
       expect(getMovementTypeOption('UNKNOWN_TYPE' as MovementType)).toBeUndefined();
+    });
+
+    it('isStockIncrease marca entradas y ajustes positivos', () => {
+      expect(isStockIncrease(MovementType.PURCHASE_ENTRY)).toBe(true);
+      expect(isStockIncrease(MovementType.TRANSFER_ENTRY)).toBe(true);
+      expect(isStockIncrease(MovementType.ADJUSTMENT_POS)).toBe(true);
+      expect(isStockIncrease(MovementType.SALE_EXIT)).toBe(false);
+      expect(isStockIncrease(MovementType.TRANSFER_EXIT)).toBe(false);
+      expect(isStockIncrease(MovementType.ADJUSTMENT_NEG)).toBe(false);
     });
   });
 

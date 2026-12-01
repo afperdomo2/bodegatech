@@ -131,6 +131,7 @@ o `Specification`. La definición de terminado y la matriz de decisión están e
 | `unit` | `/api/units` | `GET`, `GET /{id}`, `GET /{id}/related`, `POST`, `PATCH /{id}`, `DELETE /{id}` |
 | `inventory` | `/api/inventories` | `GET`, `GET /{id}` (consulta; los cambios entran por movimientos) |
 | `inventorymovement` | `/api/movements` | `GET`, `GET /{id}`, `POST`, `POST /{id}/details` |
+| `dashboard` | `/api/dashboard` | `GET /summary` (solo lectura, agregados de inventario y movimientos) |
 | `auth` | `/api/auth` | `POST /register`, `POST /login`, `GET /me`, `PATCH /me`, `PATCH /password`, `POST /logout` |
 | `user` | `/api/users` | `GET`, `GET /stats`, `GET /{id}`, `POST`, `PATCH /{id}`, `DELETE /{id}` (solo ADMIN) |
 
@@ -497,6 +498,7 @@ Cada decisión, con su contexto, alternativas y consecuencias, vive como **ADR**
 | Autenticación con sesión `HttpOnly` + remember-me | Revocación inmediata; sin JWT; mobile futuro con token opaco | [0010](adr/0010-autenticacion-con-sesion-http-only.md) |
 | Multi-rol + soft delete de usuarios | Tabla `user_roles`, `deleted_at` separado de `is_active`, revocación de sesiones | [0011](adr/0011-gestion-de-usuarios-multi-rol-y-soft-delete.md) |
 | Perfil y contraseña autoservicio | `PATCH /api/auth/me` y `/password`; sin reset administrativo | [0012](adr/0012-autoservicio-de-perfil-y-contrasena.md) |
+| Endpoint agregado del dashboard | Un `GET /api/dashboard/summary`; módulo de solo lectura sin entidad ni CRUD | [0013](adr/0013-endpoint-agregado-de-dashboard.md) |
 
 ---
 
