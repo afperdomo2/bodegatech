@@ -1,5 +1,6 @@
 package com.afperdomo.bodegatech.module.dashboard.service;
 
+import com.afperdomo.bodegatech.common.util.TrendCalculator;
 import com.afperdomo.bodegatech.module.dashboard.dto.response.DailyMovementDto;
 import com.afperdomo.bodegatech.module.dashboard.dto.response.DashboardKpisDto;
 import com.afperdomo.bodegatech.module.dashboard.dto.response.DashboardSummaryDto;
@@ -119,11 +120,7 @@ public class DashboardService {
      * actividad vale 0 %, evitando divisiones por cero.
      */
     private double trendPercentage(long today, long yesterday) {
-        if (yesterday == 0) {
-            return today == 0 ? 0.0 : 100.0;
-        }
-        double percentage = (today - yesterday) * 100.0 / yesterday;
-        return Math.round(percentage * 10.0) / 10.0;
+        return TrendCalculator.percentage(today, yesterday);
     }
 
     private long valueOf(Long value) {

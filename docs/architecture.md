@@ -133,6 +133,7 @@ o `Specification`. La definición de terminado y la matriz de decisión están e
 | `inventory` | `/api/inventories` | `GET`, `GET /{id}` (consulta; los cambios entran por movimientos) |
 | `inventorymovement` | `/api/movements` | `GET`, `GET /{id}`, `POST`, `POST /{id}/details` |
 | `dashboard` | `/api/dashboard` | `GET /summary` (solo lectura, agregados de inventario y movimientos) |
+| `report` | `/api/reports` | `GET /summary?days=` (solo lectura, periodo vs periodo anterior) |
 | `auth` | `/api/auth` | `POST /register`, `POST /login`, `GET /me`, `PATCH /me`, `PATCH /password`, `POST /logout` |
 | `user` | `/api/users` | `GET`, `GET /stats`, `GET /{id}`, `POST`, `PATCH /{id}`, `DELETE /{id}` (solo ADMIN) |
 
@@ -501,6 +502,7 @@ Cada decisión, con su contexto, alternativas y consecuencias, vive como **ADR**
 | Multi-rol + soft delete de usuarios | Tabla `user_roles`, `deleted_at` separado de `is_active`, revocación de sesiones | [0011](adr/0011-gestion-de-usuarios-multi-rol-y-soft-delete.md) |
 | Perfil y contraseña autoservicio | `PATCH /api/auth/me` y `/password`; sin reset administrativo | [0012](adr/0012-autoservicio-de-perfil-y-contrasena.md) |
 | Endpoint agregado del dashboard | Un `GET /api/dashboard/summary`; módulo de solo lectura sin entidad ni CRUD | [0013](adr/0013-endpoint-agregado-de-dashboard.md) |
+| Endpoint agregado de reportes | `GET /api/reports/summary`; rotación aproximada porque no hay histórico de stock | [0014](adr/0014-endpoint-agregado-de-reportes.md) |
 
 ---
 

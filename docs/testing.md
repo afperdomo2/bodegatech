@@ -13,17 +13,17 @@
 
 | Métrica | Valor |
 |---|---|
-| Archivos de test | 54 |
-| Tests definidos | 449 |
-| Tests ejecutados | 449 |
+| Archivos de test | 58 |
+| Tests definidos | 470 |
+| Tests ejecutados | 470 |
 | Tests omitidos | 0 |
 | Fallos | 0 |
-| Tests unitarios | 308 |
-| Tests de contrato HTTP | 72 |
-| Tests de integración | 68 |
+| Tests unitarios | 320 |
+| Tests de contrato HTTP | 75 |
+| Tests de integración | 74 |
 | Smoke | 1 |
-| Cobertura de líneas (JaCoCo) | 95.5% |
-| Cobertura de ramas (JaCoCo) | 86.1% |
+| Cobertura de líneas (JaCoCo) | 95.7% |
+| Cobertura de ramas (JaCoCo) | 85.6% |
 
 Verificado con `./gradlew test jacocoTestReport` (Docker en ejecución).
 Duración aproximada: **65 s** solo tests, **70 s** incluyendo el reporte.
@@ -32,23 +32,24 @@ Duración aproximada: **65 s** solo tests, **70 s** incluyendo el reporte.
 
 | Técnica | Tests | Dónde |
 |---|---|---|
-| Unitarios sin Mockito | 86 | SKU, paginación, errores, API key, entry points y mappers |
-| Unitarios con Mockito | 222 | Servicios, controladores, auth, usuarios e imágenes |
-| Contrato HTTP (`@WebMvcTest`) | 72 | Todos los controladores, incluidos auth y usuarios |
-| Integración con Testcontainers | 68 | Repositorios, Specifications, Actuator, seguridad y usuarios |
+| Unitarios sin Mockito | 90 | SKU, paginación, errores, API key, entry points y mappers |
+| Unitarios con Mockito | 230 | Servicios, controladores, auth, usuarios e imágenes |
+| Contrato HTTP (`@WebMvcTest`) | 75 | Todos los controladores, incluidos auth y usuarios |
+| Integración con Testcontainers | 74 | Repositorios, Specifications, Actuator, seguridad y usuarios |
 | Smoke | 1 | Arranque del contexto completo |
 
 ## 2. Inventario de suites
 
-### Unitarios (308)
+### Unitarios (320)
 
 | Archivo | Tests | Qué cubre |
 |---|---|---|
 | `common/util/SkuGeneratorTest` | 15 | Normalización, formato, reintentos, colisiones y reloj inyectado |
 | `common/util/PaginationTest` | 3 | Página 1-based de la API a 0-based de Spring Data |
 | `common/util/S3PresignedUrlGeneratorTest` | 6 | `fileKey`, extensión, expiración, DTO |
-| `common/logging/LevelColorConverterTest` | 7 | Mapa nivel → código ANSI, color por defecto y respeto por `spring.output.ansi.enabled` |
-| `common/specification/TextSearchTest` | 3 | Búsqueda nula, en blanco y normalización del término |
+| `common/util/TrendCalculatorTest` | 4 | Variación porcentual con base cero y nulls |
+| `common/specification/TextSearchTest` | 3 | Patrón `LIKE` nulo, vacío y normalizado |
+| `common/logging/LevelColorConverterTest` | 7 | Nivel → ANSI y respeto de `ansi.enabled` |
 | `common/exception/GlobalExceptionHandlerTest` | 29 | `ProblemDetail`, traducción de tipos, ramas de SpringDoc y errores de auth |
 | `config/ApiKeyInterceptorTest` | 5 | Header `X-Internal-Api-Key` |
 | `config/AdminBootstrapTest` | 4 | Creación idempotente del admin, credenciales faltantes y conflicto |
@@ -67,12 +68,13 @@ Duración aproximada: **65 s** solo tests, **70 s** incluyendo el reporte.
 | `module/inventory/InventoryServiceTest` | 7 | Filtros, `lowStock`, cantidad disponible |
 | `module/inventorymovement/InventoryMovementServiceTest` | 22 | Entradas/salidas, stock insuficiente, detalles |
 | `module/dashboard/DashboardServiceTest` | 8 | Composición del resumen, serie con huecos, variación y actividad |
+| `module/report/ReportServiceTest` | 8 | Indicadores, rotación, serie diaria/semanal y tendencia del ranking |
 | `module/unit/MeasurementUnitServiceTest` | 34 | Unidad base/derivada, inmutabilidad, conversiones |
 | `module/inventory/mapper/InventoryMapperTest` | 7 | Cantidad disponible, stock bajo, URL pública y nulls |
 | `module/inventorymovement/mapper/InventoryMovementMapperTest` | 7 | Resumen, detalles, URLs y nulls |
 | `module/product/mapper/ProductMapperTest` | 8 | Relaciones, imágenes READY, URLs y nulls |
 
-### Contrato HTTP (72)
+### Contrato HTTP (75)
 
 | Archivo | Tests | Qué cubre |
 |---|---|---|
@@ -88,12 +90,13 @@ Duración aproximada: **65 s** solo tests, **70 s** incluyendo el reporte.
 | `module/auth/AuthApiContractTest` | 13 | Registro, login, `/me`, perfil, contraseña, logout, 400, 401, 403 y 409 |
 | `module/user/UserApiContractTest` | 9 | Listado, stats, detalle, CRUD y errores |
 | `module/dashboard/DashboardApiContractTest` | 3 | Envelope, acotado de `days` y 500 `ProblemDetail` |
+| `module/report/ReportApiContractTest` | 3 | Envelope, acotado de `days` y 500 `ProblemDetail` |
 
-### Integración (68)
+### Integración (74)
 
 | Archivo | Tests | Qué cubre |
 |---|---|---|
-| `module/product/ProductRepositoryTest` | 12 | `findAllActive/Inactive`, `findByIdActive`, barcode, `skuExists` y listados sin N+1 (conteo de sentencias) |
+| `module/product/ProductRepositoryTest` | 13 | `findAllActive/Inactive`, `findByIdActive`, barcode, `skuExists` y listados sin N+1 (conteo de sentencias) |
 | `module/category/CategoryRepositoryTest` | 4 | `findByNameIgnoreCase`, `findByIdActive`, `countByCategoryId` |
 | `module/unit/MeasurementUnitRepositoryTest` | 6 | `allExistAndActive`, unidad base por tipo, orden por factor |
 | `module/inventory/InventoryRepositoryTest` | 5 | Producto-bodega, existencia, `findByIdRaw` |
@@ -107,6 +110,7 @@ Duración aproximada: **65 s** solo tests, **70 s** incluyendo el reporte.
 | `module/user/UserSpecificationsTest` | 1 | Filtros por rol, estado, búsqueda y eliminados |
 | `module/user/UserRepositoryTest` | 2 | Búsqueda por email case-insensitive y rol |
 | `module/dashboard/DashboardRepositoryTest` | 5 | Valor a costo, stock bajo, bodegas, serie diaria y actividad |
+| `module/report/ReportRepositoryTest` | 5 | Ventanas actual/anterior, rupturas, serie y ranking |
 
 ### Smoke (1)
 
@@ -139,8 +143,8 @@ Duración aproximada: **65 s** solo tests, **70 s** incluyendo el reporte.
 
 | Contador | Cobertura |
 |---|---|
-| Líneas | 95.5% (1620/1696) |
-| Ramas | 86.1% (470/546) |
+| Líneas | 95.7% (1709/1786) |
+| Ramas | 85.6% (500/584) |
 | Instrucciones | 96.3% |
 | Métodos | 93.4% (385/412) |
 | Clases | 100% (75/75) |
@@ -226,7 +230,7 @@ make test                  # backend + frontend
 > separar por tipo usa **el sufijo**, no el paquete: `module.product.*` mezcla
 > unitarios, contrato y repositorio.
 
-### Unitarios — 308 tests, sin Docker
+### Unitarios — 320 tests, sin Docker
 
 ```bash
 ./gradlew test \
@@ -240,7 +244,7 @@ make test                  # backend + frontend
 
 `*ServiceTest` también incluye `ProductImageServiceTest`.
 
-### Contrato HTTP — 72 tests, sin Docker
+### Contrato HTTP — 75 tests, sin Docker
 
 ```bash
 ./gradlew test \
@@ -268,7 +272,7 @@ make test                  # backend + frontend
 ./gradlew test --tests "*ApplicationTests"
 ```
 
-### Suite completa — 449 tests, con Docker
+### Suite completa — 470 tests, con Docker
 
 ```bash
 ./gradlew test

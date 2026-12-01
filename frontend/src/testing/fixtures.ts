@@ -17,6 +17,7 @@ import type {
   MovementDetailDto,
 } from '../app/core/models/responses/movement.responses';
 import type { DashboardSummaryDto } from '../app/core/models/responses/dashboard.responses';
+import type { ReportSummaryDto } from '../app/core/models/responses/report.responses';
 import type {
   ProductDetail,
   ProductDto,
@@ -397,6 +398,30 @@ export function dashboardSummary(
         itemCount: 1,
         occurredAt: '2026-11-19T09:00:00',
       },
+    ],
+    ...overrides,
+  };
+}
+
+// ========== Reportes ==========
+
+export function reportSummary(overrides: Partial<ReportSummaryDto> = {}): ReportSummaryDto {
+  return {
+    kpis: {
+      exitVolume: 24592,
+      exitVolumeTrendPct: 12.5,
+      turnover: 4.8,
+      stockoutIncidents: 12,
+      stockoutIncidentsTrendPct: -14.3,
+    },
+    series: [
+      { periodStart: '2026-11-23', entries: 3000, exits: 3200 },
+      { periodStart: '2026-11-30', entries: 2800, exits: 3500 },
+    ],
+    topProducts: [
+      { sku: 'PS-400-001', name: 'Panel Solar 400W', units: 1250, trend: 'UP' },
+      { sku: 'CABLE-MC4-50', name: 'Cable Tipo MC4 50M', units: 890, trend: 'DOWN' },
+      { sku: 'INV-HYB-006', name: 'Inversor Híbrido 6kW', units: 456, trend: 'FLAT' },
     ],
     ...overrides,
   };

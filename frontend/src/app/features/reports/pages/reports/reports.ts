@@ -1,119 +1,191 @@
 import type { AfterViewInit, ElementRef, OnDestroy } from '@angular/core';
-import { Component, signal, ViewChild } from '@angular/core';
-import { StatCard } from '../../../../shared/components/stat-card/stat-card';
-import { PageHeader } from '../../../../shared/components/page-header/page-header';
-import { CommonModule } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ViewChild,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { Chart } from 'chart.js/auto';
+import type { ChartData } from 'chart.js';
+import type {
+  ReportSeriesPointDto,
+  ReportTrend,
+} from '../../../../core/models/responses/report.responses';
+import { formatDate } from '../../../../core/utils/date.utils';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
+import { Skeleton } from '../../../../shared/components/skeleton/skeleton';
+import { StatCard } from '../../../../shared/components/stat-card/stat-card';
+import type { StatCardTrendTone } from '../../../../shared/components/stat-card/stat-card';
+import { ReportStateService } from '../../state/report-state.service';
 
-interface TopProduct {
+interface StatCardView {
+  title: string;
+  value: string;
+  trendValue: string;
+  trendIcon: 'trending_up' | 'trending_down' | 'trending_flat';
+  trendTone: StatCardTrendTone;
+  icon: string;
+  variant: 'primary' | 'secondary' | 'error' | 'warning';
+}
+
+interface TopProductView {
   sku: string;
   name: string;
-  volume: number;
-  trend: 'up' | 'down' | 'flat';
+  units: string;
+  trendIcon: string;
+  trendColor: string;
 }
+
+/** Periodos disponibles en la barra de filtros. */
+const RANGES = [
+  { days: 7, label: '7 Días' },
+  { days: 30, label: '30 Días' },
+  { days: 90, label: 'Trimestre' },
+] as const;
 
 @Component({
   selector: 'bt-reports',
   standalone: true,
-  imports: [StatCard, PageHeader, CommonModule],
+  imports: [StatCard, PageHeader, Skeleton],
   templateUrl: './reports.html',
   styleUrl: './reports.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ReportsComponent implements AfterViewInit, OnDestroy {
   @ViewChild('lineChartCanvas') lineChartCanvas?: ElementRef<HTMLCanvasElement>;
 
+  protected readonly state = inject(ReportStateService);
+
+  protected readonly ranges = RANGES;
+  readonly dateRange = signal(30);
+  protected readonly cardPlaceholders = [1, 2, 3];
+
   private lineChart: Chart | null = null;
+  private chartData: ChartData<'line'> | null = null;
 
-  stats = signal([
-    {
-      title: 'Volumen de Salidas',
-      value: '24,592 unidades',
-      trendValue: '+12.5%',
-      trendIcon: 'trending_up' as const,
-      icon: 'shopping_cart_checkout',
-      variant: 'primary' as const,
-    },
-    {
-      title: 'Tasa de Rotación',
-      value: '4.8x',
-      trendValue: '+0.3x',
-      trendIcon: 'trending_up' as const,
-      icon: 'loop',
-      variant: 'primary' as const,
-    },
-    {
-      title: 'Rupturas de Stock',
-      value: '12 incidencias',
-      trendValue: '-2',
-      trendIcon: 'trending_down' as const,
-      icon: 'warning',
-      variant: 'error' as const,
-    },
-  ]);
+  private readonly quantityFormatter = new Intl.NumberFormat('es-CO', {
+    maximumFractionDigits: 2,
+  });
 
-  topProducts = signal<TopProduct[]>([
-    { sku: 'PS-400-001', name: 'Panel Solar 400W', volume: 1250, trend: 'up' },
-    { sku: 'BAT-LFP-048', name: 'Batería LiFePO4 48V', volume: 892, trend: 'up' },
-    { sku: 'INV-HYB-006', name: 'Inversor Híbrido 6kW', volume: 456, trend: 'flat' },
-    { sku: 'CABLE-MC4-50', name: 'Cable Tipo MC4 50M', volume: 3245, trend: 'up' },
-    { sku: 'STRUCT-RAIL-10', name: 'Estructura Montaje', volume: 890, trend: 'down' },
-  ]);
+  /** Tarjetas KPI derivadas del reporte. */
+  readonly stats = computed<StatCardView[]>(() => {
+    const kpis = this.state.summary()?.kpis;
+    if (!kpis) {
+      return [];
+    }
 
-  dateRange = signal('30');
+    const incidentsTrend = kpis.stockoutIncidentsTrendPct;
+    return [
+      {
+        title: 'Volumen de Salidas',
+        value: `${this.formatQuantity(kpis.exitVolume)} unidades`,
+        trendValue: this.formatTrend(kpis.exitVolumeTrendPct),
+        trendIcon: this.trendIcon(kpis.exitVolumeTrendPct),
+        trendTone: 'auto',
+        icon: 'shopping_cart_checkout',
+        variant: 'primary',
+      },
+      {
+        title: 'Tasa de Rotación',
+        value: `${this.formatQuantity(kpis.turnover)}x`,
+        trendValue: '',
+        trendIcon: 'trending_flat',
+        trendTone: 'neutral',
+        icon: 'loop',
+        variant: 'primary',
+      },
+      {
+        title: 'Rupturas de Stock',
+        value: `${this.formatQuantity(kpis.stockoutIncidents)} incidencias`,
+        trendValue: this.formatTrend(incidentsTrend),
+        trendIcon: this.trendIcon(incidentsTrend),
+        // Menos rupturas es buena noticia: el color no debe seguir al icono.
+        trendTone: 'neutral',
+        icon: 'warning',
+        variant: 'error',
+      },
+    ];
+  });
+
+  /** Ranking de productos con el tono de su tendencia. */
+  readonly topProducts = computed<TopProductView[]>(() =>
+    (this.state.summary()?.topProducts ?? []).map((product) => ({
+      sku: product.sku,
+      name: product.name,
+      units: `${this.formatQuantity(product.units)} unidades`,
+      trendIcon: this.getTrendIcon(product.trend),
+      trendColor: this.getTrendColor(product.trend),
+    })),
+  );
+
+  constructor() {
+    this.state.load(this.dateRange());
+
+    // Sincroniza el gráfico cuando llegan (o cambian) los datos.
+    effect(() => {
+      this.chartData = this.buildChartData(this.state.summary()?.series ?? []);
+      this.updateChart();
+    });
+  }
 
   ngAfterViewInit() {
-    this.initializeCharts();
+    this.createChart();
+    this.updateChart();
   }
 
   ngOnDestroy() {
-    if (this.lineChart) {
-      this.lineChart.destroy();
+    this.lineChart?.destroy();
+  }
+
+  protected selectRange(days: number): void {
+    if (this.dateRange() === days) {
+      return;
+    }
+    this.dateRange.set(days);
+    this.state.load(days);
+  }
+
+  protected reload(): void {
+    this.state.load(this.dateRange());
+  }
+
+  getTrendIcon(trend: ReportTrend): string {
+    switch (trend) {
+      case 'UP':
+        return 'trending_up';
+      case 'DOWN':
+        return 'trending_down';
+      default:
+        return 'trending_flat';
     }
   }
 
-  private initializeCharts() {
+  getTrendColor(trend: ReportTrend): string {
+    switch (trend) {
+      case 'UP':
+        return 'text-success';
+      case 'DOWN':
+        return 'text-error';
+      default:
+        return 'text-surface-500';
+    }
+  }
+
+  private createChart(): void {
     const ctx = this.lineChartCanvas?.nativeElement.getContext('2d');
-    if (!ctx) return;
+    if (!ctx) {
+      return;
+    }
 
     this.lineChart = new Chart(ctx, {
       type: 'line',
-      data: {
-        labels: ['Sem 1', 'Sem 2', 'Sem 3', 'Sem 4', 'Sem 5', 'Sem 6', 'Sem 7', 'Sem 8'],
-        datasets: [
-          {
-            label: 'Salidas',
-            data: [3000, 3500, 3200, 4100, 4500, 4200, 4800, 5200],
-            borderColor: '#003527',
-            backgroundColor: 'rgba(0, 53, 39, 0.05)',
-            borderWidth: 2,
-            tension: 0.4,
-            fill: true,
-            pointBackgroundColor: '#003527',
-            pointBorderColor: '#ffffff',
-            pointBorderWidth: 2,
-            pointRadius: 5,
-            pointHoverRadius: 7,
-          },
-          {
-            label: 'Entradas',
-            data: [2800, 2900, 3100, 3200, 3100, 3300, 3500, 3600],
-            borderColor: '#416656',
-            backgroundColor: 'transparent',
-            borderWidth: 2,
-            borderDash: [5, 5],
-            tension: 0.4,
-            fill: false,
-            pointBackgroundColor: '#416656',
-            pointBorderColor: '#ffffff',
-            pointBorderWidth: 2,
-            pointRadius: 4,
-            pointHoverRadius: 6,
-          },
-        ],
-      },
+      data: this.chartData ?? { labels: [], datasets: [] },
       options: {
         responsive: true,
-        maintainAspectRatio: true,
+        maintainAspectRatio: false,
         interaction: {
           mode: 'index',
           intersect: false,
@@ -125,49 +197,79 @@ export class ReportsComponent implements AfterViewInit, OnDestroy {
             labels: {
               usePointStyle: true,
               padding: 20,
-              font: {
-                size: 12,
-                weight: 500,
-              },
             },
           },
         },
         scales: {
           y: {
             beginAtZero: true,
-            grid: {
-              color: '#e8ebf0',
-            },
+            grid: { color: '#e8ebf0' },
           },
           x: {
-            grid: {
-              display: false,
-            },
+            grid: { display: false },
           },
         },
       },
     });
   }
 
-  getTrendIcon(trend: string) {
-    switch (trend) {
-      case 'up':
-        return 'trending_up';
-      case 'down':
-        return 'trending_down';
-      default:
-        return 'trending_flat';
+  private updateChart(): void {
+    if (!this.lineChart || !this.chartData) {
+      return;
     }
+    this.lineChart.data = this.chartData;
+    this.lineChart.update();
   }
 
-  getTrendColor(trend: string) {
-    switch (trend) {
-      case 'up':
-        return 'text-success';
-      case 'down':
-        return 'text-error';
-      default:
-        return 'text-surface-500';
+  private buildChartData(series: ReportSeriesPointDto[]): ChartData<'line'> {
+    return {
+      labels: series.map((point) => formatDate(`${point.periodStart}T00:00:00`)),
+      datasets: [
+        {
+          label: 'Salidas',
+          data: series.map((point) => point.exits),
+          borderColor: '#003527',
+          backgroundColor: 'rgba(0, 53, 39, 0.05)',
+          borderWidth: 2,
+          tension: 0.4,
+          fill: true,
+          pointBackgroundColor: '#003527',
+          pointBorderColor: '#ffffff',
+          pointBorderWidth: 2,
+          pointRadius: 4,
+          pointHoverRadius: 6,
+        },
+        {
+          label: 'Entradas',
+          data: series.map((point) => point.entries),
+          borderColor: '#416656',
+          backgroundColor: 'transparent',
+          borderWidth: 2,
+          borderDash: [5, 5],
+          tension: 0.4,
+          fill: false,
+          pointBackgroundColor: '#416656',
+          pointBorderColor: '#ffffff',
+          pointBorderWidth: 2,
+          pointRadius: 3,
+          pointHoverRadius: 5,
+        },
+      ],
+    };
+  }
+
+  private trendIcon(value: number): 'trending_up' | 'trending_down' | 'trending_flat' {
+    if (value > 0) {
+      return 'trending_up';
     }
+    return value < 0 ? 'trending_down' : 'trending_flat';
+  }
+
+  private formatTrend(value: number): string {
+    return `${value > 0 ? '+' : ''}${this.formatQuantity(value)}%`;
+  }
+
+  private formatQuantity(value: number): string {
+    return this.quantityFormatter.format(value ?? 0);
   }
 }
