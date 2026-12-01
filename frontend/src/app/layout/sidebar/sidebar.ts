@@ -52,11 +52,6 @@ export class SidebarComponent {
     { label: 'Bodegas', path: '/parametrization/warehouses', icon: 'warehouse' },
   ];
 
-  footerMenuItems: MenuItem[] = [
-    { label: 'Soporte', path: '/support', icon: 'help' },
-    { label: 'Configuración', path: '/settings', icon: 'settings' },
-  ];
-
   closeSidebar(): void {
     this.sidebarToggled.emit();
   }

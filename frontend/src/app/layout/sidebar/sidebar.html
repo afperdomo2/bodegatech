@@ -98,27 +98,6 @@
     }
   </nav>
 
-  <!-- Footer Menu -->
-  <div class="px-3 py-4 border-t border-outline-variant space-y-1 flex-shrink-0">
-    @for (item of footerMenuItems; track item.path) {
-      <a
-        [routerLink]="item.path"
-        routerLinkActive="bg-primary/10 text-primary border-r-4 border-primary font-semibold"
-        [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
-        class="flex items-center gap-3 px-4 py-3 rounded-lg rounded-r-none text-on-surface-variant hover:bg-surface-container transition-all group [&.router-link-active]:text-primary [&.router-link-active]:bg-primary/10"
-        (click)="closeSidebarOnMobile()"
-      >
-        <span
-          class="material-symbols-outlined text-xl group-[&.router-link-active]:text-primary"
-          [style.fontVariationSettings]="getMenuItemFill(item.path)"
-        >
-          {{ item.icon }}
-        </span>
-        <span>{{ item.label }}</span>
-      </a>
-    }
-  </div>
-
   <!-- Mobile overlay close button -->
   <button
     type="button"

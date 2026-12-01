@@ -40,9 +40,11 @@ describe('SidebarComponent', () => {
     expect(text).toContain('Productos');
     expect(text).toContain('Proveedores');
     expect(text).toContain('Bodegas');
+    expect(text).not.toContain('Soporte');
+    expect(text).not.toContain('Configuración');
 
     const links = (fixture.nativeElement as HTMLElement).querySelectorAll('a');
-    expect(links.length).toBe(13);
+    expect(links.length).toBe(11);
   });
 
   it('oculta Administración para usuarios sin rol ADMIN', () => {
@@ -54,7 +56,7 @@ describe('SidebarComponent', () => {
     const links = (fixture.nativeElement as HTMLElement).querySelectorAll('a');
 
     expect(text).not.toContain('Administración');
-    expect(links.length).toBe(12);
+    expect(links.length).toBe(10);
   });
 
   it('emite sidebarToggled al pulsar el botón de cierre', () => {

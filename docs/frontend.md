@@ -124,6 +124,9 @@ Definidos en `src/tailwind.css`. **No inventar duraciones ni easings por compone
   no reutiliza `bt-dropdown-menu`, que es para filtros y orden.
 - `/profile` permite editar el nombre y cambiar la contraseña con la actual; email y roles son
   de solo lectura. El cambio conserva la sesión y cierra las demás.
+- El sidebar no tiene pie de navegación: se retiraron `Soporte` y `Configuración` porque no
+  existían sus rutas y el wildcard los devolvía al dashboard. Si se recuperan, deben traer su
+  ruta y su página; no se añaden enlaces sin destino.
 - `/admin` exige `roleGuard` con `data.roles: ['ADMIN']`; el sidebar oculta la entrada a
   usuarios sin ese rol. Un OPERADOR que entre manualmente vuelve al dashboard.
 - La gestión de usuarios vive en `features/admin/users/`: tabla con estado/roles/búsqueda,
