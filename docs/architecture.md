@@ -52,40 +52,10 @@ Vista completa: la SPA consume la API REST (y Actuator) por HTTP; el backend per
 PostgreSQL vía JPA/Liquibase y delega las imágenes en AWS, donde S3, SQS y Lambda procesan y
 notifican el resultado.
 
-```mermaid
-flowchart TB
-    UI["Angular 21 SPA<br/>localhost:4200"]
-
-    subgraph BACKEND["Backend · Spring Boot 4 · localhost:8080"]
-        API["API REST<br/>/api/**"]
-        ACT["Actuator<br/>/actuator/health"]
-        DOM["Servicios de dominio<br/>product · category · supplier<br/>warehouse · unit · inventory<br/>inventorymovement"]
-        JPA["JPA / Hibernate<br/>+ Liquibase"]
-    end
-
-    DB[("PostgreSQL 16<br/>localhost:5432")]
-
-    subgraph AWS["AWS · aprovisionado con Terraform"]
-        S3[("S3<br/>original + webp")]
-        SQS["SQS + DLQ"]
-        LAMBDA["Lambda<br/>procesamiento WebP"]
-        CW["CloudWatch"]
-    end
-
-    UI -->|"HTTP + JSON"| API
-    API --> DOM
-    DOM --> JPA
-    JPA --> DB
-    ACT -.-> DB
-    DOM -.->|"firma presigned URL"| S3
-    UI -->|"PUT directo (presigned)"| S3
-    S3 -->|"evento *-original.*"| SQS
-    SQS --> LAMBDA
-    LAMBDA -->|"GET original · PUT thumb+medium"| S3
-    LAMBDA -->|"callback interno"| API
-    LAMBDA --> CW
-    S3 -.->|"GET público"| UI
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/architecture-general-dark.png">
+  <img alt="Arquitectura general: SPA Angular, backend Spring Boot con API REST, Actuator, dominio y JPA/Liquibase, PostgreSQL, y S3, SQS, Lambda y CloudWatch en AWS" src="images/architecture-general.png">
+</picture>
 
 **Cómo leerlo**
 
@@ -165,14 +135,10 @@ o `Specification`. La definición de terminado y la matriz de decisión están e
 
 ### 🔁 Flujo de una petición
 
-```
-HTTP ──▶ Controller ──▶ Service ──▶ Repository ──▶ PostgreSQL
-              │             │
-              │             └─ MapStruct: entidad → DTO
-              └─ @Valid + DTO de request (nunca la entidad)
-
-Excepción en cualquier capa ──▶ GlobalExceptionHandler ──▶ ProblemDetail
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/request-flow-dark.png">
+  <img alt="Flujo de una petición: HTTP, Controller con @Valid, Service transaccional, Repository JPA y PostgreSQL; MapStruct mapea entidad a DTO y las excepciones pasan por GlobalExceptionHandler a ProblemDetail" src="images/request-flow.png">
+</picture>
 
 | Capa | Responsabilidad | Reglas |
 |------|-----------------|--------|
@@ -371,24 +337,10 @@ El backend solo conoce `app.aws.*`; no crea recursos.
 El bucket es el punto de encuentro de tres actores (navegador, backend y Lambda): las imágenes
 entran por un `PUT` firmado, se transforman en la Lambda y se leen de vuelta por URL pública.
 
-```
-                          ┌──────────────────────────────┐
-       (1) PUT original   │              S3              │  (6) GET público
- UI ─────────────────────▶│  *-original.jpg              │────────────────▶ UI
- ▲                        │  *-thumb.webp  *-medium.webp │
- │                        └──────┬──────────────────▲────┘
- │                               │ (2) evento       │ (4) PUT webp
- │                               │  *-original.*    │
- │                               ▼                  │
- │                         ┌─────────┐        ┌─────┴──────┐
- │                         │ SQS+DLQ │───────▶│   Lambda   │
- │                         └─────────┘        │ (3) GET    │
- │                                            └─────┬──────┘
- │                                                  │ (5) PATCH
- │                                            ┌─────▼──────┐
- └────────── HTTP /api (devuelve URLs) ───────│  Backend   │
-                                              └────────────┘
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/image-flow-dark.png">
+  <img alt="Flujo de imágenes: la SPA sube el original a S3 con URL firmada, S3 notifica a SQS, Lambda lee el original y escribe thumb/medium WebP, y el backend recibe el callback PATCH" src="images/image-flow.png">
+</picture>
 
 | Paso | Quién | Acción |
 |------|-------|--------|
@@ -435,18 +387,15 @@ un esquema de identidad de usuario.
 El bucket de imágenes no debe confundirse con el bucket de state de Terraform: viven en planos
 distintos.
 
-```
-PLANO DE EJECUCIÓN (cada día)          PLANO DE BOOTSTRAP (una sola vez)
-UI ─▶ Backend ─▶ PostgreSQL
-UI ⇄ S3 ⇄ SQS/Lambda ⇄ Backend         terraform/bootstrap/state
-                                       └─▶ S3 state (versionado + SSE)
-                                           └─ state local del bootstrap
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/infrastructure-planes-dark.png">
+  <img alt="Dos planos: el de ejecución con SPA, backend, PostgreSQL, S3, SQS y Lambda; y el de bootstrap con terraform/environments usando el bucket S3 de state como backend" src="images/infrastructure-planes.png">
+</picture>
 
-terraform/environments/{dev,prod} ──usa como backend──▶ S3 state (dev/…, prod/…)
-```
-
-El bucket de state es infraestructura de la infraestructura: no participa en ninguna petición
-de la aplicación, se crea una vez y se consulta solo durante `terraform init/plan/apply`.
+El bucket se crea una sola vez con `terraform/bootstrap/state`; los entornos de
+`terraform/environments/{dev,prod}` lo usan como backend (`dev/…`, `prod/…`). Es infraestructura
+de la infraestructura: no participa en ninguna petición de la aplicación y se consulta solo
+durante `terraform init/plan/apply`.
 
 ---
 

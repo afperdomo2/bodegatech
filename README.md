@@ -75,18 +75,10 @@ El wrapper `./gradlew` está incluido: no hace falta instalar Gradle por separad
 **Diagrama general** — el detalle de componentes y el flujo de imágenes están en
 [`docs/architecture.md`](docs/architecture.md).
 
-```mermaid
-flowchart LR
-    UI["Angular 21 SPA<br/>localhost:4200"]
-    API["Backend · Spring Boot 4<br/>API REST + Actuator<br/>localhost:8080"]
-    DB[("PostgreSQL 16<br/>localhost:5432")]
-    AWS["AWS<br/>S3 · SQS · Lambda<br/>(Terraform)"]
-
-    UI <-->|"HTTP + JSON"| API
-    API <-->|"JPA · Liquibase"| DB
-    UI <-->|"imágenes (presigned URL)"| AWS
-    AWS -.->|"callback interno"| API
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/architecture-dark.png">
+  <img alt="Arquitectura de BodegaTech: Angular y Spring Boot en local, PostgreSQL como fuente de verdad, y S3, SQS, Lambda y CloudWatch en AWS" src="docs/images/architecture.png">
+</picture>
 
 > El bucket de state de Terraform (`terraform/bootstrap/state`) queda fuera del diagrama: no
 > participa del runtime. Se crea una sola vez; detalle en [`terraform/README.md`](terraform/README.md).

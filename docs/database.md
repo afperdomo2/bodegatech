@@ -47,39 +47,10 @@ este documento explica el *porqué* del modelo y qué se rompe si se cambia sin 
 
 ## 🗺 Vista por dominios
 
-```mermaid
-flowchart TB
-    subgraph CATALOGO["Catálogo"]
-        CAT["categories"]
-        UNIT["measurement_units"]
-        SUP["suppliers"]
-        PROD["products"]
-        IMG["product_images"]
-    end
-
-    subgraph STOCK["Stock"]
-        INV["inventories"]
-        WH["warehouses"]
-    end
-
-    subgraph MOVS["Movimientos"]
-        MOV["inventory_movements"]
-        DET["movement_details"]
-    end
-
-    S3[("S3<br/>objetos")]
-
-    CAT --> PROD
-    UNIT --> PROD
-    SUP -.->|"opcional"| PROD
-    PROD --> IMG
-    IMG -.->|"claves"| S3
-    PROD --> INV
-    WH --> INV
-    WH --> MOV
-    MOV --> DET
-    PROD --> DET
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/database-domains-dark.png">
+  <img alt="Vista por dominios: catálogo con categories, measurement_units, suppliers, products y product_images; stock con warehouses e inventories; movimientos con inventory_movements y movement_details" src="images/database-domains.png">
+</picture>
 
 - **Catálogo**: datos maestros (categorías, unidades, proveedores, productos e imágenes).
 - **Stock**: existencias por combinación producto × bodega; una fila por par.
@@ -89,24 +60,13 @@ flowchart TB
 
 ## 🧩 Modelo entidad-relación
 
-Cardinalidades en notación Mermaid (`||` = exactamente uno, `|o` = cero o uno,
-`o{` = cero o muchos). Las columnas concretas están en el
-[catálogo de tablas](#-catálogo-de-tablas).
+Cardinalidades en notación `1:N` (uno a muchos) y `0..1:N` (opcional a muchos). Las columnas
+concretas están en el [catálogo de tablas](#-catálogo-de-tablas).
 
-```mermaid
-erDiagram
-    measurement_units ||--o{ measurement_units : "unidad base"
-    measurement_units ||--o{ products : "unidad de venta"
-    categories ||--o{ products : "clasifica"
-    suppliers |o--o{ products : "proveedor"
-    products ||--o{ product_images : "imágenes"
-    products ||--o{ inventories : "stock"
-    warehouses ||--o{ inventories : "depósito"
-    warehouses ||--o{ inventory_movements : "se registra en"
-    suppliers |o--o{ inventory_movements : "origen"
-    inventory_movements ||--o{ movement_details : "líneas"
-    products ||--o{ movement_details : "afectado"
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/database-er-dark.png">
+  <img alt="Modelo entidad-relación: products como centro; categories, measurement_units y suppliers alimentan products; products conecta con product_images, inventories y movement_details; warehouses se relaciona con inventories e inventory_movements" src="images/database-er.png">
+</picture>
 
 Lectura rápida:
 
@@ -178,13 +138,10 @@ padre mientras existan hijos.
 | `MovementType` | `PURCHASE_ENTRY`, `SALE_EXIT`, `TRANSFER_ENTRY`, `TRANSFER_EXIT`, `ADJUSTMENT_POS`, `ADJUSTMENT_NEG` | Define si el movimiento suma o resta stock |
 | `ImageStatus` | `PROCESSING`, `READY`, `FAILED` | Ciclo de vida del procesamiento en Lambda |
 
-```mermaid
-stateDiagram-v2
-    [*] --> PROCESSING : confirm
-    PROCESSING --> READY : callback Lambda
-    PROCESSING --> FAILED : no se usa hoy
-    READY --> [*] : delete
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/image-status-dark.png">
+  <img alt="Estados de product_images.status: PROCESSING pasa a READY con el callback de Lambda, PROCESSING podría pasar a FAILED pero no se usa, y READY se elimina" src="images/image-status.png">
+</picture>
 
 - Solo las imágenes `READY` se exponen como `thumbnailUrl`/`mediumUrl` del producto.
 - `FAILED` existe en el enum pero **ningún código lo asigna**: si Lambda falla de forma
