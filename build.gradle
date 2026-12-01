@@ -6,12 +6,34 @@ plugins {
 }
 
 group = 'com.afperdomo'
-version = '0.0.1-SNAPSHOT'
+
+// La versión sale del último tag (vX.Y.Z). Sin tags o sin git, versión de desarrollo.
+def appVersion = '0.0.0-SNAPSHOT'
+try {
+	def tag = providers.exec {
+		commandLine 'git', 'describe', '--tags', '--abbrev=0'
+		ignoreExitValue = true
+	}.standardOutput.asText.get().trim()
+	if (tag) {
+		appVersion = tag.replaceFirst('^v', '')
+	}
+} catch (Exception ignored) {
+	// Repositorio sin git o sin tags: se mantiene la versión de desarrollo.
+}
+version = appVersion
 
 java {
 	toolchain {
 		languageVersion = JavaLanguageVersion.of(25)
 	}
+}
+
+springBoot {
+	buildInfo()
+}
+
+tasks.named('processResources') {
+	dependsOn tasks.named('bootBuildInfo')
 }
 
 repositories {

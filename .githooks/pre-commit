@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Hook local de BodegaTech. Instalar con: make hooks
+# No ejecuta tests: solo comprobaciones rápidas.
+set -euo pipefail
+
+ROOT="$(git rev-parse --show-toplevel)"
+cd "$ROOT"
+
+# 1) Secretos en lo que se va a commitear. Si gitleaks no está, CI lo cubre.
+if command -v gitleaks >/dev/null 2>&1; then
+  echo "→ gitleaks: escaneando cambios staged..."
+  gitleaks protect --staged --redact --no-banner
+else
+  echo "⚠ gitleaks no está instalado; se omite el escaneo local (CI lo ejecuta)."
+fi
+
+# 2) Frontend: formato y lint solo si hay cambios en frontend/.
+staged_frontend=()
+while IFS= read -r -d '' file; do
+  case "$file" in
+    frontend/*.ts|frontend/*.html|frontend/*.css|frontend/*.scss|frontend/*.json|frontend/*.md)
+      staged_frontend+=("${file#frontend/}")
+      ;;
+  esac
+done < <(git diff --cached --name-only -z --diff-filter=ACMR -- 'frontend/')
+
+if ((${#staged_frontend[@]} > 0)); then
+  echo "→ frontend: prettier + eslint..."
+  (cd frontend && pnpm exec prettier --check "${staged_frontend[@]}")
+  (cd frontend && pnpm lint)
+fi
+
+echo "✓ pre-commit OK"
