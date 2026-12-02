@@ -3,8 +3,8 @@
 [![Backend CI](https://github.com/afperdomo2/bodegatech/actions/workflows/backend-ci.yml/badge.svg)](https://github.com/afperdomo2/bodegatech/actions/workflows/backend-ci.yml)
 [![Frontend CI](https://github.com/afperdomo2/bodegatech/actions/workflows/frontend-ci.yml/badge.svg)](https://github.com/afperdomo2/bodegatech/actions/workflows/frontend-ci.yml)
 [![Secret scan](https://github.com/afperdomo2/bodegatech/actions/workflows/secrets.yml/badge.svg)](https://github.com/afperdomo2/bodegatech/actions/workflows/secrets.yml)
-[![Cobertura backend](https://codecov.io/gh/afperdomo2/bodegatech/graph/badge.svg?flag=backend)](https://app.codecov.io/gh/afperdomo2/bodegatech)
-[![Cobertura frontend](https://codecov.io/gh/afperdomo2/bodegatech/graph/badge.svg?flag=frontend)](https://app.codecov.io/gh/afperdomo2/bodegatech)
+[![Cobertura backend](https://codecov.io/gh/afperdomo2/bodegatech/graph/badge.svg?flag=backend&precision=1)](https://app.codecov.io/gh/afperdomo2/bodegatech)
+[![Cobertura frontend](https://codecov.io/gh/afperdomo2/bodegatech/graph/badge.svg?flag=frontend&precision=1)](https://app.codecov.io/gh/afperdomo2/bodegatech)
 [![Release](https://img.shields.io/github/v/release/afperdomo2/bodegatech?display_name=tag&sort=semver)](https://github.com/afperdomo2/bodegatech/releases)
 [![Licencia](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)](LICENSE.md)
 
@@ -367,13 +367,15 @@ make test                  # backend + frontend
 
 Los tests de integración usan **Testcontainers**, que levanta un PostgreSQL real en Docker. Docker debe estar corriendo o los tests fallan con error de conexión.
 
-> JaCoCo está configurado (0.8.16) con umbral **85% líneas / 75% ramas** y excluye `*MapperImpl` (código generado). Cobertura actual: **93.7% de líneas** y **88.7% de ramas**.
+> JaCoCo está configurado (0.8.16) con umbral **85% líneas / 75% ramas** y excluye `*MapperImpl` (código generado). Cobertura actual del backend: **95.7% de líneas** y **85.9% de ramas** (ver [`docs/testing.md`](docs/testing.md)).
 
 Suites actuales: **322 tests definidos, 322 ejecutados, 0 fallos** — 245 unitarios, 44 de contrato HTTP, 32 de integración y 1 smoke. Docker solo lo necesita la suite de integración, pero `./gradlew test` la incluye, así que el comando completo requiere Docker.
 
 CI de backend: [`.github/workflows/backend-ci.yml`](.github/workflows/backend-ci.yml) ejecuta tests y cobertura en cada push/PR que toque el backend.
 
 La cobertura de ambas capas se publica en [Codecov](https://app.codecov.io/gh/afperdomo2/bodegatech) con OIDC (sin secretos). Los badges de cobertura del README reflejan la rama `main`.
+
+> Codecov mide distinto: cuenta las líneas **parcialmente** cubiertas (ramas a medias) como no cubiertas, por eso sus cifras quedan por debajo de las de JaCoCo/Vitest. Ver [`docs/adr/0018`](docs/adr/0018-target-auto-en-codecov.md).
 
 El inventario por suite, las convenciones, la cobertura y la deuda conocida están en [`docs/testing.md`](docs/testing.md).
 
