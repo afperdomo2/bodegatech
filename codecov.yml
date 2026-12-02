@@ -10,7 +10,9 @@ coverage:
   status:
     project:
       default:
-        target: 85%
+        # `auto`: Codecov cuenta las líneas parciales como no cubiertas, así que
+        # el 85% de JaCoCo/Vitest no equivale a su métrica. Ver ADR-0018.
+        target: auto
         threshold: 1%
     patch:
       # Informativo: no bloquea PRs mientras no se exija en branch protection.
