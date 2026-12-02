@@ -7,40 +7,40 @@
 > **Frontend:** la suite de Vitest y su cobertura se documentan en
 > [`docs/frontend-testing.md`](frontend-testing.md).
 
-Última actualización: **2026-12-01**
+Última actualización: **2026-12-02**
 
 ## 1. Estado actual
 
 | Métrica | Valor |
 |---|---|
-| Archivos de test | 61 |
-| Tests definidos | 488 |
-| Tests ejecutados | 488 |
+| Archivos de test | 65 |
+| Tests definidos | 511 |
+| Tests ejecutados | 511 |
 | Tests omitidos | 0 |
 | Fallos | 0 |
-| Tests unitarios | 337 |
+| Tests unitarios | 349 |
 | Tests de contrato HTTP | 75 |
-| Tests de integración | 75 |
+| Tests de integración | 86 |
 | Smoke | 1 |
-| Cobertura de líneas (JaCoCo) | 95.7% |
+| Cobertura de líneas (JaCoCo) | 95.9% |
 | Cobertura de ramas (JaCoCo) | 85.9% |
 
 Verificado con `./gradlew test jacocoTestReport jacocoTestCoverageVerification` (Docker en ejecución).
-Duración aproximada: **57 s** incluyendo el reporte y la verificación de cobertura.
+Duración aproximada: **68 s** incluyendo el reporte y la verificación de cobertura.
 
 ### Distribución por técnica
 
 | Técnica | Tests | Dónde |
 |---|---|---|
-| Unitarios sin Mockito | 107 | SKU, paginación, errores, API key, entry points y mappers |
-| Unitarios con Mockito | 230 | Servicios, controladores, auth, usuarios e imágenes |
+| Unitarios sin Mockito | 115 | SKU, paginación, errores, API key, entry points, Swagger y mappers |
+| Unitarios con Mockito | 234 | Servicios, controladores, auth, usuarios e imágenes |
 | Contrato HTTP (`@WebMvcTest`) | 75 | Todos los controladores, incluidos auth y usuarios |
-| Integración con Testcontainers | 75 | Repositorios, Specifications, Actuator, seguridad, usuarios y seed |
+| Integración con Testcontainers | 86 | Repositorios, Specifications, Actuator, seguridad, autorización y seed |
 | Smoke | 1 | Arranque del contexto completo |
 
 ## 2. Inventario de suites
 
-### Unitarios (337)
+### Unitarios (349)
 
 | Archivo | Tests | Qué cubre |
 |---|---|---|
@@ -61,15 +61,17 @@ Duración aproximada: **57 s** incluyendo el reporte y la verificación de cober
 | `config/SessionRevocationServiceTest` | 3 | Expiración de sesiones, exclusión de la actual y tokens de remember-me |
 | `module/auth/AuthServiceTest` | 15 | Registro, login, sesión, remember-me, `/me`, perfil, cambio de contraseña y logout |
 | `module/user/UserServiceTest` | 12 | CRUD, soft delete, multi-rol, autoprotección y revocación |
-| `module/product/ProductServiceTest` | 32 | Reglas de producto: SKU, barcode, stock, unidad, proveedor, estado |
+| `module/product/ProductServiceTest` | 33 | Reglas de producto: SKU, barcode, stock, unidad, proveedor, estado y coste oculto a OPERADOR |
 | `module/product/ProductControllerTest` | 13 | Delegación, envelope y ordenamiento |
 | `module/product/ProductImageServiceTest` | 22 | Presigned, confirmación, principal, borrado S3, estados |
 | `module/category/CategoryServiceTest` | 13 | Unicidad, 404, categoría en uso |
 | `module/supplier/SupplierServiceTest` | 14 | Filtros, NIT único, CRUD |
 | `module/warehouse/WarehouseServiceTest` | 14 | Filtros, código único, CRUD |
-| `module/inventory/InventoryServiceTest` | 7 | Filtros, `lowStock`, cantidad disponible |
-| `module/inventorymovement/InventoryMovementServiceTest` | 22 | Entradas/salidas, stock insuficiente, detalles |
-| `module/dashboard/DashboardServiceTest` | 8 | Composición del resumen, serie con huecos, variación y actividad |
+| `module/inventory/InventoryServiceTest` | 8 | Filtros, `lowStock`, cantidad disponible y coste oculto a OPERADOR |
+| `module/inventorymovement/InventoryMovementServiceTest` | 23 | Entradas/salidas, stock insuficiente, detalles y ajustes restringidos |
+| `module/dashboard/DashboardServiceTest` | 9 | Composición del resumen, serie con huecos, variación, actividad y valor oculto a OPERADOR |
+| `config/openapi/ApiAccessOperationCustomizerTest` | 7 | Iconos al final del título, roles en descripción, `x-roles`, 403 y seguridad |
+| `config/openapi/ApiAccessConsistencyTest` | 1 | `@ApiAccess` y `@PreAuthorize` coinciden en todos los endpoints |
 | `module/report/ReportServiceTest` | 8 | Indicadores, rotación, serie diaria/semanal y tendencia del ranking |
 | `module/unit/MeasurementUnitServiceTest` | 34 | Unidad base/derivada, inmutabilidad, conversiones |
 | `module/inventory/mapper/InventoryMapperTest` | 7 | Cantidad disponible, stock bajo, URL pública y nulls |
@@ -94,7 +96,7 @@ Duración aproximada: **57 s** incluyendo el reporte y la verificación de cober
 | `module/dashboard/DashboardApiContractTest` | 3 | Envelope, acotado de `days` y 500 `ProblemDetail` |
 | `module/report/ReportApiContractTest` | 3 | Envelope, acotado de `days` y 500 `ProblemDetail` |
 
-### Integración (75)
+### Integración (86)
 
 | Archivo | Tests | Qué cubre |
 |---|---|---|
@@ -109,6 +111,8 @@ Duración aproximada: **57 s** incluyendo el reporte y la verificación de cober
 | `common/observability/ActuatorHealthIntegrationTest` | 4 | Health, liveness, readiness y Swagger |
 | `module/auth/AuthSecurityIntegrationTest` | 7 | 401, registro/login, `/me`, perfil, contraseña propia, logout y CSRF |
 | `module/user/UserSecurityIntegrationTest` | 5 | ADMIN/OPERADOR, creación y revocación de sesión |
+| `config/EndpointAuthorizationIntegrationTest` | 10 | Matriz de los 4 roles: lectura, escritura, reportes, ajustes y valor oculto |
+| `config/openapi/OpenApiDocumentationIntegrationTest` | 1 | Leyenda, iconos y roles en el `/docs` real |
 | `module/user/UserSpecificationsTest` | 1 | Filtros por rol, estado, búsqueda y eliminados |
 | `module/user/UserRepositoryTest` | 2 | Búsqueda por email case-insensitive y rol |
 | `module/dashboard/DashboardRepositoryTest` | 5 | Valor a costo, stock bajo, bodegas, serie diaria y actividad |
@@ -146,11 +150,11 @@ Duración aproximada: **57 s** incluyendo el reporte y la verificación de cober
 
 | Contador | Cobertura |
 |---|---|
-| Líneas | 95.7% (1727/1804) |
-| Ramas | 85.9% (512/596) |
-| Instrucciones | 96.3% |
-| Métodos | 93.6% (409/437) |
-| Clases | 100% (80/80) |
+| Líneas | 95.9% (1825/1904) |
+| Ramas | 85.9% (548/638) |
+| Instrucciones | 96.4% (8485/8806) |
+| Métodos | 93.9% (429/457) |
+| Clases | 100% (84/84) |
 
 El reporte excluye `**/*MapperImpl*.class` (código generado por MapStruct). Los
 mappers con lógica propia (`ProductMapper`, `InventoryMapper`,
@@ -233,7 +237,7 @@ make test                  # backend + frontend
 > separar por tipo usa **el sufijo**, no el paquete: `module.product.*` mezcla
 > unitarios, contrato y repositorio.
 
-### Unitarios — 337 tests, sin Docker
+### Unitarios — 349 tests, sin Docker
 
 ```bash
 ./gradlew test \
@@ -263,7 +267,7 @@ make test                  # backend + frontend
   --tests "*SpecificationsTest"
 ```
 
-### Integración (Actuator, seguridad y seed) — 17 tests, con Docker
+### Integración (Actuator, seguridad, autorización y seed) — 28 tests, con Docker
 
 ```bash
 ./gradlew test --tests "*IntegrationTest"
@@ -275,7 +279,7 @@ make test                  # backend + frontend
 ./gradlew test --tests "*ApplicationTests"
 ```
 
-### Suite completa — 488 tests, con Docker
+### Suite completa — 511 tests, con Docker
 
 ```bash
 ./gradlew test

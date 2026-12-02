@@ -9,6 +9,8 @@ import com.afperdomo.bodegatech.common.response.ApiResponse;
 import com.afperdomo.bodegatech.common.response.PagedResponse;
 import com.afperdomo.bodegatech.common.util.Pagination;
 import com.afperdomo.bodegatech.common.util.Sorting;
+import com.afperdomo.bodegatech.config.openapi.ApiAccess;
+import com.afperdomo.bodegatech.module.user.enums.UserRole;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -21,6 +23,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Set;
@@ -38,6 +41,8 @@ public class InventoryMovementController {
     private final InventoryMovementService movementService;
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN','SUPERVISOR','OPERADOR','CONSULTOR')")
+    @ApiAccess(roles = {UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.OPERADOR, UserRole.CONSULTOR})
     @Operation(summary = "Listar movimientos", description = "Obtiene una lista paginada de movimientos de inventario")
     @ApiResponses(value = {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Movimientos obtenidos exitosamente"),
@@ -62,6 +67,8 @@ public class InventoryMovementController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN','SUPERVISOR','OPERADOR','CONSULTOR')")
+    @ApiAccess(roles = {UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.OPERADOR, UserRole.CONSULTOR})
     @Operation(summary = "Obtener movimiento por ID", description = "Obtiene los detalles completos de un movimiento de inventario")
     @ApiResponses(value = {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Movimiento encontrado"),
@@ -76,7 +83,9 @@ public class InventoryMovementController {
     }
 
     @PostMapping
-    @Operation(summary = "Crear movimiento", description = "Crea un nuevo movimiento de inventario con sus detalles y actualiza el stock en inventory")
+    @PreAuthorize("hasAnyRole('ADMIN','SUPERVISOR','OPERADOR')")
+    @ApiAccess(roles = {UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.OPERADOR})
+    @Operation(summary = "Crear movimiento", description = "Crea un nuevo movimiento de inventario con sus detalles y actualiza el stock en inventory. OPERADOR solo puede registrar entradas, salidas y traslados; los ajustes quedan para ADMIN y SUPERVISOR.")
     @ApiResponses(value = {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Movimiento creado exitosamente"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Datos inválidos"),
@@ -93,6 +102,8 @@ public class InventoryMovementController {
     }
 
     @PostMapping("/{id}/details")
+    @PreAuthorize("hasAnyRole('ADMIN','SUPERVISOR')")
+    @ApiAccess(roles = {UserRole.ADMIN, UserRole.SUPERVISOR})
     @Operation(summary = "Agregar detalles a movimiento existente", description = "Agrega nuevos detalles a un movimiento ya existente y actualiza el stock en inventory")
     @ApiResponses(value = {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Detalles agregados exitosamente"),

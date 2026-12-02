@@ -5,10 +5,12 @@ import com.afperdomo.bodegatech.common.response.PagedResponse;
 import com.afperdomo.bodegatech.common.response.StatusStatsDto;
 import com.afperdomo.bodegatech.common.util.Pagination;
 import com.afperdomo.bodegatech.common.util.Sorting;
+import com.afperdomo.bodegatech.config.openapi.ApiAccess;
 import com.afperdomo.bodegatech.module.supplier.dto.request.CreateSupplierRequest;
 import com.afperdomo.bodegatech.module.supplier.dto.request.UpdateSupplierRequest;
 import com.afperdomo.bodegatech.module.supplier.dto.response.SupplierDto;
 import com.afperdomo.bodegatech.module.supplier.service.SupplierService;
+import com.afperdomo.bodegatech.module.user.enums.UserRole;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -21,6 +23,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Set;
@@ -38,6 +41,8 @@ public class SupplierController {
     private final SupplierService supplierService;
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN','SUPERVISOR','OPERADOR','CONSULTOR')")
+    @ApiAccess(roles = {UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.OPERADOR, UserRole.CONSULTOR})
     @Operation(summary = "Listar todos los proveedores", description = "Obtiene una lista de proveedores con filtro opcional por estado (activos/inactivos).")
     @ApiResponses(value = {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Lista de proveedores obtenida exitosamente"),
@@ -62,6 +67,8 @@ public class SupplierController {
     }
 
     @GetMapping("/stats")
+    @PreAuthorize("hasAnyRole('ADMIN','SUPERVISOR','OPERADOR','CONSULTOR')")
+    @ApiAccess(roles = {UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.OPERADOR, UserRole.CONSULTOR})
     @Operation(summary = "Estadísticas de proveedores", description = "Devuelve el total y los conteos por estado.")
     @ApiResponses(value = {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Estadísticas obtenidas exitosamente"),
@@ -72,6 +79,8 @@ public class SupplierController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN','SUPERVISOR','OPERADOR','CONSULTOR')")
+    @ApiAccess(roles = {UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.OPERADOR, UserRole.CONSULTOR})
     @Operation(summary = "Obtener proveedor por ID", description = "Obtiene los detalles de un proveedor específico")
     @ApiResponses(value = {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Proveedor encontrado"),
@@ -86,6 +95,8 @@ public class SupplierController {
     }
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('ADMIN','SUPERVISOR')")
+    @ApiAccess(roles = {UserRole.ADMIN, UserRole.SUPERVISOR})
     @Operation(summary = "Crear nuevo proveedor", description = "Crea un nuevo proveedor")
     @ApiResponses(value = {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Proveedor creado exitosamente"),
@@ -102,6 +113,8 @@ public class SupplierController {
     }
 
     @PatchMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN','SUPERVISOR')")
+    @ApiAccess(roles = {UserRole.ADMIN, UserRole.SUPERVISOR})
     @Operation(summary = "Actualizar proveedor parcialmente", description = "Actualiza los campos indicados de un proveedor existente.")
     @ApiResponses(value = {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Proveedor actualizado exitosamente"),
@@ -120,6 +133,8 @@ public class SupplierController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    @ApiAccess(roles = UserRole.ADMIN)
     @Operation(summary = "Eliminar proveedor", description = "Elimina un proveedor existente")
     @ApiResponses(value = {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "204", description = "Proveedor eliminado exitosamente"),

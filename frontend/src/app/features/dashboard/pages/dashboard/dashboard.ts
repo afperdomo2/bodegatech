@@ -19,6 +19,7 @@ import { PageHeader } from '../../../../shared/components/page-header/page-heade
 import { Skeleton } from '../../../../shared/components/skeleton/skeleton';
 import { StatCard } from '../../../../shared/components/stat-card/stat-card';
 import { Button } from '../../../../shared/components/button/button';
+import { AuthService } from '../../../../core/auth/auth.service';
 import { DashboardStateService } from '../../state/dashboard-state.service';
 
 interface StatCardView {
@@ -53,8 +54,12 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   @ViewChild('barChartCanvas') barChartCanvas?: ElementRef<HTMLCanvasElement>;
 
   protected readonly state = inject(DashboardStateService);
+  private readonly auth = inject(AuthService);
 
-  protected readonly cardPlaceholders = [1, 2, 3, 4];
+  readonly canViewCosts = computed(() => this.auth.can('costs:read'));
+  protected readonly cardPlaceholders = computed(() =>
+    Array.from({ length: this.canViewCosts() ? 4 : 3 }, (_, index) => index),
+  );
   protected readonly seriesDays = SERIES_DAYS;
 
   private barChart: Chart | null = null;
@@ -77,15 +82,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     }
 
     const trend = kpis.movementsTrendPct;
-    return [
-      {
-        title: 'Valor Total de Inventario',
-        value: this.formatCurrency(kpis.inventoryValue),
-        trendValue: '',
-        trendIcon: 'trending_flat',
-        icon: 'shopping_cart',
-        variant: 'primary',
-      },
+    const cards: StatCardView[] = [
       {
         title: 'Alertas de Stock Bajo',
         value: `${this.formatQuantity(kpis.lowStockCount)} items`,
@@ -111,6 +108,19 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
         variant: 'primary',
       },
     ];
+
+    if (this.canViewCosts()) {
+      cards.unshift({
+        title: 'Valor Total de Inventario',
+        value: this.formatCurrency(kpis.inventoryValue),
+        trendValue: '',
+        trendIcon: 'trending_flat',
+        icon: 'shopping_cart',
+        variant: 'primary',
+      });
+    }
+
+    return cards;
   });
 
   /** Actividad reciente con su tono según la dirección del movimiento. */

@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MovementType } from '../../../../../core/constants/movement-type.constants';
 import { ToastService } from '../../../../../shared/services/toast.service';
+import { AuthService } from '../../../../../core/auth/auth.service';
 import { MovementRegisterStateService } from '../../state/movement-register-state.service';
 import type { RichSelectOption } from '../../state/movement-register-state.service';
 import { MovementRegisterComponent } from './movement-register';
@@ -9,6 +10,7 @@ import { MovementRegisterComponent } from './movement-register';
 describe('MovementRegisterComponent', () => {
   let state: ReturnType<typeof createStateMock>;
   let toastService: ToastService;
+  const canAdjust = signal(false);
 
   function createStateMock() {
     const warehouses = signal<RichSelectOption[]>([
@@ -48,10 +50,19 @@ describe('MovementRegisterComponent', () => {
 
   beforeEach(async () => {
     state = createStateMock();
+    canAdjust.set(false);
 
     await TestBed.configureTestingModule({
       imports: [MovementRegisterComponent],
-      providers: [{ provide: MovementRegisterStateService, useValue: state }],
+      providers: [
+        { provide: MovementRegisterStateService, useValue: state },
+        {
+          provide: AuthService,
+          useValue: {
+            can: (permission: string) => permission === 'movements:adjust' && canAdjust(),
+          },
+        },
+      ],
     }).compileComponents();
 
     toastService = TestBed.inject(ToastService);
@@ -76,6 +87,25 @@ describe('MovementRegisterComponent', () => {
       button.textContent?.includes(text),
     );
   }
+
+  it('oculta los ajustes a un rol sin permiso', () => {
+    const { component } = setup();
+
+    const values = component.movementTypeOptions().map((option) => option.value);
+
+    expect(values).not.toContain(MovementType.ADJUSTMENT_POS);
+    expect(values).not.toContain(MovementType.ADJUSTMENT_NEG);
+  });
+
+  it('muestra los ajustes a un rol con permiso', () => {
+    canAdjust.set(true);
+    const { component } = setup();
+
+    const values = component.movementTypeOptions().map((option) => option.value);
+
+    expect(values).toContain(MovementType.ADJUSTMENT_POS);
+    expect(values).toContain(MovementType.ADJUSTMENT_NEG);
+  });
 
   it('carga las opciones del formulario al iniciar', () => {
     const { element } = setup();

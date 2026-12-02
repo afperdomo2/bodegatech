@@ -46,8 +46,7 @@ import java.util.List;
  *
  * <p>La autenticación es por sesión HTTP (`BODEGATECH_SESSION`) y, opcionalmente,
  * por un token persistente de remember-me. No se emiten JWT. La autorización por
- * rol se habilitará en una fase posterior; aquí solo se construyen los
- * authorities.
+ * rol se aplica con {@code @PreAuthorize} en cada endpoint (ver ADR-0020).
  */
 @Configuration
 @EnableWebSecurity

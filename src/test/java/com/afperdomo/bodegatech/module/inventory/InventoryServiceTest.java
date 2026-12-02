@@ -1,6 +1,7 @@
 package com.afperdomo.bodegatech.module.inventory;
 
 import com.afperdomo.bodegatech.common.exception.ResourceNotFoundException;
+import com.afperdomo.bodegatech.common.security.CurrentUserAuthorities;
 import com.afperdomo.bodegatech.module.inventory.dto.response.InventoryStatsDto;
 import com.afperdomo.bodegatech.module.inventory.dto.response.InventoryDto;
 import com.afperdomo.bodegatech.module.inventory.dto.response.InventorySummaryDto;
@@ -9,12 +10,16 @@ import com.afperdomo.bodegatech.module.inventory.mapper.InventoryMapper;
 import com.afperdomo.bodegatech.module.inventory.repository.InventoryRepository;
 import com.afperdomo.bodegatech.module.inventory.service.InventoryService;
 import com.afperdomo.bodegatech.module.product.entity.Product;
+import com.afperdomo.bodegatech.module.user.enums.UserRole;
 import com.afperdomo.bodegatech.module.warehouse.entity.Warehouse;
+import com.afperdomo.bodegatech.support.SecurityTestSupport;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -46,6 +51,9 @@ class InventoryServiceTest {
     @Mock
     private InventoryMapper inventoryMapper;
 
+    @Spy
+    private CurrentUserAuthorities currentUserAuthorities = new CurrentUserAuthorities();
+
     @InjectMocks
     private InventoryService inventoryService;
 
@@ -57,6 +65,7 @@ class InventoryServiceTest {
 
     @BeforeEach
     void setUp() {
+        SecurityTestSupport.authenticate(UserRole.ADMIN);
         inventoryId = UUID.randomUUID();
 
         product = Product.builder().name("Laptop Dell").sku("LAP-XXX-0001").build();
@@ -130,6 +139,28 @@ class InventoryServiceTest {
         assertThat(result.getAvailableQuantity()).isEqualByComparingTo("7.0000");
         assertThat(result.getProduct()).isSameAs(productInfo);
         assertThat(result.getWarehouse().getCode()).isEqualTo("BDG-001");
+    }
+
+    @AfterEach
+    void tearDown() {
+        SecurityTestSupport.clear();
+    }
+
+    @Test
+    void findByIdHidesCostForOperador() {
+        InventoryDto.ProductInfo productInfo = InventoryDto.ProductInfo.builder()
+                .id(product.getId())
+                .name(product.getName())
+                .costPrice(new BigDecimal("12.5000"))
+                .build();
+
+        when(inventoryRepository.findById(inventoryId)).thenReturn(Optional.of(inventory));
+        when(inventoryMapper.productInfo(product)).thenReturn(productInfo);
+
+        SecurityTestSupport.authenticate(UserRole.OPERADOR);
+        InventoryDto result = inventoryService.findById(inventoryId);
+
+        assertThat(result.getProduct().getCostPrice()).isNull();
     }
 
     @Test

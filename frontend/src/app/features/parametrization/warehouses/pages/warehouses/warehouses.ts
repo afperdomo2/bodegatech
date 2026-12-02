@@ -42,6 +42,7 @@ import { WarehouseStateService } from '../../state/warehouse-state.service';
 import { WarehouseCreateModalComponent } from '../../components/warehouse-create-modal.component';
 import { WarehouseEditModalComponent } from '../../components/warehouse-edit-modal.component';
 import { WarehouseDeleteModalComponent } from '../../components/warehouse-delete-modal.component';
+import { AuthService } from '../../../../../core/auth/auth.service';
 
 const WAREHOUSE_SORT_FIELDS = ['createdAt', 'name', 'code'] as const;
 
@@ -67,6 +68,9 @@ export class WarehousesComponent {
   protected state = inject(WarehouseStateService);
   protected modalService = inject(ModalService);
   protected toastService = inject(ToastService);
+  private auth = inject(AuthService);
+
+  readonly canWrite = computed(() => this.auth.can('warehouses:write'));
 
   private route = inject(ActivatedRoute);
   private router = inject(Router);
@@ -130,7 +134,7 @@ export class WarehousesComponent {
 
   private _editPending = signal(false);
 
-  tableColumns: DataTableColumn[] = [
+  private readonly baseColumns: DataTableColumn[] = [
     {
       key: 'name',
       label: 'Nombre',
@@ -144,8 +148,13 @@ export class WarehousesComponent {
     { key: 'description', label: 'Descripción', type: 'truncate', align: 'left', width: '18rem' },
     { key: 'isActive', label: 'Estado', type: 'badge', align: 'center' },
     { key: 'createdAt', label: 'Creado', type: 'date', sortKey: 'createdAt' },
-    { key: 'actions', label: 'Acciones', align: 'center' },
   ];
+
+  readonly tableColumns = computed<DataTableColumn[]>(() =>
+    this.canWrite()
+      ? [...this.baseColumns, { key: 'actions', label: 'Acciones', align: 'center' }]
+      : [...this.baseColumns],
+  );
 
   constructor() {
     // Effect: carga el listado desde la URL (página + estado + orden)

@@ -33,6 +33,20 @@ Errores:
 - El resto de `/api/**` exige sesión: `401` `ProblemDetail` sin ella.
 - Usuario sin permisos o CSRF inválido → `403` `ProblemDetail`.
 
+## Roles
+
+Los roles son `ADMIN`, `SUPERVISOR`, `OPERADOR` y `CONSULTOR`. Cada endpoint declara sus
+roles con `@PreAuthorize`; Swagger los muestra al final del título con iconos y en la
+descripción con la línea `**Roles:** ...`. La matriz completa está en
+[ADR-0020](adr/0020-modelo-de-cuatro-roles-y-autorizacion-por-endpoint.md).
+
+| Icono | Rol |
+|---|---|
+| 🛡️ | `ADMIN` |
+| 📋 | `SUPERVISOR` |
+| 📦 | `OPERADOR` |
+| 👁️ | `CONSULTOR` |
+
 ## Usuarios (solo ADMIN)
 
 - `GET /api/users?page=1&size=10&sortBy=createdAt&direction=DESC&isActive=&role=&q=&deleted=false`
@@ -41,7 +55,7 @@ Errores:
 - `POST /api/users` → `201` con nombre, email, contraseña, roles e `isActive`.
 - `PATCH /api/users/{id}` → nombre, email, roles o `isActive`.
 - `DELETE /api/users/{id}` → `204`; borrado lógico (`deletedAt`), no físico.
-- Todos requieren `hasRole('ADMIN')`; un OPERADOR recibe `403`.
+- Todos requieren `hasRole('ADMIN')`; cualquier otro rol recibe `403`.
 
 ## Códigos HTTP
 

@@ -17,6 +17,7 @@ import com.afperdomo.bodegatech.module.unit.repository.MeasurementUnitRepository
 import com.afperdomo.bodegatech.common.exception.BusinessException;
 import com.afperdomo.bodegatech.common.exception.ResourceNotFoundException;
 import com.afperdomo.bodegatech.common.response.StatusStatsDto;
+import com.afperdomo.bodegatech.common.security.CurrentUserAuthorities;
 import com.afperdomo.bodegatech.common.util.SkuGenerator;
 import com.afperdomo.bodegatech.module.product.repository.ProductSpecifications;
 import lombok.RequiredArgsConstructor;
@@ -43,6 +44,7 @@ public class ProductService {
     private final MeasurementUnitRepository measurementUnitRepository;
     private final SupplierRepository supplierRepository;
     private final ProductImageService productImageService;
+    private final CurrentUserAuthorities currentUserAuthorities;
 
     @Transactional(readOnly = true)
     public Page<ProductSummaryDto> findAllProducts(Pageable pageable, Boolean isActive, String search) {
@@ -70,7 +72,11 @@ public class ProductService {
         Product product = productRepository.findDetailById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Producto", id));
 
-        return productMapper.toDetail(product);
+        ProductDetail detail = productMapper.toDetail(product);
+        if (!currentUserAuthorities.hasAnyRole("ADMIN", "SUPERVISOR", "CONSULTOR")) {
+            detail.setCostPrice(null);
+        }
+        return detail;
     }
 
     public ProductDto createProduct(CreateProductRequest request) {

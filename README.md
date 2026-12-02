@@ -390,7 +390,7 @@ make e2e-reset             # borra el volumen E2E y vuelve al seed
 
 Los tests de integración usan **Testcontainers**, que levanta un PostgreSQL real en Docker. Docker debe estar corriendo o los tests fallan con error de conexión.
 
-> JaCoCo está configurado (0.8.16) con umbral **85% líneas / 75% ramas** y excluye `*MapperImpl` (código generado). Cobertura actual del backend: **95.7% de líneas** y **85.9% de ramas** (ver [`docs/testing.md`](docs/testing.md)).
+> JaCoCo está configurado (0.8.16) con umbral **85% líneas / 75% ramas** y excluye `*MapperImpl` (código generado). Cobertura actual del backend: **95.9% de líneas** y **85.9% de ramas** (ver [`docs/testing.md`](docs/testing.md)).
 
 Suites actuales: **322 tests definidos, 322 ejecutados, 0 fallos** — 245 unitarios, 44 de contrato HTTP, 32 de integración y 1 smoke. Docker solo lo necesita la suite de integración, pero `./gradlew test` la incluye, así que el comando completo requiere Docker.
 

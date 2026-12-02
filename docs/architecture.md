@@ -268,7 +268,11 @@ Page (smart)
 - `/profile` está disponible para cualquier usuario autenticado; el menú de cuenta del topbar
   (`bt-user-menu`) lleva a él y a cerrar sesión.
 - `/admin` añade `roleGuard` con `data.roles: ['ADMIN']`; el sidebar oculta la entrada a
-  usuarios sin ese rol.
+  usuarios sin ese rol. `/reports` exige `ADMIN`, `SUPERVISOR` o `CONSULTOR`, y
+  `/inventory/movements-register` exige `ADMIN`, `SUPERVISOR` u `OPERADOR`.
+- Los permisos por acción (`products:write`, `movements:adjust`, `users:manage`, etc.) viven
+  en `core/auth/permissions.ts`; las páginas ocultan botones y columnas con `AuthService.can`.
+  El backend vuelve a validar con `@PreAuthorize`.
 - Comodín `**` y raíz redirigen a `/dashboard`.
 - `<bt-modal>` y `<bt-toast>` viven en `main-layout`, no en cada página: así sobreviven a la
   navegación.
@@ -390,7 +394,7 @@ Detalles que el diagrama no muestra:
 | Tema | Implementación |
 |------|----------------|
 | Autenticación de usuarios | Sesión `HttpOnly` (`BODEGATECH_SESSION`) + remember-me persistente. Sin JWT. Ver [ADR-0010](adr/0010-autenticacion-con-sesion-http-only.md) |
-| Autorización | Roles `ADMIN`/`OPERADOR` en `user_roles`; `/api/users/**` exige `hasRole('ADMIN')` con `@PreAuthorize`. Ver [ADR-0011](adr/0011-gestion-de-usuarios-multi-rol-y-soft-delete.md) |
+| Autorización | Cuatro roles (`ADMIN`, `SUPERVISOR`, `OPERADOR`, `CONSULTOR`) en `user_roles`; cada endpoint declara `@PreAuthorize("hasAnyRole(...)")` y `@ApiAccess` documenta los roles en OpenAPI. Ver [ADR-0020](adr/0020-modelo-de-cuatro-roles-y-autorizacion-por-endpoint.md) |
 | CSRF | `csrf.spa()` de Spring Security; Angular envía `X-XSRF-TOKEN` en peticiones mutantes |
 | Callbacks internos | `X-Internal-Api-Key` validado por `ApiKeyInterceptor` (403 si falta). La ruta queda `permitAll` en Spring Security para que el interceptor responda |
 | Credenciales AWS | `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` por entorno; nunca en el repo |
@@ -508,6 +512,7 @@ Cada decisión, con su contexto, alternativas y consecuencias, vive como **ADR**
 | Testcontainers | Docker es requisito para `./gradlew test` | [0006](adr/0006-testcontainers-para-tests-de-integracion.md) |
 | Autenticación con sesión `HttpOnly` + remember-me | Revocación inmediata; sin JWT; mobile futuro con token opaco | [0010](adr/0010-autenticacion-con-sesion-http-only.md) |
 | Multi-rol + soft delete de usuarios | Tabla `user_roles`, `deleted_at` separado de `is_active`, revocación de sesiones | [0011](adr/0011-gestion-de-usuarios-multi-rol-y-soft-delete.md) |
+| Cuatro roles y autorización por endpoint | `@PreAuthorize` + `@ApiAccess`; roles documentados en Swagger | [0020](adr/0020-modelo-de-cuatro-roles-y-autorizacion-por-endpoint.md) |
 | Perfil y contraseña autoservicio | `PATCH /api/auth/me` y `/password`; sin reset administrativo | [0012](adr/0012-autoservicio-de-perfil-y-contrasena.md) |
 | Endpoint agregado del dashboard | Un `GET /api/dashboard/summary`; módulo de solo lectura sin entidad ni CRUD | [0013](adr/0013-endpoint-agregado-de-dashboard.md) |
 | Endpoint agregado de reportes | `GET /api/reports/summary`; rotación aproximada porque no hay histórico de stock | [0014](adr/0014-endpoint-agregado-de-reportes.md) |

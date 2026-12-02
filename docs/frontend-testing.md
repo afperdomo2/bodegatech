@@ -12,15 +12,15 @@
 
 | Métrica | Valor |
 |---|---|
-| Archivos de test | 103 |
-| Tests definidos | 624 |
-| Tests ejecutados | 624 |
+| Archivos de test | 104 |
+| Tests definidos | 638 |
+| Tests ejecutados | 638 |
 | Tests omitidos | 0 |
 | Fallos | 0 |
-| Cobertura de líneas | 87.81% (4345/4948) |
-| Cobertura de ramas | 81.92% (3014/3679) |
-| Cobertura de statements | 86.89% (5391/6204) |
-| Cobertura de funciones | 82.2% (1155/1405) |
+| Cobertura de líneas | 87.9% (4398/5003) |
+| Cobertura de ramas | 81.97% (3057/3729) |
+| Cobertura de statements | 87.0% (5456/6271) |
+| Cobertura de funciones | 82.52% (1181/1431) |
 | Umbral | 85% líneas / 75% ramas (+ 80 statements / 75 funciones) |
 
 Verificado con `pnpm test:coverage` (Vitest 4.1.5, v8).
@@ -33,16 +33,16 @@ Sobre **todo** `src/**` la cobertura se mantiene por encima del umbral configura
 | Capa | Archivos | Tests | Dónde |
 |---|---:|---:|---|
 | Servicios HTTP | 12 | 75 | `core/services/*.spec.ts` |
-| Auth y seguridad | 5 | 23 | `core/auth/*.spec.ts`, `features/auth/components/auth-shell` |
+| Auth y seguridad | 6 | 28 | `core/auth/*.spec.ts`, `core/auth/permissions.spec.ts`, `features/auth/components/auth-shell` |
 | State services | 11 | 91 | `features/**/state/*.spec.ts` |
 | Servicios de UI | 2 | 16 | `shared/services/{modal,toast}.service.spec.ts` |
 | Utilidades, constantes e interceptor | 4 | 38 | `core/utils`, `core/constants`, `core/interceptors` |
 | Configuración runtime | 1 | 4 | `core/config/*.spec.ts` |
 | Componentes compartidos y layout | 22 | 108 | `shared/components`, `core/components`, `layout` |
 | Forms y modales de feature | 23 | 111 | `features/**/components/*.spec.ts` |
-| Páginas smart | 14 | 138 | `features/**/pages/*.spec.ts` |
-| Rutas y root | 9 | 20 | `app.routes`, `app`, `features/**/*.routes.spec.ts` |
-| **Total** | **103** | **624** | |
+| Páginas smart | 14 | 143 | `features/**/pages/*.spec.ts` |
+| Rutas y root | 9 | 22 | `app.routes`, `app`, `features/**/*.routes.spec.ts` |
+| **Total** | **104** | **638** | |
 
 ### Definición de terminado (DoD)
 
@@ -73,11 +73,12 @@ Sobre **todo** `src/**` la cobertura se mantiene por encima del umbral configura
 | `core/services/dashboard.service.spec.ts` | 2 | Resumen con 7 días por defecto y días explícitos |
 | `core/services/report.service.spec.ts` | 2 | Reporte con 30 días por defecto y periodo explícito |
 
-### Auth y seguridad (5 archivos, 23 tests)
+### Auth y seguridad (6 archivos, 28 tests)
 
 | Archivo | Tests | Qué cubre |
 |---|---:|---|
-| `core/auth/auth.service.spec.ts` | 8 | Login, registro, restauración, perfil, contraseña, logout y limpieza de sesión |
+| `core/auth/auth.service.spec.ts` | 9 | Login, registro, restauración, perfil, contraseña, logout, limpieza y `can()` |
+| `core/auth/permissions.spec.ts` | 4 | Matriz de permisos de los cuatro roles |
 | `core/auth/auth.guard.spec.ts` | 6 | `authGuard`, `guestGuard`, `returnUrl` y open redirects |
 | `core/auth/auth.interceptor.spec.ts` | 5 | Credenciales, CSRF, S3, 401 y exclusión de auth endpoints |
 | `core/auth/role.guard.spec.ts` | 3 | Roles permitidos, denegación y redirección |
@@ -127,7 +128,7 @@ Sobre **todo** `src/**` la cobertura se mantiene por encima del umbral configura
 | `shared/components/user-menu/user-menu.spec.ts` | 7 | Identidad, roles, apertura, teclado, clic fuera y emisiones |
 | `layout/{main-layout,sidebar,topbar}.spec.ts` | 16 | Estructura, enlaces, roles, perfil, logout y modal/toast fuera del outlet |
 
-### Forms y modales de feature (23 archivos, 111 tests)
+### Forms y modales de feature (23 archivos, 113 tests)
 
 | Archivo | Tests | Qué cubre |
 |---|---:|---|
@@ -138,25 +139,25 @@ Sobre **todo** `src/**` la cobertura se mantiene por encima del umbral configura
 | `suppliers/components/{form,create,edit,delete}` | 5+3+5+3 | Idem |
 | `warehouses/components/{form,create,edit,delete}` | 5+3+5+3 | Idem |
 | `inventory/movements-register/components/movement-items-form` | 8 | Ítems, cantidades, totales, errores |
-| `inventory/{inventory,movements}/components/*-detail-modal` | 4+3 | Render de detalle y loading |
+| `inventory/{inventory,movements}/components/*-detail-modal` | 6+3 | Render de detalle, loading y costo oculto por rol |
 | `admin/users/components/user-form` | 4 | Validación, roles, lockAccess y sincronización |
 | `admin/users/components/user-create-modal` | 1 | Template y formulario interno |
 
-### Páginas smart (14 archivos, 138 tests)
+### Páginas smart (14 archivos, 143 tests)
 
 | Archivo | Tests | Qué cubre |
 |---|---:|---|
-| `parametrization/products/pages/products` | 17 | URL ↔ tabla, paginación, filtros, búsqueda, orden, edición con detalle fresco, vacío, error |
+| `parametrization/products/pages/products` | 19 | URL ↔ tabla, paginación, filtros, búsqueda, orden, edición con detalle fresco, vacío, error y modo solo lectura |
 | `parametrization/units/pages/units` | 13 | Idem + unidades base/derivadas |
 | `parametrization/categories/pages/categories` | 12 | Idem + validación de nombre |
 | `parametrization/suppliers/pages/suppliers` | 9 | Idem |
 | `parametrization/warehouses/pages/warehouses` | 9 | Idem |
 | `inventory/inventory/pages/inventory` | 13 | Filtros por bodega/stock, búsqueda, paginación, detalle |
 | `inventory/movements/pages/movements` | 10 | Búsqueda, orden, URL, detalle |
-| `inventory/movements-register/pages/movement-register` | 7 | Carrito vacío, agregar ítem, éxito |
+| `inventory/movements-register/pages/movement-register` | 9 | Carrito vacío, agregar ítem, éxito y ajustes ocultos por rol |
 | `admin/users/pages/users` | 6 | Render, estado vacío, chips de filtros, navegación de búsqueda y modal |
 | `profile/pages/profile` | 11 | Datos personales, validación, cambio de contraseña y errores del backend |
-| `dashboard/pages/dashboard` | 8 | KPIs reales, actividad, serie del chart, skeletons, error con reintento y `destroy` |
+| `dashboard/pages/dashboard` | 9 | KPIs reales, valor oculto a OPERADOR, actividad, serie del chart, skeletons, error y `destroy` |
 | `reports/pages/reports` | 11 | KPIs reales, ranking con nombre, cambio de periodo, skeletons, error y chart |
 | `auth/pages/login` | 7 | Render, validación, loading, error, toggle y sesión expirada |
 | `auth/pages/register` | 5 | Render, validación, contraseñas, registro + login y conflicto |
@@ -175,7 +176,7 @@ Sobre **todo** `src/**` la cobertura se mantiene por encima del umbral configura
 | Grupo | Líneas | Ramas | Archivos |
 |---|---:|---:|---:|
 | `core/services` | 99.2% | 94.6% | 12 |
-| `core/auth` | 97.3% | 93.0% | 4 |
+| `core/auth` | 97.6% | 91.3% | 5 |
 | `core/utils` | 100% | 100% | 2 |
 | `core/constants` | 100% | 92.3% | 3 |
 | `core/interceptors` | 100% | 72.7% | 1 |
@@ -184,10 +185,10 @@ Sobre **todo** `src/**` la cobertura se mantiene por encima del umbral configura
 | `shared/services` | 100% | 100% | 2 |
 | `shared/components` | 92.4% | 90.7% | 18 |
 | `features/state` | 96.5% | 89.4% | 11 |
-| `features/components` | 90.3% | 81.0% | 25 |
-| `features/pages` | 74.1% | 72.0% | 14 |
+| `features/components` | 90.1% | 80.9% | 25 |
+| `features/pages` | 74.7% | 72.4% | 14 |
 | `features/routes` | 86.7% | n/a | 8 |
-| `layout` | 97.2% | 97.7% | 3 |
+| `layout` | 97.4% | 97.9% | 3 |
 | `app.routes.ts` / `app.ts` | 100% | 90% | 2 |
 | `core/models` | n/a (interfaces) | n/a | 22 |
 
@@ -322,7 +323,7 @@ pnpm e2e:report   # abre el reporte HTML
 | Spec | Tests | Qué cubre |
 |---|---:|---|
 | `auth.spec.ts` | 4 | Login válido/inválido, `returnUrl`, logout |
-| `navigation.spec.ts` | 3 | Sidebar por rol, sesión tras recarga, `/admin` denegado a OPERADOR |
+| `navigation.spec.ts` | 3 | Sidebar por rol, sesión tras recarga, `/admin` y `/reports` denegados a OPERADOR |
 | `dashboard.spec.ts` | 2 | KPIs, gráfico, actividad y recarga del resumen |
 | `products-list.spec.ts` | 4 | Primera página, búsqueda, orden y paginación en URL |
 | `product-edit.spec.ts` | 2 | Detalle fresco en el modal, SKU read-only y persistencia con toast |

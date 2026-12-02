@@ -188,10 +188,21 @@ Si hay diferencia de nombres entre entidad y DTO (ej: `isBase` → `isBaseUnit`)
   y revoca las demás sesiones y remember-me mediante `SessionRevocationService`.
 - **Protección:** todo `/api/**` exige sesión salvo login/registro y el callback de Lambda,
   que sigue protegido por `X-Internal-Api-Key`.
-- **Roles y autorización:** `UserRole` (`ADMIN`, `OPERADOR`) se guarda en la tabla
-  `user_roles` (varios roles por usuario). `@EnableMethodSecurity` + `@PreAuthorize`
-  protege `/api/users/**` con `hasRole('ADMIN')`; el patrón para endpoints compartidos es
-  `hasAnyRole('ADMIN','OPERADOR')`.
+- **Roles y autorización:** `UserRole` (`ADMIN`, `SUPERVISOR`, `OPERADOR`, `CONSULTOR`) se
+  guarda en la tabla `user_roles` (varios roles por usuario). `@EnableMethodSecurity` +
+  `@PreAuthorize` protege **todos** los endpoints; el patrón es
+  `hasAnyRole('ADMIN','SUPERVISOR')` o `hasRole('ADMIN')`. La matriz completa está en
+  [ADR-0020](adr/0020-modelo-de-cuatro-roles-y-autorizacion-por-endpoint.md).
+- **Documentación de roles en Swagger:** cada endpoint lleva `@ApiAccess` (roles) junto a su
+  `@PreAuthorize`. `ApiAccessOperationCustomizer` añade los iconos al final del `summary`, la
+  línea `**Roles:** ...` al final de la `description` (sin reemplazarla), la extensión
+  `x-roles` y la respuesta `403`. `ApiAccessConsistencyTest` verifica que ambas anotaciones
+  coinciden.
+- **Datos sensibles:** `costPrice` (detalle de producto e inventario) e `inventoryValue`
+  (dashboard) se omiten para `OPERADOR`; el filtrado ocurre en el servicio, no en Angular.
+- **Tipo de movimiento:** `OPERADOR` solo registra entradas, salidas y traslados;
+  `ADJUSTMENT_POS`/`ADJUSTMENT_NEG` exigen `ADMIN` o `SUPERVISOR` (validado en
+  `InventoryMovementService`).
 - **Gestión de usuarios:** `/api/users` permite listar, consultar, crear, editar y eliminar
   lógicamente. El borrado usa `deleted_at`; la desactivación rápida usa `is_active`. Ambos
   revocan sesiones y remember-me. El administrador no restablece contraseñas: cada usuario
@@ -199,8 +210,10 @@ Si hay diferencia de nombres entre entidad y DTO (ej: `isBase` → `isBaseUnit`)
 - **Reglas de administración:** un admin no puede cambiar su propio rol, desactivarse ni
   eliminarse; tampoco se puede dejar el sistema sin administradores activos.
 - **Último acceso:** `last_login_at` se actualiza en cada login correcto.
-- **Swagger:** el esquema `sessionAuth` (cookie) es global; `/api/users` muestra el candado.
-  Login/registro, Actuator y el callback muestran su propio candado o ninguno.
+- **Swagger:** el esquema `sessionAuth` (cookie) es global; cada operación termina su título
+  con los iconos de rol y añade la línea `**Roles:** ...` a su descripción. Login/registro,
+  Actuator y el callback muestran su propio candado o ninguno. La leyenda de iconos está en
+  la descripción del proyecto.
 
 ## Tests
 

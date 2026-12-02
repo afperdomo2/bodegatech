@@ -2,6 +2,7 @@ package com.afperdomo.bodegatech.module.product;
 
 import com.afperdomo.bodegatech.common.exception.BusinessException;
 import com.afperdomo.bodegatech.common.exception.ResourceNotFoundException;
+import com.afperdomo.bodegatech.common.security.CurrentUserAuthorities;
 import com.afperdomo.bodegatech.common.util.SkuGenerator;
 import com.afperdomo.bodegatech.module.category.entity.Category;
 import com.afperdomo.bodegatech.module.category.repository.CategoryRepository;
@@ -21,11 +22,15 @@ import com.afperdomo.bodegatech.module.supplier.repository.SupplierRepository;
 import com.afperdomo.bodegatech.module.unit.entity.MeasurementUnit;
 import com.afperdomo.bodegatech.module.unit.enums.UnitType;
 import com.afperdomo.bodegatech.module.unit.repository.MeasurementUnitRepository;
+import com.afperdomo.bodegatech.module.user.enums.UserRole;
+import com.afperdomo.bodegatech.support.SecurityTestSupport;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -82,6 +87,9 @@ class ProductServiceTest {
     @Mock
     private ProductImageService productImageService;
 
+    @Spy
+    private CurrentUserAuthorities currentUserAuthorities = new CurrentUserAuthorities();
+
     @InjectMocks
     private ProductService productService;
 
@@ -103,6 +111,7 @@ class ProductServiceTest {
 
     @BeforeEach
     void setUp() {
+        SecurityTestSupport.authenticate(UserRole.ADMIN);
         productId = UUID.randomUUID();
         categoryId = UUID.randomUUID();
         unitId = UUID.randomUUID();
@@ -202,6 +211,11 @@ class ProductServiceTest {
                 .build();
     }
 
+    @AfterEach
+    void tearDown() {
+        SecurityTestSupport.clear();
+    }
+
     // -------------------------------------------------------------------------
     // Listado
     // -------------------------------------------------------------------------
@@ -259,6 +273,22 @@ class ProductServiceTest {
 
         assertSame(productDetail, result);
         verify(productRepository).findDetailById(productId);
+    }
+
+    @Test
+    void findProductByIdHidesCostForOperador() {
+        ProductDetail detail = ProductDetail.builder()
+                .id(productId)
+                .name("Laptop Dell")
+                .costPrice(new BigDecimal("800.00"))
+                .build();
+        when(productRepository.findDetailById(productId)).thenReturn(Optional.of(product));
+        when(productMapper.toDetail(product)).thenReturn(detail);
+
+        SecurityTestSupport.authenticate(UserRole.OPERADOR);
+        ProductDetail result = productService.findProductById(productId);
+
+        assertNull(result.getCostPrice());
     }
 
     @Test

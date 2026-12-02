@@ -3,6 +3,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { LogoMark } from '../../shared/components/logo-mark/logo-mark';
 import { AuthService } from '../../core/auth/auth.service';
+import type { Permission } from '../../core/auth/permissions';
 
 interface MenuItem {
   label: string;
@@ -10,6 +11,8 @@ interface MenuItem {
   icon: string;
   /** Si es `true`, solo se marca activo cuando la URL coincide exactamente (evita marcar el padre en rutas hijas). */
   exact?: boolean;
+  /** Permiso necesario para ver el ítem; sin permiso, visible para cualquier sesión. */
+  permission?: Permission;
 }
 
 interface _MenuSection {
@@ -30,27 +33,47 @@ export class SidebarComponent {
   isSidebarOpen = input(false);
   sidebarToggled = output<void>();
 
-  readonly mainMenuItems = computed<MenuItem[]>(() => [
-    { label: 'Dashboard', path: '/dashboard', icon: 'dashboard' },
-    { label: 'Reportes', path: '/reports', icon: 'assessment' },
-    ...(this.auth.isAdmin()
-      ? [{ label: 'Administración', path: '/admin', icon: 'admin_panel_settings' }]
-      : []),
-  ]);
+  readonly mainMenuItems = computed<MenuItem[]>(() =>
+    this.visible([
+      { label: 'Dashboard', path: '/dashboard', icon: 'dashboard' },
+      { label: 'Reportes', path: '/reports', icon: 'assessment', permission: 'reports:read' },
+      {
+        label: 'Administración',
+        path: '/admin',
+        icon: 'admin_panel_settings',
+        permission: 'users:manage',
+      },
+    ]),
+  );
 
-  inventoryMenuItems: MenuItem[] = [
-    { label: 'Inventario', path: '/inventory', icon: 'inventory_2', exact: true },
-    { label: 'Movimientos', path: '/inventory/movements', icon: 'swap_vert' },
-    { label: 'Registrar Movimiento', path: '/inventory/movements-register', icon: 'swap_horiz' },
-  ];
+  readonly inventoryMenuItems = computed<MenuItem[]>(() =>
+    this.visible([
+      { label: 'Inventario', path: '/inventory', icon: 'inventory_2', exact: true },
+      { label: 'Movimientos', path: '/inventory/movements', icon: 'swap_vert' },
+      {
+        label: 'Registrar Movimiento',
+        path: '/inventory/movements-register',
+        icon: 'swap_horiz',
+        permission: 'movements:register',
+      },
+    ]),
+  );
 
-  parametrizationMenuItems: MenuItem[] = [
-    { label: 'Categorías', path: '/parametrization/categories', icon: 'category' },
-    { label: 'Unidades de Medida', path: '/parametrization/units', icon: 'scale' },
-    { label: 'Productos', path: '/parametrization/products', icon: 'inventory' },
-    { label: 'Proveedores', path: '/parametrization/suppliers', icon: 'local_shipping' },
-    { label: 'Bodegas', path: '/parametrization/warehouses', icon: 'warehouse' },
-  ];
+  readonly parametrizationMenuItems = computed<MenuItem[]>(() =>
+    this.visible([
+      { label: 'Categorías', path: '/parametrization/categories', icon: 'category' },
+      { label: 'Unidades de Medida', path: '/parametrization/units', icon: 'scale' },
+      { label: 'Productos', path: '/parametrization/products', icon: 'inventory' },
+      { label: 'Proveedores', path: '/parametrization/suppliers', icon: 'local_shipping' },
+      { label: 'Bodegas', path: '/parametrization/warehouses', icon: 'warehouse' },
+    ]),
+  );
+
+  readonly canAddProduct = computed(() => this.auth.can('products:write'));
+
+  private visible(items: MenuItem[]): MenuItem[] {
+    return items.filter((item) => !item.permission || this.auth.can(item.permission));
+  }
 
   closeSidebar(): void {
     this.sidebarToggled.emit();

@@ -15,6 +15,7 @@ import type { MeasurementUnitSummaryDto } from '../../../../../core/models/respo
 import type { SupplierSummaryDto } from '../../../../../core/models/responses/supplier.responses';
 import { ModalService } from '../../../../../shared/services/modal.service';
 import { ToastService } from '../../../../../shared/services/toast.service';
+import { AuthService } from '../../../../../core/auth/auth.service';
 import { mockRouterQuery, type RouterQueryStub } from '../../../../../../testing/mocks';
 import { product, productDetail, productStats } from '../../../../../../testing/fixtures';
 import { ProductStateService } from '../../state/product-state.service';
@@ -73,7 +74,10 @@ describe('ProductsComponent', () => {
   let state: StateMock;
   let routerStub: RouterQueryStub;
 
-  async function setup(params: Params = {}) {
+  async function setup(
+    params: Params = {},
+    permissions: { write?: boolean; delete?: boolean } = {},
+  ) {
     routerStub = mockRouterQuery(params);
     state = createStateMock();
 
@@ -85,6 +89,14 @@ describe('ProductsComponent', () => {
         { provide: ProductStateService, useValue: state },
         { provide: Router, useValue: routerStub.router },
         { provide: ActivatedRoute, useValue: routerStub.route },
+        {
+          provide: AuthService,
+          useValue: {
+            can: (permission: string) =>
+              (permission === 'products:write' && permissions.write) ||
+              (permission === 'products:delete' && permissions.delete),
+          },
+        },
       ],
     }).compileComponents();
 
@@ -254,5 +266,23 @@ describe('ProductsComponent', () => {
     await fixture.whenStable();
 
     expect(errorSpy).toHaveBeenCalledWith('No se pudo cargar el listado');
+  });
+
+  it('oculta las acciones de escritura a un rol de solo lectura', async () => {
+    const fixture = await setup();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.textContent).not.toContain('Nuevo Producto');
+    expect(element.querySelector('button[aria-label="Editar"]')).toBeNull();
+    expect(element.querySelector('button[aria-label="Eliminar"]')).toBeNull();
+  });
+
+  it('muestra las acciones a un rol con permisos', async () => {
+    const fixture = await setup({}, { write: true, delete: true });
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.textContent).toContain('Nuevo Producto');
+    expect(element.querySelector('button[aria-label="Editar"]')).not.toBeNull();
+    expect(element.querySelector('button[aria-label="Eliminar"]')).not.toBeNull();
   });
 });

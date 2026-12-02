@@ -1,9 +1,11 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Subject, of, throwError } from 'rxjs';
 import { stubCanvasContext } from '../../../../../testing/dom-stubs';
 import { appError, dashboardSummary, ok } from '../../../../../testing/fixtures';
 import { mockApiService } from '../../../../../testing/mocks';
 import { ApiService } from '../../../../core/services/api';
+import { AuthService } from '../../../../core/auth/auth.service';
 import { DashboardComponent } from './dashboard';
 
 const chartMock = vi.hoisted(() => ({
@@ -33,19 +35,27 @@ vi.mock('chart.js/auto', () => ({
 
 describe('DashboardComponent', () => {
   let api: ReturnType<typeof mockApiService>;
+  const canViewCosts = signal(true);
 
   beforeEach(async () => {
     stubCanvasContext();
     chartMock.constructed.mockClear();
     chartMock.destroy.mockClear();
     chartMock.update.mockClear();
+    canViewCosts.set(true);
 
     api = mockApiService();
     api.get.mockReturnValue(of(ok(dashboardSummary())));
 
     await TestBed.configureTestingModule({
       imports: [DashboardComponent],
-      providers: [{ provide: ApiService, useValue: api }],
+      providers: [
+        { provide: ApiService, useValue: api },
+        {
+          provide: AuthService,
+          useValue: { can: (permission: string) => permission === 'costs:read' && canViewCosts() },
+        },
+      ],
     }).compileComponents();
   });
 
@@ -91,6 +101,16 @@ describe('DashboardComponent', () => {
     expect(stats[2]?.trendValue).toBe('2 inactivas');
     expect(stats[3]?.value).toBe('27 transacciones');
     expect(stats[3]?.trendValue).toBe('+8% vs ayer');
+  });
+
+  it('oculta el valor del inventario a un rol sin permiso de costos', () => {
+    canViewCosts.set(false);
+    const { fixture, element } = setup();
+
+    expect(element.querySelectorAll('bt-stat-card').length).toBe(3);
+    expect(element.textContent).not.toContain('Valor Total de Inventario');
+
+    fixture.destroy();
   });
 
   it('formatea el valor del inventario en pesos colombianos', () => {

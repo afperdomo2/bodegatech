@@ -1,5 +1,6 @@
 package com.afperdomo.bodegatech.config;
 
+import com.afperdomo.bodegatech.config.openapi.RoleDocumentation;
 import io.swagger.v3.oas.annotations.enums.SecuritySchemeIn;
 import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
 import io.swagger.v3.oas.annotations.security.SecurityScheme;
@@ -68,7 +69,9 @@ public class OpenApiConfig {
                 .info(new Info()
                         .title("BodegaTech API")
                         .version(version)
-                        .description("API de gestión de bodega y almacén. Sistema para administrar productos, inventario y operaciones logísticas.")
+                        .description("API de gestión de bodega y almacén. Sistema para administrar productos, "
+                                + "inventario y operaciones logísticas."
+                                + RoleDocumentation.legendMarkdown())
                         .contact(new Contact()
                                 .name("BodegaTech Support")
                                 .email("support@bodegatech.com")

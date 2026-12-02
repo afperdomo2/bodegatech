@@ -20,10 +20,12 @@ import com.afperdomo.bodegatech.module.warehouse.entity.Warehouse;
 import com.afperdomo.bodegatech.module.warehouse.repository.WarehouseRepository;
 import com.afperdomo.bodegatech.common.exception.BusinessException;
 import com.afperdomo.bodegatech.common.exception.ResourceNotFoundException;
+import com.afperdomo.bodegatech.common.security.CurrentUserAuthorities;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -47,6 +49,7 @@ public class InventoryMovementService {
     private final ProductRepository productRepository;
     private final SupplierRepository supplierRepository;
     private final InventoryMovementMapper mapper;
+    private final CurrentUserAuthorities currentUserAuthorities;
 
     @Transactional(readOnly = true)
     public Page<InventoryMovementSummaryDto> findAll(Pageable pageable, String search) {
@@ -70,6 +73,7 @@ public class InventoryMovementService {
                 request.getDetails() != null ? request.getDetails().size() : 0);
 
         MovementType type = request.getType();
+        assertCanRegister(type);
 
         Warehouse warehouse = warehouseRepository.findById(request.getWarehouseId())
                 .orElseThrow(() -> new ResourceNotFoundException("Bodega", request.getWarehouseId()));
@@ -211,6 +215,21 @@ public class InventoryMovementService {
 
         return inventoryRepository.findByWarehouseIdAndProductIdIn(warehouse.getId(), productIds).stream()
                 .collect(Collectors.toMap(inventory -> inventory.getProduct().getId(), Function.identity()));
+    }
+
+    /**
+     * Restringe los ajustes de stock a ADMIN y SUPERVISOR.
+     *
+     * <p>El rol OPERADOR solo puede registrar entradas, salidas y traslados.
+     *
+     * @param type tipo de movimiento solicitado
+     * @throws AccessDeniedException si el usuario no puede registrar ese tipo
+     */
+    private void assertCanRegister(MovementType type) {
+        boolean isAdjustment = type == MovementType.ADJUSTMENT_POS || type == MovementType.ADJUSTMENT_NEG;
+        if (isAdjustment && !currentUserAuthorities.hasAnyRole("ADMIN", "SUPERVISOR")) {
+            throw new AccessDeniedException("Solo ADMIN o SUPERVISOR pueden registrar ajustes de stock");
+        }
     }
 
     private boolean isEntryType(MovementType type) {

@@ -43,6 +43,7 @@ import { UnitStateService } from '../../state/unit-state.service';
 import { UnitCreateModalComponent } from '../../components/unit-create-modal.component';
 import { UnitEditModalComponent } from '../../components/unit-edit-modal.component';
 import { UnitDeleteModalComponent } from '../../components/unit-delete-modal.component';
+import { AuthService } from '../../../../../core/auth/auth.service';
 
 const UNIT_SORT_FIELDS = ['createdAt', 'name', 'abbreviation'] as const;
 
@@ -69,6 +70,9 @@ export class UnitsComponent {
   protected state = inject(UnitStateService);
   protected modalService = inject(ModalService);
   protected toastService = inject(ToastService);
+  private auth = inject(AuthService);
+
+  readonly canWrite = computed(() => this.auth.can('units:write'));
 
   private route = inject(ActivatedRoute);
   private router = inject(Router);
@@ -139,7 +143,7 @@ export class UnitsComponent {
     }
   });
 
-  tableColumns: DataTableColumn[] = [
+  private readonly baseColumns: DataTableColumn[] = [
     { key: 'isBaseUnit', label: 'Base', type: 'checkbox-disabled', align: 'center' },
     { key: 'name', label: 'Nombre', type: 'text', align: 'left', sortKey: 'name' },
     {
@@ -159,8 +163,13 @@ export class UnitsComponent {
     },
     { key: 'isActive', label: 'Estado', type: 'badge', align: 'center' },
     { key: 'createdAt', label: 'Creado', type: 'date', sortKey: 'createdAt' },
-    { key: 'actions', label: 'Acciones', align: 'center' },
   ];
+
+  readonly tableColumns = computed<DataTableColumn[]>(() =>
+    this.canWrite()
+      ? [...this.baseColumns, { key: 'actions', label: 'Acciones', align: 'center' }]
+      : [...this.baseColumns],
+  );
 
   constructor() {
     // Effect: carga el listado desde la URL (página + estado + orden)

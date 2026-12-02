@@ -138,13 +138,22 @@ Definidos en `src/tailwind.css`. **No inventar duraciones ni easings por compone
 - El sidebar no tiene pie de navegación: se retiraron `Soporte` y `Configuración` porque no
   existían sus rutas y el wildcard los devolvía al dashboard. Si se recuperan, deben traer su
   ruta y su página; no se añaden enlaces sin destino.
-- `/admin` exige `roleGuard` con `data.roles: ['ADMIN']`; el sidebar oculta la entrada a
-  usuarios sin ese rol. Un OPERADOR que entre manualmente vuelve al dashboard.
+- `/admin` exige `roleGuard` con `data.roles: ['ADMIN']`; `/reports` exige
+  `['ADMIN','SUPERVISOR','CONSULTOR']` y `/inventory/movements-register` exige
+  `['ADMIN','SUPERVISOR','OPERADOR']`. El sidebar oculta las entradas sin permiso.
+- `core/auth/permissions.ts` define la matriz rol → permiso (`products:write`,
+  `products:delete`, `suppliers:write`, `movements:adjust`, `reports:read`, `costs:read`,
+  `users:manage`, etc.). Las páginas usan `AuthService.can(permission)` para ocultar
+  botones, columnas de acciones y CTAs de estado vacío. El backend vuelve a validar.
+- `OPERADOR` no ve el valor del inventario ni el precio de costo; el backend omite esos
+  campos y la UI también oculta la tarjeta y la fila.
 - La gestión de usuarios vive en `features/admin/users/`: tabla con estado/roles/búsqueda,
   crear, editar, activar/desactivar y eliminar lógicamente. No hay reset administrativo de
   contraseña.
 - Los roles se muestran con `USER_ROLE_OPTIONS` (`ADMIN` = Administrador,
-  `OPERADOR` = Operador); no usar los antiguos `Admin/Editor/Viewer` de la maqueta.
+  `SUPERVISOR` = Supervisor, `OPERADOR` = Bodeguero / Operador,
+  `CONSULTOR` = Consulta / Auditoría); no usar los antiguos `Admin/Editor/Viewer` de la
+  maqueta.
 
 ## Estado de tabla en la URL
 

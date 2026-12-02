@@ -13,9 +13,19 @@ export const USER_ROLE_OPTIONS: UserRoleOption[] = [
     description: 'Acceso total y gestión de usuarios.',
   },
   {
+    value: 'SUPERVISOR',
+    label: 'Supervisor',
+    description: 'Operación, catálogo y reportes. No gestiona usuarios.',
+  },
+  {
     value: 'OPERADOR',
-    label: 'Operador',
-    description: 'Operación diaria del inventario.',
+    label: 'Bodeguero / Operador',
+    description: 'Inventario y movimientos. Sin costos, ajustes ni reportes.',
+  },
+  {
+    value: 'CONSULTOR',
+    label: 'Consulta / Auditoría',
+    description: 'Solo lectura, incluidos costos y reportes.',
   },
 ];
 

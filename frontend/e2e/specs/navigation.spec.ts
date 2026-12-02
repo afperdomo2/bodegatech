@@ -29,9 +29,13 @@ test.describe('navegación como OPERADOR', () => {
 
     await expect(page.getByRole('button', { name: 'Menú de usuario' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Administración' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Reportes' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Registrar Movimiento' })).toBeVisible();
 
     await page.goto('/admin');
+    await expect(page).toHaveURL(/\/dashboard$/);
 
+    await page.goto('/reports');
     await expect(page).toHaveURL(/\/dashboard$/);
   });
 });

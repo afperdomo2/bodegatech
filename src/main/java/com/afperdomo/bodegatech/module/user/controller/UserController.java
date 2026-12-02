@@ -2,6 +2,7 @@ package com.afperdomo.bodegatech.module.user.controller;
 
 import com.afperdomo.bodegatech.common.response.ApiResponse;
 import com.afperdomo.bodegatech.common.response.PagedResponse;
+import com.afperdomo.bodegatech.config.openapi.ApiAccess;
 import com.afperdomo.bodegatech.common.util.Pagination;
 import com.afperdomo.bodegatech.common.util.Sorting;
 import com.afperdomo.bodegatech.module.user.dto.request.CreateUserRequest;
@@ -42,6 +43,7 @@ import java.util.UUID;
 @RequestMapping("/api/users")
 @RequiredArgsConstructor
 @PreAuthorize("hasRole('ADMIN')")
+@ApiAccess(roles = UserRole.ADMIN)
 @Tag(name = "Usuarios", description = "Administración de usuarios. Solo accesible para ADMIN.")
 @SecurityRequirement(name = "sessionAuth")
 public class UserController {

@@ -15,7 +15,9 @@
       >
         Refrescar
       </bt-button>
-      <bt-button icon="add" (click)="openCreateModal()">Nueva Unidad</bt-button>
+      @if (canWrite()) {
+        <bt-button icon="add" (click)="openCreateModal()">Nueva Unidad</bt-button>
+      }
     </div>
   </bt-page-header>
 
@@ -73,7 +75,7 @@
           <bt-button class="mt-4" variant="link" size="sm" (click)="clearFilters()"
             >Ver todas las unidades</bt-button
           >
-        } @else {
+        } @else if (canWrite()) {
           <bt-button class="mt-4" variant="link" size="sm" (click)="openCreateModal()"
             >Crear la primera unidad</bt-button
           >
@@ -83,7 +85,7 @@
   } @else {
     <!-- Data Table using shared component -->
     <bt-data-table
-      [columns]="tableColumns"
+      [columns]="tableColumns()"
       [data]="state.units()"
       [currentPage]="getCurrentPageForDataTable()"
       [pageSize]="state.pageSize()"

@@ -2,6 +2,7 @@ package com.afperdomo.bodegatech.module.inventorymovement;
 
 import com.afperdomo.bodegatech.common.exception.BusinessException;
 import com.afperdomo.bodegatech.common.exception.ResourceNotFoundException;
+import com.afperdomo.bodegatech.common.security.CurrentUserAuthorities;
 import com.afperdomo.bodegatech.module.inventory.entity.Inventory;
 import com.afperdomo.bodegatech.module.inventory.repository.InventoryRepository;
 import com.afperdomo.bodegatech.module.inventorymovement.dto.request.AddMovementDetailsRequest;
@@ -19,8 +20,11 @@ import com.afperdomo.bodegatech.module.product.entity.Product;
 import com.afperdomo.bodegatech.module.product.repository.ProductRepository;
 import com.afperdomo.bodegatech.module.supplier.entity.Supplier;
 import com.afperdomo.bodegatech.module.supplier.repository.SupplierRepository;
+import com.afperdomo.bodegatech.module.user.enums.UserRole;
 import com.afperdomo.bodegatech.module.warehouse.entity.Warehouse;
 import com.afperdomo.bodegatech.module.warehouse.repository.WarehouseRepository;
+import com.afperdomo.bodegatech.support.SecurityTestSupport;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -34,6 +38,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.security.access.AccessDeniedException;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -75,6 +80,8 @@ class InventoryMovementServiceTest {
 
     private InventoryMovementService service;
 
+    private final CurrentUserAuthorities currentUserAuthorities = new CurrentUserAuthorities();
+
     private UUID warehouseId;
     private UUID supplierId;
     private UUID productId;
@@ -86,9 +93,10 @@ class InventoryMovementServiceTest {
 
     @BeforeEach
     void setUp() {
+        SecurityTestSupport.authenticate(UserRole.ADMIN);
         service = new InventoryMovementService(
                 movementRepository, inventoryRepository, warehouseRepository,
-                productRepository, supplierRepository, mapper);
+                productRepository, supplierRepository, mapper, currentUserAuthorities);
 
         warehouseId = UUID.randomUUID();
         supplierId = UUID.randomUUID();
@@ -184,6 +192,20 @@ class InventoryMovementServiceTest {
 
         assertThatThrownBy(() -> service.findById(movementId))
                 .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @AfterEach
+    void tearDown() {
+        SecurityTestSupport.clear();
+    }
+
+    @Test
+    void operadorCannotCreateAdjustment() {
+        SecurityTestSupport.authenticate(UserRole.OPERADOR);
+
+        assertThatThrownBy(() -> service.createMovement(
+                request(MovementType.ADJUSTMENT_POS, BigDecimal.ONE)))
+                .isInstanceOf(AccessDeniedException.class);
     }
 
     // -------------------------------------------------------------------------

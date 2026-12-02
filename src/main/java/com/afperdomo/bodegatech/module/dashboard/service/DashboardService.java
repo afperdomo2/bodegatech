@@ -1,5 +1,6 @@
 package com.afperdomo.bodegatech.module.dashboard.service;
 
+import com.afperdomo.bodegatech.common.security.CurrentUserAuthorities;
 import com.afperdomo.bodegatech.common.util.TrendCalculator;
 import com.afperdomo.bodegatech.module.dashboard.dto.response.DailyMovementDto;
 import com.afperdomo.bodegatech.module.dashboard.dto.response.DashboardKpisDto;
@@ -38,6 +39,7 @@ public class DashboardService {
     private static final BigDecimal ZERO = BigDecimal.ZERO;
 
     private final DashboardRepository dashboardRepository;
+    private final CurrentUserAuthorities currentUserAuthorities;
 
     /**
      * Construye el resumen del dashboard para los últimos {@code days} días.
@@ -62,9 +64,12 @@ public class DashboardService {
         long movementsYesterday = dashboardRepository.countMovementsBetween(
                 today.minusDays(1).atStartOfDay(), today.atStartOfDay());
 
+        BigDecimal inventoryValue = inventory.getInventoryValue();
+        boolean canViewCosts = currentUserAuthorities.hasAnyRole("ADMIN", "SUPERVISOR", "CONSULTOR");
+
         return DashboardSummaryDto.builder()
                 .kpis(DashboardKpisDto.builder()
-                        .inventoryValue(inventory.getInventoryValue())
+                        .inventoryValue(canViewCosts ? inventoryValue : null)
                         .lowStockCount(valueOf(inventory.getLowStockCount()))
                         .criticalStockCount(valueOf(inventory.getCriticalStockCount()))
                         .activeWarehouses(valueOf(warehouses.getActiveWarehouses()))

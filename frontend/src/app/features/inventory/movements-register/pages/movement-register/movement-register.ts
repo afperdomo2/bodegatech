@@ -15,10 +15,13 @@ import { RichSelectComponent } from '../../../../../shared/components/rich-selec
 import { Button } from '../../../../../shared/components/button/button';
 import { MovementItemsFormComponent } from '../../components/movement-items-form.component';
 import { MovementRegisterStateService } from '../../state/movement-register-state.service';
-import type { MovementType } from '../../../../../core/constants/movement-type.constants';
-import { MOVEMENT_TYPE_OPTIONS } from '../../../../../core/constants/movement-type.constants';
+import {
+  MovementType,
+  MOVEMENT_TYPE_OPTIONS,
+} from '../../../../../core/constants/movement-type.constants';
 import type { CreateMovementRequest } from '../../../../../core/models/requests/movement.requests';
 import { ToastService } from '../../../../../shared/services/toast.service';
+import { AuthService } from '../../../../../core/auth/auth.service';
 
 @Component({
   selector: 'bt-movement-register',
@@ -38,6 +41,7 @@ import { ToastService } from '../../../../../shared/services/toast.service';
 export class MovementRegisterComponent implements OnInit {
   state = inject(MovementRegisterStateService);
   private toast = inject(ToastService);
+  private auth = inject(AuthService);
 
   submitTrigger = signal(0);
   resetTrigger = signal(0);
@@ -55,7 +59,15 @@ export class MovementRegisterComponent implements OnInit {
   warehouseTouched = signal(false);
   itemsTouched = signal(false);
 
-  movementTypeOptions = MOVEMENT_TYPE_OPTIONS;
+  readonly movementTypeOptions = computed(() =>
+    this.auth.can('movements:adjust')
+      ? MOVEMENT_TYPE_OPTIONS
+      : MOVEMENT_TYPE_OPTIONS.filter(
+          (option) =>
+            option.value !== MovementType.ADJUSTMENT_POS &&
+            option.value !== MovementType.ADJUSTMENT_NEG,
+        ),
+  );
 
   warehouseOptions = computed(() => this.state.warehouses());
   productOptions = computed(() => this.state.products());

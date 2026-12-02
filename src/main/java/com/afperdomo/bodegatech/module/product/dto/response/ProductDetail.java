@@ -1,6 +1,7 @@
 package com.afperdomo.bodegatech.module.product.dto.response;
 
 import com.afperdomo.bodegatech.module.supplier.dto.response.SupplierSummaryDto;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -37,7 +38,8 @@ public class ProductDetail {
     @Schema(description = "Precio de venta del producto", example = "1500.0000")
     private BigDecimal salePrice;
 
-    @Schema(description = "Costo del producto (información sensible)", example = "800.0000")
+    @Schema(description = "Costo del producto (información sensible; se omite para OPERADOR)", example = "800.0000")
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     private BigDecimal costPrice;
 
     @Schema(description = "Stock mínimo recomendado", example = "10.0000")
