@@ -272,3 +272,44 @@ repositorio debe tener instalada la GitHub App de Codecov; ver [`adr/0017`](adr/
 
 Testcontainers usa el Docker del runner de GitHub Actions; no hace falta `docker compose`.
 
+### Dependabot alerts (`dependabot-status.yml`)
+
+Se activa en:
+- **Schedule** diario a las 06:00 UTC
+- **Push** a `main` (refresca tras cada merge desde `develop`)
+- **`workflow_dispatch`** (manual)
+
+No hace checkout ni instala nada: solo consulta la API de Dependabot alerts con el
+`GITHUB_TOKEN` (`permissions: vulnerability-alerts: read`) y cuenta las alertas **critical/high**
+abiertas. Si hay al menos una, el job falla y el badge del README se pone rojo; las alertas
+medium/low no lo afectan.
+
+- No es un check obligatorio de branch protection: es informativo.
+- En repo público no consume minutos facturables; el job tarda segundos.
+- El badge refleja el resultado de la última ejecución, no datos en vivo.
+- La decisión de usar solo alerts está en [`adr/0021`](adr/0021-alertas-de-dependabot-sin-actualizaciones-automaticas.md).
+
+## Seguridad de dependencias
+
+El repositorio usa **solo Dependabot alerts**: avisa de vulnerabilidades conocidas en la pestaña
+*Security and quality* y por notificación, pero **no abre PRs**. No hay
+*Dependabot security updates* ni *version updates*, y no existe `.github/dependabot.yml`; ver
+[`adr/0021`](adr/0021-alertas-de-dependabot-sin-actualizaciones-automaticas.md).
+
+Los *security updates* están apagados a propósito: siempre abren PRs contra la rama por defecto
+(`main`) y el guard `only-from-develop` los rechazaría. Las correcciones se hacen a mano en
+`develop` y siguen el flujo normal de PR.
+
+Alcance actual:
+
+- Solo se escanea la rama por defecto (`main`); lo que exista únicamente en `develop` no avisa
+  hasta el merge.
+- Frontend: cobertura de dependencias directas y transitivas gracias a `frontend/pnpm-lock.yaml`.
+- Backend: solo dependencias directas de `build.gradle`. Las transitivas de Spring Boot requieren
+  habilitar *automatic dependency submission* (Settings → Code security) o una acción de
+  `dependency-submission` en `backend-ci.yml`.
+
+Las preferencias de notificación (email inmediato solo para *critical*/*high*, digest semanal o
+desactivado) se configuran por persona en `github.com/settings/notifications`; no son configuración
+del repositorio.
+

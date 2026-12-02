@@ -1,0 +1,42 @@
+name: Dependabot alerts
+
+on:
+  schedule:
+    # Diario a las 06:00 UTC (01:00 en Colombia)
+    - cron: "0 6 * * *"
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  vulnerability-alerts: read
+
+concurrency:
+  group: dependabot-alerts
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: critical-high
+    runs-on: ubuntu-latest
+    steps:
+      - name: Contar alertas critical/high abiertas
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          count="$(gh api --paginate --slurp \
+            "repos/${GITHUB_REPOSITORY}/dependabot/alerts?state=open&per_page=100" \
+            | jq '[.[][] | select(.security_advisory.severity == "critical" or .security_advisory.severity == "high")] | length')"
+          echo "Alertas critical/high abiertas: ${count}"
+          {
+            echo "### Dependabot alerts"
+            echo ""
+            echo "Alertas **critical/high** abiertas: **${count}**"
+            echo ""
+            echo "Detalle: https://github.com/${GITHUB_REPOSITORY}/security/dependabot"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "${count}" -gt 0 ]; then
+            echo "::error::Hay ${count} alertas critical/high abiertas. Revisa Security → Dependabot alerts."
+            exit 1
+          fi

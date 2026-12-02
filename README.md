@@ -4,6 +4,7 @@
 [![Frontend CI](https://github.com/afperdomo2/bodegatech/actions/workflows/frontend-ci.yml/badge.svg)](https://github.com/afperdomo2/bodegatech/actions/workflows/frontend-ci.yml)
 [![Frontend E2E](https://github.com/afperdomo2/bodegatech/actions/workflows/frontend-e2e.yml/badge.svg)](https://github.com/afperdomo2/bodegatech/actions/workflows/frontend-e2e.yml)
 [![Secret scan](https://github.com/afperdomo2/bodegatech/actions/workflows/secrets.yml/badge.svg)](https://github.com/afperdomo2/bodegatech/actions/workflows/secrets.yml)
+[![Dependabot alerts](https://github.com/afperdomo2/bodegatech/actions/workflows/dependabot-status.yml/badge.svg)](https://github.com/afperdomo2/bodegatech/actions/workflows/dependabot-status.yml)
 [![Cobertura backend](https://codecov.io/gh/afperdomo2/bodegatech/graph/badge.svg?flag=backend&precision=1)](https://app.codecov.io/gh/afperdomo2/bodegatech)
 [![Cobertura frontend](https://codecov.io/gh/afperdomo2/bodegatech/graph/badge.svg?flag=frontend&precision=1)](https://app.codecov.io/gh/afperdomo2/bodegatech)
 [![Release](https://img.shields.io/github/v/release/afperdomo2/bodegatech?display_name=tag&sort=semver)](https://github.com/afperdomo2/bodegatech/releases)
