@@ -22,20 +22,21 @@ BodegaTech es una plataforma para gestionar bodega y almacén: **API REST** con 
 
 1. [Stack y versiones](#-stack-y-versiones)
 2. [Requisitos previos](#-requisitos-previos)
-3. [Arquitectura y estructura](#-arquitectura-y-estructura)
-4. [Cómo iniciar](#-cómo-iniciar)
-5. [Entornos de ejecución](#-entornos-de-ejecución)
-6. [Documentación de la API](#-documentación-de-la-api)
-7. [Observabilidad — Health checks](#-observabilidad--health-checks)
-8. [Frontend — BodegaTech UI](#-frontend--bodegatech-ui)
-9. [Almacenamiento de imágenes — AWS S3](#-almacenamiento-de-imágenes--aws-s3)
-10. [Terraform — Infraestructura AWS](#-terraform--infraestructura-aws)
-11. [Testing](#-testing)
-12. [Documentación interna](#-documentación-interna)
-13. [Versiones y releases](#-versiones-y-releases)
-14. [Contribuir](#-contribuir)
-15. [Licencia](#-licencia)
-16. [Autor](#-autor)
+3. [Capturas](#-capturas)
+4. [Arquitectura y estructura](#-arquitectura-y-estructura)
+5. [Cómo iniciar](#-cómo-iniciar)
+6. [Entornos de ejecución](#-entornos-de-ejecución)
+7. [Documentación de la API](#-documentación-de-la-api)
+8. [Observabilidad — Health checks](#-observabilidad--health-checks)
+9. [Frontend — BodegaTech UI](#-frontend--bodegatech-ui)
+10. [Almacenamiento de imágenes — AWS S3](#-almacenamiento-de-imágenes--aws-s3)
+11. [Terraform — Infraestructura AWS](#-terraform--infraestructura-aws)
+12. [Testing](#-testing)
+13. [Documentación interna](#-documentación-interna)
+14. [Versiones y releases](#-versiones-y-releases)
+15. [Contribuir](#-contribuir)
+16. [Licencia](#-licencia)
+17. [Autor](#-autor)
 
 ---
 
@@ -75,6 +76,22 @@ BodegaTech es una plataforma para gestionar bodega y almacén: **API REST** con 
 | Git | — | Control de versiones |
 
 El wrapper `./gradlew` está incluido: no hace falta instalar Gradle por separado.
+
+---
+
+## 📸 Capturas
+
+| | |
+|---|---|
+| ![Iniciar sesión](docs/images/ui/login.png) | ![Dashboard con KPIs de inventario](docs/images/ui/dashboard.png) |
+| ![Catálogo de productos con filtros](docs/images/ui/products.png) | ![Edición de producto con imagen y SKU](docs/images/ui/product-form.png) |
+| ![Inventario por bodega y alertas de stock](docs/images/ui/inventory.png) | ![Historial de movimientos de inventario](docs/images/ui/movements.png) |
+| ![Registro de una entrada por compra](docs/images/ui/movement-register.png) | ![Reportes y analítica de inventario](docs/images/ui/reports.png) |
+| ![Administración de usuarios y roles](docs/images/ui/users.png) | |
+
+> Capturas de la SPA ejecutándose en local con el perfil `dev` y los datos de ejemplo. Viven en
+> [`docs/images/ui`](docs/images/ui) y se pueden regenerar arrancando el frontend y repitiendo las rutas
+> descritas en [Frontend — BodegaTech UI](#-frontend--bodegatech-ui).
 
 ---
 
