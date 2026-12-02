@@ -60,6 +60,7 @@ import type { ProductDetail } from '../../../../core/models/responses/product.re
         </label>
         <input
           type="text"
+          data-testid="product-form-name"
           [(ngModel)]="nameLocal"
           (blur)="nameTouched.set(true)"
           placeholder="Ej: Arroz Integral"
@@ -319,6 +320,7 @@ import type { ProductDetail } from '../../../../core/models/responses/product.re
             </label>
             <input
               type="text"
+              data-testid="product-form-sku"
               [(ngModel)]="skuLocal"
               readonly
               placeholder="Ej: ARZ-INT-001"

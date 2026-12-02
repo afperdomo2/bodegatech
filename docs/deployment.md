@@ -235,6 +235,27 @@ promueve a `main` mediante PR; ver [`../CONTRIBUTING.md`](../CONTRIBUTING.md).
 - Si cambias `frontend/package.json`, **debes actualizar `frontend/pnpm-lock.yaml`** o el CI falla en step 3
 - El lint falla el build (`pnpm build = ng lint && ng build`) — no hay segunda oportunidad
 
+### Frontend E2E (`frontend-e2e.yml`)
+
+Se activa en:
+- **Schedule** diario a las 03:00 UTC
+- **`workflow_dispatch`** (manual)
+- **Pull Request** con la label `run-e2e` (no corre en PRs normales)
+
+**Pasos del workflow:**
+1. Checkout del código
+2. Setup pnpm 10.30.3 + Node.js 22
+3. `pnpm install --frozen-lockfile`
+4. Caché de `~/.cache/ms-playwright` + `playwright install --with-deps chromium`
+5. Setup Java 25 (Temurin) con caché de Gradle
+6. `./scripts/e2e.sh` — levanta PostgreSQL E2E y el backend, y ejecuta Playwright
+7. En fallo, sube `playwright-report/`, `test-results/` y el log del backend
+
+El contenedor de PostgreSQL es efímero: se crea al iniciar el job y se destruye con el
+runner, así que cada corrida empieza con el seed limpio. El workflow se promueve a
+check obligatorio cuando la suite mantenga <2% de fallos en ~20 ejecuciones; ver
+[`adr/0019`](adr/0019-pruebas-e2e-playwright.md).
+
 ### Backend CI (`backend-ci.yml`)
 
 Se activa en push/PR a `main` y `develop` cuando cambian `src/main/**`, `src/test/**`, `build.gradle`, `settings.gradle`, `gradle/**` o el propio workflow. En pull requests corre siempre, sin filtro de rutas.

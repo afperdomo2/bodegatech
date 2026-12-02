@@ -1,12 +1,12 @@
 # Testing del frontend — estado y referencia
 
 > Documento vivo. Es la fuente de verdad versionada del testing del frontend
-> (Vitest + `@angular/build:unit-test`): inventario, convenciones, cobertura y
-> deuda conocida. El reporte HTML vive en `frontend/coverage/` (ignorado por Git).
+> (Vitest + `@angular/build:unit-test` y Playwright E2E): inventario, convenciones,
+> cobertura y deuda conocida. El reporte HTML vive en `frontend/coverage/` (ignorado por Git).
 >
 > **Backend:** ver [`docs/testing.md`](testing.md).
 
-Última actualización: **2026-12-01**
+Última actualización: **2026-12-02**
 
 ## 1. Estado actual
 
@@ -49,6 +49,8 @@ Sobre **todo** `src/**` la cobertura se mantiene por encima del umbral configura
 - [ ] Componente, página, state service o servicio HTTP nuevo → su `*.spec.ts`.
 - [ ] Bug corregido → test de regresión que falle sin el arreglo.
 - [ ] `pnpm test` en verde y `pnpm build` (lint) en verde.
+- [ ] Si cambias un flujo cubierto por E2E (auth, navegación, dashboard, listados,
+      edición de producto o inventario), actualiza su spec en `frontend/e2e/specs/`.
 - [ ] Si cambia la cobertura, actualizar la sección 3 y el inventario.
 - [ ] Sin tests `skipped` ni `it.only`.
 
@@ -284,6 +286,59 @@ Reportes:
 | HTML | `frontend/coverage/index.html` |
 | Resumen JSON | `frontend/coverage/coverage-summary.json` |
 
+## 5.1 E2E (Playwright)
+
+Suite de humo contra el **backend real** para cubrir lo que los mocks no ven:
+cookies `HttpOnly`, CSRF, CORS con credenciales, `ProblemDetail` y guards al
+recargar. **No toca AWS/S3**: el flujo de imágenes queda fuera a propósito.
+
+### Comandos
+
+```bash
+make e2e-up       # levanta PostgreSQL E2E en :5433 (persistente)
+make e2e-reset    # borra el volumen y vuelve al seed
+make test-e2e     # backend E2E en :8080 + Playwright (exige :8080 libre)
+make e2e-down     # elimina contenedor y volumen E2E
+
+cd frontend
+pnpm e2e          # solo Playwright (backend ya arrancado)
+pnpm e2e:ui       # modo interactivo
+pnpm e2e:report   # abre el reporte HTML
+```
+
+### Aislamiento
+
+| Pieza | Valor |
+|---|---|
+| Compose | `compose.e2e.yml`, proyecto `bodegatech-e2e` |
+| PostgreSQL | `:5433`, base `bodegatech_e2e`, volumen `postgres_e2e_data` |
+| Backend | Perfil `dev` con `DB_PORT=5433`, seed de Liquibase y ADMIN por bootstrap |
+| Usuarios | `e2e-admin@bodegatech.local` y `e2e-operador@bodegatech.local` |
+| Sesión | `storageState` (`admin.json` / `operator.json`) generado por API en el proyecto `setup` |
+| Paralelismo | `workers: 1`; datos de escritura con sufijo único y teardown por API |
+
+### Inventario
+
+| Spec | Tests | Qué cubre |
+|---|---:|---|
+| `auth.spec.ts` | 4 | Login válido/inválido, `returnUrl`, logout |
+| `navigation.spec.ts` | 3 | Sidebar por rol, sesión tras recarga, `/admin` denegado a OPERADOR |
+| `dashboard.spec.ts` | 2 | KPIs, gráfico, actividad y recarga del resumen |
+| `products-list.spec.ts` | 4 | Primera página, búsqueda, orden y paginación en URL |
+| `product-edit.spec.ts` | 2 | Detalle fresco en el modal, SKU read-only y persistencia con toast |
+| `inventory.spec.ts` | 2 | Filtro por bodega, stock bajo y modal de detalle |
+
+Las credenciales y URLs se pueden sobreescribir con `E2E_ADMIN_EMAIL`,
+`E2E_ADMIN_PASSWORD`, `E2E_OPERATOR_EMAIL`, `E2E_OPERATOR_PASSWORD`,
+`E2E_API_URL` y `E2E_BASE_URL`.
+
+### CI
+
+`.github/workflows/frontend-e2e.yml` corre en **nightly (03:00 UTC)**,
+`workflow_dispatch` y PRs con la label `run-e2e`. No bloquea PRs todavía; se
+promoverá a check obligatorio cuando la suite mantenga <2% de fallos en ~20
+ejecuciones.
+
 ## 6. Exclusiones de cobertura
 
 Se excluyen solo archivos sin lógica propia: `main.ts`, `app.config.ts`,
@@ -359,8 +414,6 @@ se corrigieron en esta iteración.
    orden/filtro en los cinco listados.
 2. `product-images-modal` (50/250) y `product-form` (36/284) concentran el
    resto.
-3. No hay e2e (Playwright): los flujos completos solo se cubren a nivel de
-   componente/página con mocks.
 
 ## 8. Mantenimiento de este documento
 

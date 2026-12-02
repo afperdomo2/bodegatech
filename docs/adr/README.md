@@ -34,6 +34,7 @@ ADR.
 | [0016](0016-configuracion-runtime-del-frontend-y-validacion-estricta-en-prod.md) | Configuración runtime del frontend y validación estricta en producción | Aceptada | 2026-12-01 |
 | [0017](0017-publicacion-de-cobertura-en-codecov.md) | Publicación de cobertura en Codecov con OIDC | Aceptada | 2026-12-01 |
 | [0018](0018-target-auto-en-codecov.md) | Target de Codecov en `auto` por diferencia de métrica | Aceptada | 2026-12-01 |
+| [0019](0019-pruebas-e2e-playwright.md) | Pruebas E2E con Playwright contra backend real | Aceptada | 2026-12-02 |
 
 > Las seis primeras decisiones se tomaron antes de crear este registro y se reconstruyeron a
 > posteriori; por eso todas llevan la misma fecha. A partir de ahora cada ADR se escribe cuando se

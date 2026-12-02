@@ -2,6 +2,7 @@
 
 [![Backend CI](https://github.com/afperdomo2/bodegatech/actions/workflows/backend-ci.yml/badge.svg)](https://github.com/afperdomo2/bodegatech/actions/workflows/backend-ci.yml)
 [![Frontend CI](https://github.com/afperdomo2/bodegatech/actions/workflows/frontend-ci.yml/badge.svg)](https://github.com/afperdomo2/bodegatech/actions/workflows/frontend-ci.yml)
+[![Frontend E2E](https://github.com/afperdomo2/bodegatech/actions/workflows/frontend-e2e.yml/badge.svg)](https://github.com/afperdomo2/bodegatech/actions/workflows/frontend-e2e.yml)
 [![Secret scan](https://github.com/afperdomo2/bodegatech/actions/workflows/secrets.yml/badge.svg)](https://github.com/afperdomo2/bodegatech/actions/workflows/secrets.yml)
 [![Cobertura backend](https://codecov.io/gh/afperdomo2/bodegatech/graph/badge.svg?flag=backend&precision=1)](https://app.codecov.io/gh/afperdomo2/bodegatech)
 [![Cobertura frontend](https://codecov.io/gh/afperdomo2/bodegatech/graph/badge.svg?flag=frontend&precision=1)](https://app.codecov.io/gh/afperdomo2/bodegatech)
@@ -371,6 +372,11 @@ make test-backend-coverage # suite + reporte y umbral JaCoCo (85/75)
 make test-frontend         # Vitest, sin watch
 make test                  # backend + frontend
 
+# E2E (Playwright + backend real; requiere :8080 libre)
+make e2e-up                # PostgreSQL E2E en :5433
+make test-e2e              # backend E2E + Playwright
+make e2e-reset             # borra el volumen E2E y vuelve al seed
+
 # Todos los tests del backend
 ./gradlew test
 
@@ -389,6 +395,14 @@ Los tests de integración usan **Testcontainers**, que levanta un PostgreSQL rea
 Suites actuales: **322 tests definidos, 322 ejecutados, 0 fallos** — 245 unitarios, 44 de contrato HTTP, 32 de integración y 1 smoke. Docker solo lo necesita la suite de integración, pero `./gradlew test` la incluye, así que el comando completo requiere Docker.
 
 CI de backend: [`.github/workflows/backend-ci.yml`](.github/workflows/backend-ci.yml) ejecuta tests y cobertura en cada push/PR que toque el backend.
+
+La suite E2E ([`frontend/e2e/`](frontend/e2e/)) usa Playwright contra el backend real con una
+PostgreSQL aislada en `:5433` (`compose.e2e.yml`) y datos del seed de desarrollo. Cubre 6 flujos y
+17 tests: login/logout, navegación por rol, dashboard, listados, edición de producto e inventario.
+El flujo de imágenes/S3 queda fuera a propósito. CI:
+[`.github/workflows/frontend-e2e.yml`](.github/workflows/frontend-e2e.yml) en nightly, manual y PRs
+con la label `run-e2e`; ver [`docs/frontend-testing.md`](docs/frontend-testing.md) y
+[`docs/adr/0019`](docs/adr/0019-pruebas-e2e-playwright.md).
 
 La cobertura de ambas capas se publica en [Codecov](https://app.codecov.io/gh/afperdomo2/bodegatech) con OIDC (sin secretos). Los badges de cobertura del README reflejan la rama `main`.
 

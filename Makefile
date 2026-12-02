@@ -3,6 +3,7 @@
 
 SHELL := /bin/bash
 COMPOSE ?= docker compose -f compose.dev.yml
+E2E_COMPOSE ?= docker compose -f compose.e2e.yml
 GRADLE ?= ./gradlew
 PNPM ?= pnpm
 TF ?= terraform
@@ -17,7 +18,7 @@ CF_ARCH := $(if $(filter aarch64 arm64,$(HOST_ARCH)),arm64,amd64)
 .DEFAULT_GOAL := help
 .PHONY: help setup env up down reset seed logs psql backend build-backend \
 	test-backend test-backend-coverage test-class health install frontend build-frontend \
-	test-frontend lint format format-check lint-fix build test clean adr hooks \
+	test-frontend test-e2e e2e-up e2e-down e2e-reset lint format format-check lint-fix build test clean adr hooks \
 	config-frontend \
 	tf-fmt tf-validate tf-bootstrap tf-init tf-init-reconfigure tf-plan tf-apply tf-output tf-destroy \
 	tunnel-install tunnel
@@ -173,6 +174,20 @@ test-frontend-coverage: ## Tests frontend + reporte y umbral de cobertura
 test-class: ## Un solo test: make test-class TESTS="...Product*"
 	@test -n "$(TESTS)" || { echo 'Falta TESTS="com.afperdomo.bodegatech.module.product.*"'; exit 1; }
 	$(GRADLE) test --tests "$(TESTS)"
+
+# --- E2E (Playwright + PostgreSQL aislado) ---
+
+e2e-up: ## Levanta PostgreSQL de E2E en :5433
+	@docker info >/dev/null 2>&1 || { echo 'Docker no está corriendo.'; exit 1; }
+	$(E2E_COMPOSE) up -d --wait
+
+e2e-down: ## Borra el contenedor y el volumen de E2E
+	$(E2E_COMPOSE) down -v
+
+e2e-reset: e2e-down e2e-up ## Reinicia la base E2E desde el seed
+
+test-e2e: ## Backend E2E + Playwright (exige :8080 libre)
+	./scripts/e2e.sh
 
 # --- Documentación ---
 
