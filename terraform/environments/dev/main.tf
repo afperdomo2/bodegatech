@@ -9,6 +9,6 @@ module "image_processing" {
   allowed_origins    = var.allowed_origins
   force_destroy      = true
   webp_quality       = var.webp_quality
-  sns_topic_arn      = var.sns_topic_arn
+  alarm_emails       = var.alarm_emails
   log_retention_days = var.log_retention_days
 }

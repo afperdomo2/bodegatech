@@ -32,3 +32,8 @@ output "cloudwatch_log_group" {
   value       = module.image_processing.cloudwatch_log_group
   description = "Nombre del log group de CloudWatch de la Lambda"
 }
+
+output "alarm_topic_arn" {
+  value       = module.image_processing.alarm_topic_arn
+  description = "ARN del topic SNS de alarmas (vacío si alarm_emails está vacío)"
+}

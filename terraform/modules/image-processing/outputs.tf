@@ -32,3 +32,8 @@ output "cloudwatch_log_group" {
   value       = aws_cloudwatch_log_group.lambda_logs.name
   description = "Nombre del grupo de logs de CloudWatch para la Lambda"
 }
+
+output "alarm_topic_arn" {
+  value       = local.alarm_topic_arn
+  description = "ARN del topic SNS que recibe las alarmas. Vacío si no hay destinatario configurado"
+}

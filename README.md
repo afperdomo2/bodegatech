@@ -104,11 +104,15 @@ El wrapper `./gradlew` está incluido: no hace falta instalar Gradle por separad
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/architecture-dark.png">
-  <img alt="Arquitectura de BodegaTech: Angular y Spring Boot en local, PostgreSQL como fuente de verdad, y S3, SQS, Lambda y CloudWatch en AWS" src="docs/images/architecture.png">
+  <img alt="Arquitectura de BodegaTech: Angular y Spring Boot en local, PostgreSQL como fuente de verdad, y S3, SQS (con DLQ), Lambda, CloudWatch y SNS en AWS" src="docs/images/architecture.png">
 </picture>
 
 > El bucket de state de Terraform (`terraform/bootstrap/state`) queda fuera del diagrama: no
 > participa del runtime. Se crea una sola vez; detalle en [`terraform/README.md`](terraform/README.md).
+>
+> El diagrama se genera con la skill `stack-diagram` desde
+> [`docs/images/src/architecture.html`](docs/images/src/architecture.html): para cambiarlo, editar
+> ese HTML y volver a renderizar.
 
 El backend se organiza en tres zonas:
 
@@ -356,7 +360,7 @@ La lógica vive en `terraform/modules/image-processing`; el bucket de state remo
 
 **Recursos principales:** bucket S3 de imágenes, cola SQS + Dead Letter Queue, Lambda Node.js 22 (ARM64), rol y política IAM de mínimo privilegio, y logs/métricas/alarmas en CloudWatch.
 
-Cada entorno usa su propio `terraform.tfvars` (ignorado por Git), basado en `terraform.tfvars.example`. Las variables relevantes son `backend_api_url`, `internal_api_key`, `allowed_origins`, `webp_quality`, `sns_topic_arn` y `log_retention_days`.
+Cada entorno usa su propio `terraform.tfvars` (ignorado por Git), basado en `terraform.tfvars.example`. Las variables relevantes son `backend_api_url`, `internal_api_key`, `allowed_origins`, `webp_quality`, `alarm_emails` y `log_retention_days`.
 
 Los comandos de arranque están en [Cómo iniciar](#-cómo-iniciar); el flujo completo, variables y consideraciones de importación están en [`terraform/README.md`](terraform/README.md).
 

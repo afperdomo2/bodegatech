@@ -54,8 +54,11 @@ notifican el resultado.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/architecture-general-dark.png">
-  <img alt="Arquitectura general: SPA Angular, backend Spring Boot con API REST, Actuator, dominio y JPA/Liquibase, PostgreSQL, y S3, SQS, Lambda y CloudWatch en AWS" src="images/architecture-general.png">
+  <img alt="Arquitectura general: SPA Angular, backend Spring Boot con API REST, Actuator, dominio y JPA/Liquibase, PostgreSQL, y S3, SQS (con DLQ), Lambda, CloudWatch y SNS en AWS" src="images/architecture-general.png">
 </picture>
+
+> Los diagramas se generan con la skill `stack-diagram` desde [`images/src/`](images/src): para
+> cambiarlos, editar el HTML correspondiente y volver a renderizar.
 
 **Cómo leerlo**
 
@@ -362,7 +365,7 @@ entran por un `PUT` firmado, se transforman en la Lambda y se leen de vuelta por
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/image-flow-dark.png">
-  <img alt="Flujo de imágenes: la SPA sube el original a S3 con URL firmada, S3 notifica a SQS, Lambda lee el original y escribe thumb/medium WebP, y el backend recibe el callback PATCH" src="images/image-flow.png">
+  <img alt="Flujo de imágenes: la SPA sube el original a S3 con URL firmada, S3 notifica a SQS, Lambda lee el original y escribe thumb/medium WebP, el backend recibe el callback PATCH y los mensajes que fallan 3 veces pasan a la DLQ" src="images/image-flow.png">
 </picture>
 
 | Paso | Quién | Acción |
@@ -373,14 +376,15 @@ entran por un `PUT` firmado, se transforman en la Lambda y se leen de vuelta por
 | 4 | Lambda | `PutObject` de `img-{id}-thumb.webp` (200 px) y `img-{id}-medium.webp` (800 px) |
 | 5 | Lambda | `PATCH /api/product-images/{id}/processed` con `X-Internal-Api-Key` |
 | 6 | SPA | Renderiza `thumbnailUrl`/`mediumUrl`, que apuntan al bucket público (`app.aws.s3.public-url`) |
+| 7 | SQS | Tras **3 recepciones fallidas**, mueve el mensaje a la DLQ (`image_processing_dlq`) |
 
 Detalles que el diagrama no muestra:
 
 - **El filtro del evento evita el bucle.** La notificación S3 → SQS solo cubre los sufijos
   `-original.*`, así que los `.webp` que escribe la Lambda no se reprocesan.
-- **No todo fallo se pierde:** tras 3 recepciones, SQS mueve el mensaje a la DLQ
-  (`image_processing_queue` → `image_processing_dlq`). Un fallo en el `PATCH` también provoca
-  reintento, porque la Lambda relanza el error.
+- **La DLQ no es un reintento automático.** Un mensaje en la DLQ ya agotó sus 3 intentos: hay que
+  corregir la causa y reencolarlo (`aws sqs start-message-move-task --source-arn <arn-dlq>`). La
+  alarma de CloudWatch avisa por SNS cuando hay al menos uno.
 - **La lectura es pública, la escritura no.** La bucket policy solo permite `s3:GetObject`
   sobre `/products/*`; el `PUT` del navegador requiere una URL firmada.
 - **Ciclo de vida del registro:** nace en `PROCESSING` al confirmar la subida y pasa a `READY`
@@ -436,6 +440,24 @@ durante `terraform init/plan/apply`.
 - Los tres endpoints aparecen en Swagger UI bajo la etiqueta **Observabilidad**, declarados en
   `OpenApiConfig` (no se activa `springdoc.show-actuator`).
 - Actuator **no** usa el envelope `ApiResponse`.
+
+### 📈 CloudWatch y alertas
+
+La Lambda y las colas se observan en CloudWatch, no en Actuator:
+
+| Señal | Dónde | Qué detecta |
+|---|---|---|
+| Logs | `/aws/lambda/{project}-{env}-product-image-processor` (14 días dev, 30 prod) | Traza por `RequestId` e `imageId` |
+| `ImageProcessingSuccess` / `ImageProcessingError` | `BodegaTech/ImageProcessing` (metric filters) | Líneas `IMAGE_PROCESSED` / `ERROR` |
+| `Errors`, `Duration`, `Throttles` | `AWS/Lambda` | Fallos reales, incluidos timeouts |
+| `ApproximateNumberOfMessagesVisible` | `AWS/SQS` (DLQ) | Mensajes que no se procesaron tras 3 intentos |
+
+- Umbrales: DLQ `>= 1` (estadística `Maximum`) y errores `>= 1` en 5 min (`Sum`). Un solo
+  fallo ya importa porque `batch_size = 1`.
+- Notificación por SNS a los emails de `alarm_emails` (`terraform.tfvars`). **Con la lista
+  vacía las alarmas existen pero no avisan a nadie**, que es el estado por defecto de dev.
+- Un timeout de la Lambda **no** deja línea `ERROR` (el runtime mata el proceso): se detecta por
+  la métrica `Errors` y por el mensaje que acaba en la DLQ, no por el metric filter.
 
 ---
 
@@ -518,6 +540,7 @@ Cada decisión, con su contexto, alternativas y consecuencias, vive como **ADR**
 | Endpoint agregado de reportes | `GET /api/reports/summary`; rotación aproximada porque no hay histórico de stock | [0014](adr/0014-endpoint-agregado-de-reportes.md) |
 | Perfil explícito y secretos no vacíos | El artefacto no fija perfil; `API_KEY` vacía impide arrancar; AWS usa rol IAM si no hay claves | [0015](adr/0015-endurecimiento-de-la-configuracion-de-arranque.md) |
 | Config runtime del frontend y prod estricto | La SPA lee `config.json`; `prod` exige CORS y bucket S3 al arrancar | [0016](adr/0016-configuracion-runtime-del-frontend-y-validacion-estricta-en-prod.md) |
+| Alarmas con SNS y umbral de un evento | La DLQ y los errores avisan con un solo evento; el email vive fuera del repo | [0022](adr/0022-alertas-de-cloudwatch-con-sns-y-umbrales-por-evento.md) |
 
 ---
 

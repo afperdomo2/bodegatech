@@ -160,7 +160,11 @@ make tf-init        # una vez / tras cambiar backend.tf
 make tf-plan        # genera dev.tfplan, no aplica nada
 make tf-apply       # aplica el plan revisado
 make tf-output      # bucket, colas y Lambda
+make aws-doctor     # diagnóstico de solo lectura: Lambda, SQS, alarmas, SNS, túnel y logs
 ```
+
+`make aws-doctor` no escribe nada en AWS y solo opera sobre recursos `-dev-`; si algo no
+cuadra, lo dice con ✅/⚠️/❌ y sugiere el siguiente comando.
 
 Nunca `apply` sin `plan` y sin confirmación explícita. `make tf-destroy` exige `CONFIRM=dev` 🧨.
 
@@ -181,6 +185,28 @@ aws lambda get-function-configuration \
   --function-name bodegatech-dev-product-image-processor \
   --query 'Environment.Variables.API_URL' --output text
 ```
+
+### Alertas de CloudWatch (dev)
+
+Las dos alarmas del módulo notifican por SNS a los emails de `alarm_emails` (en `terraform.tfvars`, nunca en el repo).
+
+```bash
+cd terraform/environments/dev
+
+# 1) Tras el apply, confirmar la suscripción (AWS manda un correo; sin el clic no llega nada)
+aws sns list-subscriptions-by-topic \
+  --topic-arn $(terraform output -raw alarm_topic_arn) \
+  --query 'Subscriptions[].[Protocol,Endpoint,SubscriptionArn]' --output table
+# SubscriptionArn = "PendingConfirmation" -> falta confirmar
+
+# 2) Probar el cableado sin provocar un fallo real
+aws cloudwatch set-alarm-state \
+  --alarm-name bodegatech-dev-image-dlq-messages-high \
+  --state-value ALARM \
+  --state-reason "prueba manual de notificacion"
+```
+
+Si `alarm_topic_arn` está vacío, el módulo no creó topic: falta añadir emails en `alarm_emails`.
 
 ---
 
@@ -305,12 +331,15 @@ CORS cambiaron, revisar `terraform/modules/image-processing/main.tf` y aplicar e
 Cadena a comprobar, en orden:
 
 ```bash
+# 0. Resumen automático (desde la raíz del repo): config, colas, alarmas, SNS, túnel y logs
+make aws-doctor
+
 cd terraform/environments/dev
 Q=$(terraform output -raw sqs_queue_url)
 D=$(terraform output -raw sqs_dlq_url)
 F=bodegatech-dev-product-image-processor
 
-# 1. ¿Hay mensajes en la cola principal o en la DLQ?
+# 2. ¿Hay mensajes en la cola principal o en la DLQ?
 aws sqs get-queue-attributes --queue-url "$Q" \
   --attribute-names ApproximateNumberOfMessages ApproximateNumberOfMessagesNotVisible
 aws sqs get-queue-attributes --queue-url "$D" \
@@ -323,6 +352,9 @@ aws lambda list-event-source-mappings --function-name "$F" --query 'EventSourceM
 # 3. ¿Qué dicen los logs?
 aws logs tail /aws/lambda/"$F" --since 30m --filter-pattern ERROR
 ```
+
+> Un **timeout** no deja línea `ERROR`: el runtime mata el proceso. Ese caso se ve en la métrica
+> `AWS/Lambda Errors` (lo comprueba `make aws-doctor`), no con `filter-pattern ERROR`.
 
 **Causa probable:**
 
@@ -346,7 +378,7 @@ aws logs tail /aws/lambda/"$F" --since 30m --filter-pattern ERROR
 ### 3.6 Mensajes en la DLQ
 
 **Síntoma:** `ApproximateNumberOfMessages` de la DLQ > 0, o alarma
-`bodegatech-dev-image-dlq-messages-high` (umbral: >5 en 5 min).
+`bodegatech-dev-image-dlq-messages-high` (umbral: `>= 1` mensaje en 5 min).
 **Impacto:** imágenes que nunca se procesarán solas.
 
 **Comprobar (⚠️ `receive-message` oculta el mensaje 30 s):**
@@ -512,3 +544,4 @@ Reglas:
 |---|---|---|
 | 2026-11-30 | `make help`, health/liveness/readiness, Docker, `terraform output`, colas, Lambda, logs | ✅ |
 | 2026-11-30 | Redrive de DLQ, rotación de clave, restauración de backup | ⚠️ no ejecutado |
+| 2026-12-02 | Alarmas con `Maximum`/`Sum >= 1`, topic SNS y `set-alarm-state` | ✅ (plan validado; falto aplicar) |

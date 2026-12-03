@@ -238,18 +238,37 @@ resource "aws_cloudwatch_log_metric_filter" "image_processing_error" {
   }
 }
 
-# Alarm: Demasiados mensajes en DLQ (> 5 mensajes en 5 minutos)
+# Topic SNS de alarmas. Uno por entorno; solo se crea si hay destinatarios.
+resource "aws_sns_topic" "alarms" {
+  count = length(var.alarm_emails) > 0 ? 1 : 0
+
+  name = "${var.project_name}-${var.environment}-alarms"
+  tags = local.common_tags
+}
+
+# Una suscripción por email. Todas quedan en PendingConfirmation hasta que cada
+# destinatario pulsa el enlace del correo que envía AWS. Terraform no puede confirmarlas.
+resource "aws_sns_topic_subscription" "alarms_email" {
+  for_each = toset(var.alarm_emails)
+
+  topic_arn = aws_sns_topic.alarms[0].arn
+  protocol  = "email"
+  endpoint  = each.value
+}
+
+# Alarm: mensajes atascados en la DLQ. Maximum (no Average) para que un mensaje que
+# aparece y se consume dentro del periodo igual cuente.
 resource "aws_cloudwatch_metric_alarm" "dlq_messages_high" {
   alarm_name          = "${var.project_name}-${var.environment}-image-dlq-messages-high"
-  comparison_operator = "GreaterThanThreshold"
+  comparison_operator = "GreaterThanOrEqualToThreshold"
   evaluation_periods  = "1"
   metric_name         = "ApproximateNumberOfMessagesVisible"
   namespace           = "AWS/SQS"
   period              = "300" # 5 minutos
-  statistic           = "Average"
-  threshold           = "5"
-  alarm_description   = "Alerta cuando hay más de 5 mensajes en la DLQ de procesamiento de imágenes"
-  alarm_actions       = var.sns_topic_arn != "" ? [var.sns_topic_arn] : []
+  statistic           = "Maximum"
+  threshold           = var.alarm_dlq_threshold
+  alarm_description   = "Hay al menos ${var.alarm_dlq_threshold} mensaje(s) en la DLQ: una imagen no se procesó tras 3 intentos"
+  alarm_actions       = local.alarm_actions
   treat_missing_data  = "notBreaching"
 
   dimensions = {
@@ -259,18 +278,18 @@ resource "aws_cloudwatch_metric_alarm" "dlq_messages_high" {
   tags = local.common_tags
 }
 
-# Alarm: Lambda errors > 10%
+# Alarm: errores de la Lambda (invocaciones fallidas, incluidos timeouts).
 resource "aws_cloudwatch_metric_alarm" "lambda_errors_high" {
   alarm_name          = "${var.project_name}-${var.environment}-image-processor-errors-high"
-  comparison_operator = "GreaterThanThreshold"
-  evaluation_periods  = "2"
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  evaluation_periods  = "1"
   metric_name         = "Errors"
   namespace           = "AWS/Lambda"
   period              = "300" # 5 minutos
   statistic           = "Sum"
-  threshold           = "10"
-  alarm_description   = "Alerta cuando la Lambda de procesamiento de imágenes tiene errores"
-  alarm_actions       = var.sns_topic_arn != "" ? [var.sns_topic_arn] : []
+  threshold           = var.alarm_errors_threshold
+  alarm_description   = "La Lambda acumuló al menos ${var.alarm_errors_threshold} error(es) en 5 minutos"
+  alarm_actions       = local.alarm_actions
   treat_missing_data  = "notBreaching"
 
   dimensions = {

@@ -46,17 +46,25 @@ S3 (Imagen Original) → S3 Notification → SQS → Lambda → S3 (Thumbnails +
 
 ### Monitoring
 - **CloudWatch Logs**: Registro de ejecuciones Lambda
-  - Retención: 14 días
-  
-- **CloudWatch Metrics**: 
-  - `ProcessedImagesSuccess`: Imágenes procesadas exitosamente
-  - `ProcessedImagesError`: Imágenes con error en procesamiento
-  - `ProcessingDurationMs`: Tiempo de procesamiento (milisegundos)
+  - Retención: 14 días en dev, 30 en prod
 
-- **CloudWatch Alarms**:
-  - `dlq-messages-high`: Alerta si >5 mensajes en DLQ (5 min)
-  - `image-processor-errors-high`: Alerta si >10 errores Lambda (5 min)
-  - Notificaciones por SNS (opcional)
+- **CloudWatch Metrics** (namespace `BodegaTech/ImageProcessing`, vía metric filters):
+  - `ImageProcessingSuccess`: cuenta las líneas con `IMAGE_PROCESSED`
+  - `ImageProcessingError`: cuenta las líneas con `ERROR`
+  - Ojo: un **timeout** de la Lambda no imprime `ERROR` (el runtime mata el proceso),
+    así que esta métrica no lo detecta. Para eso está la alarma `Errors` de `AWS/Lambda`.
+
+- **CloudWatch Alarms** (ambas con `treat_missing_data = notBreaching`):
+  - `image-dlq-messages-high`: `Maximum >= 1` en 5 min sobre la DLQ
+  - `image-processor-errors-high`: `Sum >= 1` en 5 min sobre `AWS/Lambda Errors`
+  - Umbrales ajustables con `alarm_dlq_threshold` / `alarm_errors_threshold` del módulo
+
+- **SNS (notificaciones)**:
+  - Si `alarm_emails` tiene elementos, el módulo crea `{project}-{env}-alarms` y una
+    suscripción por email. **Cada destinatario debe confirmar** el correo que envía AWS.
+  - Un topic por entorno, N suscripciones. Añadir a alguien = añadir un email a la lista.
+  - Con la lista vacía, las alarmas existen pero **no notifican a nadie** (estado por
+    defecto de dev).
 
 ## 🗂️ Estructura
 
@@ -96,7 +104,7 @@ cp terraform.tfvars.example terraform.tfvars
 | `region` | `us-east-2` | `us-east-2` | Región AWS |
 | `org_name` / `project_name` | `afperdomocorp` / `bodegatech` | igual | Nombres base de los recursos |
 | `webp_quality` | `80` | `80` | Calidad WebP (1-100) |
-| `sns_topic_arn` | `""` | Recomendado | Alertas por SNS |
+| `alarm_emails` | `[]` | `[]` | Emails que reciben las alarmas; el módulo crea el topic SNS |
 | `log_retention_days` | `14` | `30` | Retención de logs CloudWatch |
 
 `force_destroy` no se expone por entorno: el módulo recibe `true` en dev y `false` en prod.
@@ -181,32 +189,57 @@ aws logs tail /aws/lambda/bodegatech-dev-product-image-processor --max-items 100
 ### Ver métricas en CloudWatch
 
 ```bash
+START=$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+END=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+
 # Éxitos de procesamiento
 aws cloudwatch get-metric-statistics \
   --namespace BodegaTech/ImageProcessing \
-  --metric-name ProcessedImagesSuccess \
-  --start-time 2024-01-01T00:00:00Z \
-  --end-time 2024-01-01T23:59:59Z \
-  --period 3600 \
-  --statistics Sum
+  --metric-name ImageProcessingSuccess \
+  --start-time "$START" --end-time "$END" \
+  --period 3600 --statistics Sum
 
-# Errores de procesamiento
+# Errores de procesamiento (solo líneas con ERROR; los timeouts no aparecen aquí)
 aws cloudwatch get-metric-statistics \
   --namespace BodegaTech/ImageProcessing \
-  --metric-name ProcessedImagesError \
-  --start-time 2024-01-01T00:00:00Z \
-  --end-time 2024-01-01T23:59:59Z \
-  --period 3600 \
-  --statistics Sum
+  --metric-name ImageProcessingError \
+  --start-time "$START" --end-time "$END" \
+  --period 3600 --statistics Sum
 ```
+
+### Alarmas y SNS
+
+```bash
+# Estado de las alarmas y si tienen destinatario
+aws cloudwatch describe-alarms --alarm-name-prefix bodegatech-dev \
+  --query 'MetricAlarms[].[AlarmName,StateValue,AlarmActions]' --output table
+
+# Suscripciones del topic (PendingConfirmation = falta pulsar el correo)
+aws sns list-subscriptions-by-topic \
+  --topic-arn $(terraform output -raw alarm_topic_arn) \
+  --query 'Subscriptions[].[Protocol,Endpoint,SubscriptionArn]' --output table
+```
+
+**Probar la notificación sin romper nada** (fuerza la alarma a ALARM y SNS la reparte):
+
+```bash
+aws cloudwatch set-alarm-state \
+  --alarm-name bodegatech-dev-image-dlq-messages-high \
+  --state-value ALARM \
+  --state-reason "prueba manual de notificacion"
+```
+
+La alarma vuelve sola a `OK` en la siguiente evaluación (hasta 5 min).
 
 ### Ver mensajes en DLQ
 
 ```bash
+# --visibility-timeout 0 evita ocultar el mensaje 30 s a otros lectores
 aws sqs receive-message \
   --queue-url $(terraform output -raw sqs_dlq_url) \
   --max-number-of-messages 10 \
-  --attribute-names All
+  --visibility-timeout 0 \
+  --message-attribute-names All
 ```
 
 ## 🔄 Flujo de procesamiento

@@ -21,6 +21,7 @@ CF_ARCH := $(if $(filter aarch64 arm64,$(HOST_ARCH)),arm64,amd64)
 	test-frontend test-e2e e2e-up e2e-down e2e-reset lint format format-check lint-fix build test clean adr hooks \
 	config-frontend \
 	tf-fmt tf-validate tf-bootstrap tf-init tf-init-reconfigure tf-plan tf-apply tf-output tf-destroy \
+	aws-doctor \
 	tunnel-install tunnel
 
 help: ## Lista los comandos disponibles
@@ -132,6 +133,11 @@ tf-output: ## Muestra bucket, colas y Lambda de dev
 tf-destroy: ## Destruye dev (exige CONFIRM=dev)
 	@test "$(CONFIRM)" = "dev" || { echo 'Usa: make tf-destroy CONFIRM=dev'; exit 1; }
 	cd $(TF_DEV) && $(TF) destroy
+
+# --- Diagnóstico AWS (solo dev, solo lectura) ---
+
+aws-doctor: ## Diagnóstico read-only de la Lambda/SQS/SNS de dev (no escribe nada)
+	@./scripts/aws-doctor.sh || true
 
 # --- Túnel (Lambda -> backend local) ---
 
