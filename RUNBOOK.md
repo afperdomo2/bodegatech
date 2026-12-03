@@ -130,8 +130,8 @@ curl -s http://localhost:8081/actuator/prometheus \
 ### Observabilidad local (Grafana)
 
 ```bash
-make backend-obs   # backend con Actuator en 0.0.0.0:8081
-make obs-up        # Prometheus, Alertmanager y Grafana
+make backend-obs   # backend con Actuator en 0.0.0.0:8081 y logs JSON
+make obs-up        # Prometheus, Alertmanager, Loki, Alloy y Grafana
 ```
 
 | Síntoma | Causa / solución |
@@ -139,7 +139,17 @@ make obs-up        # Prometheus, Alertmanager y Grafana
 | El target sale `down` en Prometheus | El backend arrancó con `127.0.0.1`; usa `make backend-obs` |
 | Grafana no carga el dashboard | `make obs-logs`; revisar los montajes de provisioning |
 | La alerta no llega al sink | `curl localhost:9093/api/v2/alerts` y `make obs-logs` |
+| No aparecen logs en Loki | ¿Existe `logs/bodegatech.json`? ¿Alloy está arriba? `curl localhost:3100/ready` |
 | Quiero borrar el histórico | `make obs-reset` |
+
+Logs del backend:
+
+```bash
+make logs-backend     # sigue logs/bodegatech.json
+# Grafana → Explore → Loki:
+#   {app="bodegatech"} |= "8f3c1a"
+#   {app="bodegatech"} | json | level="ERROR"
+```
 
 ### Parar / recrear
 

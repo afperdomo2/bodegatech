@@ -504,17 +504,30 @@ Sin escribir código, Micrometer publica:
 - Los contadores de negocio (movimientos, logins, imágenes) no están aquí: se añaden a mano y
   con etiquetas de baja cardinalidad.
 
+### 📝 Logs
+
+- En `staging` y `prod` el log sale en **JSON** (formato `logstash`) por stdout; el runtime del
+  contenedor lo captura y no se escribe ningún archivo.
+- En `dev` la consola conserva el patrón con color y, además, logback escribe
+  `logs/bodegatech.json` (rotación de 10 MB, 7 días, ~100 MB de tope). Alloy lo lee y lo envía a
+  Loki.
+- El encoder estructurado se declara en `logback-spring.xml` porque la configuración es propia:
+  `logging.structured.format.console` por sí solo no aplica.
+- Cada línea incluye el `requestId` del MDC, así que se puede reconstruir una petición completa.
+- No se registran cuerpos de petición, cabeceras sensibles ni emails.
+
 ### 🧪 Stack local
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/observability-dark.png">
-  <img alt="Observabilidad local: Spring Boot expone métricas en :8081, Prometheus las scrapea cada 15 s, Grafana consulta por PromQL y Alertmanager envía las alertas a un webhook de pruebas" src="images/observability.png">
+  <img alt="Observabilidad local: Spring Boot expone métricas en :8081, Prometheus las scrapea cada 15 s, Grafana consulta por PromQL y Loki, Alertmanager envía las alertas a un webhook de pruebas y Alloy envía los logs JSON a Loki" src="images/observability.png">
 </picture>
 
-`observability/` contiene un proyecto de Compose independiente con Prometheus, Alertmanager y
-Grafana. Scrapea `:8081` (el backend debe arrancar con `MANAGEMENT_ADDRESS=0.0.0.0`), provisiona
-un dashboard de seis paneles y dispara `BackendDown` (`up == 0`). Es solo de desarrollo: no se
-despliega con la app. Ver [`observability/README.md`](../observability/README.md).
+`observability/` contiene un proyecto de Compose independiente con Prometheus, Alertmanager,
+Loki, Alloy y Grafana. Scrapea `:8081` (el backend debe arrancar con
+`MANAGEMENT_ADDRESS=0.0.0.0`), envía `logs/bodegatech.json` a Loki, provisiona un dashboard de
+siete paneles y dispara `BackendDown` (`up == 0`). Es solo de desarrollo: no se despliega con la
+app. Ver [`observability/README.md`](../observability/README.md).
 
 ### 📈 CloudWatch y alertas
 
@@ -619,6 +632,7 @@ Cada decisión, con su contexto, alternativas y consecuencias, vive como **ADR**
 | Actuator en puerto de management separado | `8081` interno; en `:8080` los paths dan 404 y las métricas no quedan públicas | [0024](adr/0024-actuator-en-un-puerto-de-management-separado.md) |
 | Métricas con Micrometer y Prometheus | Pull en `:8081`, tag `application` y buckets SLO para p95 | [0025](adr/0025-metricas-base-con-micrometer-y-prometheus.md) |
 | Stack local de observabilidad separado | Prometheus + Alertmanager + Grafana en un Compose propio; no toca el de la app | [0026](adr/0026-stack-local-de-observabilidad-con-prometheus-alertmanager-y-grafana.md) |
+| Logs JSON y envío local con Alloy y Loki | Dev escribe archivo JSON; staging/prod van a stdout; Loki retiene 7 días | [0027](adr/0027-logs-estructurados-y-envio-local-con-alloy-y-loki.md) |
 | Imágenes Docker multi-stage y perfil `staging` | Misma imagen por entorno; no root, healthchecks y `staging` estricto como prod | [0023](adr/0023-imagenes-docker-y-perfil-staging.md) |
 
 ---

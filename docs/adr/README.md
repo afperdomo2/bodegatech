@@ -42,6 +42,7 @@ ADR.
 | [0024](0024-actuator-en-un-puerto-de-management-separado.md) | Actuator en un puerto de management separado (`8081`) | Aceptada | 2026-12-02 |
 | [0025](0025-metricas-base-con-micrometer-y-prometheus.md) | Métricas base con Micrometer y Prometheus (pull en `:8081`) | Aceptada | 2026-12-03 |
 | [0026](0026-stack-local-de-observabilidad-con-prometheus-alertmanager-y-grafana.md) | Stack local de observabilidad en un Compose independiente | Aceptada | 2026-12-03 |
+| [0027](0027-logs-estructurados-y-envio-local-con-alloy-y-loki.md) | Logs JSON y envío local con Alloy y Loki | Aceptada | 2026-12-03 |
 
 > Las seis primeras decisiones se tomaron antes de crear este registro y se reconstruyeron a
 > posteriori; por eso todas llevan la misma fecha. A partir de ahora cada ADR se escribe cuando se

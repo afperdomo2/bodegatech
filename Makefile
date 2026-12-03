@@ -29,7 +29,7 @@ CF_ARCH := $(if $(filter aarch64 arm64,$(HOST_ARCH)),arm64,amd64)
 	tf-fmt tf-validate tf-bootstrap tf-init tf-init-reconfigure tf-plan tf-apply tf-output tf-destroy \
 	aws-doctor \
 	tunnel-install tunnel \
-	obs-up obs-down obs-reset obs-logs backend-obs
+	obs-up obs-down obs-reset obs-logs backend-obs logs-backend
 
 help: ## Lista los comandos disponibles
 	@grep -hE '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) \
@@ -181,11 +181,17 @@ tunnel: tunnel-install ## Abre un túnel público al backend local (:8080)
 backend-obs: ## Arranca el backend con Actuator accesible desde Docker
 	MANAGEMENT_ADDRESS=0.0.0.0 $(GRADLE) bootRun
 
-obs-up: ## Levanta Prometheus, Alertmanager y Grafana (stack aparte)
+obs-up: ## Levanta Prometheus, Alertmanager, Loki, Alloy y Grafana (stack aparte)
+	@mkdir -p logs
 	$(OBS_COMPOSE) up -d
-	@echo "Grafana:    http://localhost:3000 (admin/admin)"
-	@echo "Prometheus: http://localhost:9090"
+	@echo "Grafana:     http://localhost:3000"
+	@echo "Prometheus:  http://localhost:9090"
 	@echo "Alertmanager: http://localhost:9093"
+	@echo "Loki:        http://localhost:3100"
+	@echo "Alloy UI:    http://localhost:12345"
+
+logs-backend: ## Sigue el archivo JSON de logs que consume Alloy
+	@tail -f logs/bodegatech.json | jq -R 'fromjson? // .'
 
 obs-down: ## Detiene el stack de observabilidad (conserva datos)
 	$(OBS_COMPOSE) down

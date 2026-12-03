@@ -52,6 +52,37 @@ services:
     networks:
       - observability
 
+  loki:
+    image: grafana/loki:3.7.11
+    command:
+      - -config.file=/etc/loki/loki-config.yml
+    ports:
+      - "127.0.0.1:3100:3100"
+    volumes:
+      - ./loki:/etc/loki:ro
+      - loki_data:/loki
+    networks:
+      - observability
+
+  # Lee logs/bodegatech.json (que escribe logback en dev) y lo empuja a Loki.
+  alloy:
+    image: grafana/alloy:v1.22.0
+    command:
+      - run
+      - /etc/alloy/config.alloy
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+    ports:
+      - "127.0.0.1:12345:12345"
+    volumes:
+      - ./alloy:/etc/alloy:ro
+      - ../logs:/var/log/bodegatech:ro
+      - alloy_data:/var/lib/alloy
+    depends_on:
+      - loki
+    networks:
+      - observability
+
   grafana:
     image: grafana/grafana:13.3.2
     environment:
@@ -67,6 +98,7 @@ services:
       - grafana_data:/var/lib/grafana
     depends_on:
       - prometheus
+      - loki
     networks:
       - observability
 
@@ -74,6 +106,8 @@ volumes:
   prometheus_data:
   alertmanager_data:
   grafana_data:
+  loki_data:
+  alloy_data:
 
 networks:
   observability:

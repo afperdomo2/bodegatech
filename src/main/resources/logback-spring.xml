@@ -2,10 +2,16 @@
 <!--
   Logback de BodegaTech.
 
-  El perfil `dev` usa un patrón propio con color por nivel (%levelColor, ver
-  LevelColorConverter) para que los logs se lean en la consola de Gradle y de VSCode.
-  El resto de perfiles conserva el appender CONSOLE por defecto de Spring Boot, sin
-  colores, igual que antes de existir este archivo.
+  Tres salidas según el perfil:
+
+  - `dev`: consola con color (%levelColor, ver LevelColorConverter) para leer a gusto, y
+    además un archivo JSON (`logs/bodegatech.json`) que Alloy envía a Loki.
+  - `staging` / `prod`: consola en JSON (formato logstash) para que el runtime del contenedor
+    lo capture tal cual.
+  - `test`: sin appender de archivo; solo lo que imprima el framework de tests.
+
+  El encoder estructurado se declara explícitamente porque este logback es propio: con una
+  configuración custom, `logging.structured.format.console` no basta.
 -->
 <configuration>
 
@@ -26,14 +32,46 @@
 			</encoder>
 		</appender>
 
+		<!--
+		  Archivo que consume Alloy (observability/alloy). Una línea = un JSON con
+		  `requestId` (viene del MDC) y el resto de campos estándar.
+		-->
+		<appender name="FILE_JSON" class="ch.qos.logback.core.rolling.RollingFileAppender">
+			<file>${LOG_FILE:-logs/bodegatech.json}</file>
+			<rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+				<fileNamePattern>logs/bodegatech.%d{yyyy-MM-dd}.%i.json.gz</fileNamePattern>
+				<maxFileSize>10MB</maxFileSize>
+				<maxHistory>7</maxHistory>
+				<totalSizeCap>100MB</totalSizeCap>
+			</rollingPolicy>
+			<encoder class="org.springframework.boot.logging.logback.StructuredLogEncoder">
+				<format>logstash</format>
+				<charset>UTF-8</charset>
+			</encoder>
+		</appender>
+
 		<root level="INFO">
 			<appender-ref ref="CONSOLE_DEV"/>
+			<appender-ref ref="FILE_JSON"/>
 		</root>
 	</springProfile>
 
-	<springProfile name="!dev">
+	<springProfile name="!dev &amp; !staging &amp; !prod">
 		<root level="INFO">
 			<appender-ref ref="CONSOLE"/>
+		</root>
+	</springProfile>
+
+	<springProfile name="staging | prod">
+		<appender name="CONSOLE_JSON" class="ch.qos.logback.core.ConsoleAppender">
+			<encoder class="org.springframework.boot.logging.logback.StructuredLogEncoder">
+				<format>${CONSOLE_LOG_STRUCTURED_FORMAT:-logstash}</format>
+				<charset>${CONSOLE_LOG_CHARSET:-UTF-8}</charset>
+			</encoder>
+		</appender>
+
+		<root level="INFO">
+			<appender-ref ref="CONSOLE_JSON"/>
 		</root>
 	</springProfile>
 

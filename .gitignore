@@ -91,6 +91,9 @@ terraform.rc
 
 **/lambda_function_payload.zip
 
+# Logs locales (dev) que consume Alloy hacia Loki
+logs/
+
 # Python (receptor de alertas de observabilidad)
 __pycache__/
 *.pyc

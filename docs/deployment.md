@@ -279,15 +279,26 @@ infinita. Un `kill -TERM` devuelve **143** (128 + señal 15), que es lo esperado
 cubre trabajos de fondo (hoy no hay) ni conserva las sesiones en memoria: la continuidad la da
 el remember-me.
 
+## Logs
+
+- **`dev`:** la consola mantiene el patrón con color y, además, se escribe
+  `logs/bodegatech.json` (JSON `logstash`, rotación de 10 MB y 7 días). Ese archivo es el que
+  consume Alloy para enviarlo a Loki. La ruta se cambia con `LOG_FILE`.
+- **`staging` / `prod`:** el log sale en **JSON** por stdout; el runtime del contenedor lo captura.
+  No se escribe archivo.
+- El encoder estructurado se declara explícitamente en `logback-spring.xml` porque la
+  configuración de logback es propia: `logging.structured.format.console` por sí solo no aplica.
+- Cada línea incluye el `requestId` del MDC (cabecera `X-Request-Id`).
+
 ## Observabilidad local (opcional)
 
-El stack de Prometheus, Alertmanager y Grafana vive en `observability/` como **proyecto de Compose
-independiente**. No forma parte de `compose.dev.yml`: la app funciona sin él y `make reset` no
-borra su histórico.
+El stack de Prometheus, Alertmanager, Loki, Alloy y Grafana vive en `observability/` como
+**proyecto de Compose independiente**. No forma parte de `compose.dev.yml`: la app funciona sin
+él y `make reset` no borra su histórico.
 
 ```bash
-make backend-obs   # backend con Actuator en 0.0.0.0:8081
-make obs-up        # Grafana en http://localhost:3000 (admin/admin)
+make backend-obs   # backend con Actuator en 0.0.0.0:8081 y logs JSON
+make obs-up        # Grafana en http://localhost:3000
 ```
 
 Detalle, comandos y límites: [`observability/README.md`](../observability/README.md). En un

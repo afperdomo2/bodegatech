@@ -1,0 +1,24 @@
+// Alloy lee el archivo JSON que escribe logback en dev y lo envía a Loki.
+//
+// Etiquetas de baja cardinalidad: app, env y job. El requestId NO es etiqueta:
+// se extrae al consultar con `| json`.
+
+local.file_match "backend" {
+  path_targets = [{
+    __path__ = "/var/log/bodegatech/*.json",
+    app      = "bodegatech",
+    env      = "dev",
+    job      = "backend",
+  }]
+}
+
+loki.source.file "backend" {
+  targets    = local.file_match.backend.targets
+  forward_to = [loki.write.default.receiver]
+}
+
+loki.write "default" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}
