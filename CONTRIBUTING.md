@@ -35,7 +35,7 @@ make frontend                 # SPA en http://localhost:4200 (otra terminal)
 Comprobar que responde:
 
 ```bash
-curl -s http://localhost:8080/actuator/health
+curl -s http://localhost:8081/actuator/health
 # → {"status":"UP",...}
 ```
 

@@ -15,6 +15,7 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.math.BigDecimal;
 import java.net.URI;
@@ -385,6 +386,34 @@ public class GlobalExceptionHandler {
 
         log.warn("JSON inválido en {}: {}", request.getRequestURI(), errors);
         return ResponseEntity.badRequest()
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(problem);
+    }
+
+    // -------------------------------------------------------------------------
+    // 404 — Ruta inexistente
+    // -------------------------------------------------------------------------
+
+    /**
+     * Una ruta que no corresponde a ningún controlador ni recurso estático.
+     *
+     * <p>Sin este handler cae en {@link #handleUnexpected} y responde 500 con un log de error,
+     * ensuciando la telemetría por cualquier URL inventada. Incluye, por ejemplo,
+     * {@code /actuator/**} cuando se pide en el puerto de la API.
+     */
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ProblemDetail> handleNoResourceFound(
+            NoResourceFoundException ex, HttpServletRequest request) {
+
+        ProblemDetail problem = buildProblem(
+                HttpStatus.NOT_FOUND,
+                "not-found",
+                "Recurso no encontrado",
+                "La ruta solicitada no existe",
+                request.getRequestURI()
+        );
+
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .contentType(MediaType.APPLICATION_PROBLEM_JSON)
                 .body(problem);
     }

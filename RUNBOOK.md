@@ -48,7 +48,8 @@ síntoma, luego el comando, luego cómo saber que quedó resuelto.
 | Pieza | Local | AWS (dev) |
 |---|---|---|
 | SPA Angular | `http://localhost:4200` | — |
-| API + Actuator | `http://localhost:8080` | — |
+| API | `http://localhost:8080` | — |
+| Actuator (health) | `http://localhost:8081` | — |
 | PostgreSQL | `localhost:5432` | — |
 | Swagger UI | `http://localhost:8080/swagger-ui.html` | — |
 | OpenAPI JSON | `http://localhost:8080/docs` | — |
@@ -112,8 +113,8 @@ make frontend                 # SPA en :4200 (otra terminal)
 Comprobar que está sano ✅:
 
 ```bash
-curl -s http://localhost:8080/actuator/health | jq .status
-curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8080/actuator/health/readiness
+curl -s http://localhost:8081/actuator/health | jq .status
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8081/actuator/health/readiness
 ```
 
 Esperado: `"UP"` y `200`. En `dev` el health muestra detalles (incluido `db`).
@@ -249,7 +250,7 @@ make backend
 | `Port 8080 was already in use` | Otro proceso/backend viejo | Matar el proceso (`kill <pid>`) o cambiar `SERVER_PORT` |
 | 500 en **todos** los endpoints con `@RequestParam`/`@PathVariable` | Bytecode sin `-parameters` (IDE) | Ejecutar con `./gradlew bootRun` / `make backend` |
 
-**Verificar:** `curl -s http://localhost:8080/actuator/health` → `UP`.
+**Verificar:** `curl -s http://localhost:8081/actuator/health` → `UP`.
 
 **Si no se resuelve:** copia el stacktrace completo y el resultado de los 4 checks. No borres el
 volumen como “solución”.
@@ -260,9 +261,9 @@ volumen como “solución”.
 **Impacto:** el balanceador/plataforma no enviaría tráfico; en local la API puede fallar.
 
 ```bash
-curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8080/actuator/health/liveness
-curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8080/actuator/health/readiness
-curl -s http://localhost:8080/actuator/health | jq '.components.db'
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8081/actuator/health/liveness
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8081/actuator/health/readiness
+curl -s http://localhost:8081/actuator/health | jq '.components.db'
 ```
 
 - `liveness` 200 + `readiness` 503 + `db` DOWN → PostgreSQL caído o credenciales incorrectas:
@@ -453,8 +454,8 @@ docker compose -f compose.dev.yml logs --tail=200 postgres
 ss -ltnp | grep -E ':(8080|4200|5432)'
 
 # --- API ---
-curl -i http://localhost:8080/actuator/health
-curl -i http://localhost:8080/actuator/health/readiness
+curl -i http://localhost:8081/actuator/health
+curl -i http://localhost:8081/actuator/health/readiness
 curl -i http://localhost:8080/api/products
 
 # --- AWS (dev) ---

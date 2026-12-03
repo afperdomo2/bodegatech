@@ -46,6 +46,11 @@ server:
         secure: ${SESSION_COOKIE_SECURE:false}
 
 management:
+  server:
+    # Actuator en un puerto aparte: en prod no se publica y las métricas no quedan
+    # accesibles desde internet. En contenedor se bindea a 0.0.0.0 sin mapear el puerto.
+    port: ${MANAGEMENT_PORT:8081}
+    address: ${MANAGEMENT_ADDRESS:127.0.0.1}
   endpoints:
     web:
       exposure:

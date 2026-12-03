@@ -2,7 +2,8 @@
 #
 # Levanta el stack E2E y ejecuta Playwright.
 #
-# Requisitos: Docker, Java 25, Node 22/pnpm y el puerto 8080 libre.
+# Requisitos: Docker, Java 25, Node 22/pnpm y los puertos 8080 (API) y 8081
+# (management/Actuator) libres.
 # La base E2E usa el puerto 5433 y vive en su propio proyecto de Compose, así
 # que no toca la base de desarrollo (:5432).
 set -euo pipefail
@@ -10,6 +11,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 COMPOSE="docker compose -f $ROOT/compose.e2e.yml"
 API_PORT="${API_PORT:-8080}"
+MGMT_PORT="${MANAGEMENT_PORT:-8081}"
 E2E_DB_PORT="${E2E_DB_PORT:-5433}"
 LOG_FILE="${E2E_LOG:-$ROOT/build/e2e-backend.log}"
 
@@ -42,7 +44,7 @@ command -v docker >/dev/null 2>&1 || fail "Docker no está instalado."
 docker info >/dev/null 2>&1 || fail "Docker no está corriendo."
 command -v pnpm >/dev/null 2>&1 || fail "pnpm no está instalado."
 
-if curl -fsS -m 2 "http://localhost:$API_PORT/actuator/health" >/dev/null 2>&1; then
+if curl -fsS -m 2 "http://localhost:$API_PORT/docs" >/dev/null 2>&1; then
   fail "El puerto $API_PORT ya está ocupado por otro backend. Detén \`./gradlew bootRun\` y vuelve a intentarlo."
 fi
 
@@ -69,7 +71,7 @@ BACKEND_PID=$!
 
 echo "    log: $LOG_FILE"
 for _ in $(seq 1 90); do
-  if curl -fsS -m 2 "http://localhost:$API_PORT/actuator/health/readiness" >/dev/null 2>&1; then
+  if curl -fsS -m 2 "http://localhost:$MGMT_PORT/actuator/health/readiness" >/dev/null 2>&1; then
     break
   fi
   if ! kill -0 "$BACKEND_PID" 2>/dev/null; then
@@ -79,7 +81,7 @@ for _ in $(seq 1 90); do
   sleep 2
 done
 
-if ! curl -fsS -m 2 "http://localhost:$API_PORT/actuator/health/readiness" >/dev/null 2>&1; then
+if ! curl -fsS -m 2 "http://localhost:$MGMT_PORT/actuator/health/readiness" >/dev/null 2>&1; then
   tail -n 80 "$LOG_FILE" >&2 || true
   fail "El backend E2E no respondió en 180 s."
 fi

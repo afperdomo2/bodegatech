@@ -21,6 +21,7 @@ import io.swagger.v3.oas.models.servers.Server;
 import io.swagger.v3.oas.models.tags.Tag;
 import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.info.BuildProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -52,6 +53,9 @@ import java.util.List;
 public class OpenApiConfig {
 
     private static final String OBSERVABILITY_TAG = "Observabilidad";
+
+    @Value("${management.server.port:8081}")
+    private int managementPort;
 
     @Bean
     public OpenAPI customOpenAPI(ObjectProvider<BuildProperties> buildPropertiesProvider) {
@@ -111,6 +115,9 @@ public class OpenApiConfig {
 
     /**
      * Construye el {@link PathItem} de un probe de salud con sus respuestas 200/503.
+     *
+     * <p>Actuator vive en el puerto de management, así que la operación declara su propio
+     * {@code server}; sin él, «Try it out» apuntaría al puerto de la API y daría 404.
      */
     private PathItem healthPathItem(String operationId, String summary, String description) {
         return new PathItem().get(new Operation()
@@ -118,6 +125,7 @@ public class OpenApiConfig {
                 .tags(List.of(OBSERVABILITY_TAG))
                 .summary(summary)
                 .description(description)
+                .servers(List.of(new Server().url("http://localhost:" + managementPort)))
                 .security(List.of())
                 .responses(new ApiResponses()
                         .addApiResponse("200", healthResponse("Servicio saludable (UP)", "UP"))

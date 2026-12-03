@@ -2,6 +2,7 @@ package com.afperdomo.bodegatech.common.observability;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalManagementPort;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.test.context.ActiveProfiles;
@@ -17,15 +18,17 @@ import java.net.http.HttpResponse;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Verifica los endpoints de salud expuestos por Actuator.
- * Usa PostgreSQL en Testcontainers, por lo que requiere Docker en ejecución.
+ * Verifica los endpoints de salud expuestos por Actuator y que viven en el puerto de
+ * management, no en el de la API. Usa PostgreSQL en Testcontainers, por lo que requiere
+ * Docker en ejecución.
  */
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {
                 "app.api-key=test-api-key",
                 "app.aws.access-key-id=test",
-                "app.aws.secret-access-key=test"
+                "app.aws.secret-access-key=test",
+                "management.server.port=0"
         }
 )
 @ActiveProfiles("test")
@@ -39,11 +42,14 @@ class ActuatorHealthIntegrationTest {
     @LocalServerPort
     private int port;
 
+    @LocalManagementPort
+    private int managementPort;
+
     private final HttpClient httpClient = HttpClient.newHttpClient();
 
     @Test
     void healthReportsUp() throws Exception {
-        HttpResponse<String> response = get("/actuator/health");
+        HttpResponse<String> response = get(managementPort, "/actuator/health");
 
         assertThat(response.statusCode()).isEqualTo(200);
         assertThat(response.body()).contains("\"status\":\"UP\"");
@@ -51,7 +57,7 @@ class ActuatorHealthIntegrationTest {
 
     @Test
     void livenessReportsUp() throws Exception {
-        HttpResponse<String> response = get("/actuator/health/liveness");
+        HttpResponse<String> response = get(managementPort, "/actuator/health/liveness");
 
         assertThat(response.statusCode()).isEqualTo(200);
         assertThat(response.body()).contains("\"status\":\"UP\"");
@@ -59,15 +65,22 @@ class ActuatorHealthIntegrationTest {
 
     @Test
     void readinessReportsUpWhenDatabaseIsAvailable() throws Exception {
-        HttpResponse<String> response = get("/actuator/health/readiness");
+        HttpResponse<String> response = get(managementPort, "/actuator/health/readiness");
 
         assertThat(response.statusCode()).isEqualTo(200);
         assertThat(response.body()).contains("\"status\":\"UP\"");
     }
 
     @Test
+    void mainPortDoesNotExposeActuatorHealth() throws Exception {
+        HttpResponse<String> response = get(port, "/actuator/health");
+
+        assertThat(response.statusCode()).isEqualTo(404);
+    }
+
+    @Test
     void swaggerDocumentsObservabilityEndpoints() throws Exception {
-        HttpResponse<String> response = get("/docs");
+        HttpResponse<String> response = get(port, "/docs");
 
         assertThat(response.statusCode()).isEqualTo(200);
         assertThat(response.body())
@@ -76,9 +89,9 @@ class ActuatorHealthIntegrationTest {
                 .contains("Observabilidad");
     }
 
-    private HttpResponse<String> get(String path) throws Exception {
+    private HttpResponse<String> get(int targetPort, String path) throws Exception {
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create("http://localhost:" + port + path))
+                .uri(URI.create("http://localhost:" + targetPort + path))
                 .GET()
                 .build();
         return httpClient.send(request, HttpResponse.BodyHandlers.ofString());

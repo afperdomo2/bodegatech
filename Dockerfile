@@ -47,15 +47,17 @@ LABEL org.opencontainers.image.title="BodegaTech API" \
 # MaxRAMPercentage deja margen para metaspace y stacks dentro del límite del
 # contenedor; ExitOnOutOfMemoryError evita un proceso zombi respondiendo 200.
 ENV TZ=UTC \
+    MANAGEMENT_ADDRESS=0.0.0.0 \
     JAVA_OPTS="-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError -Djava.security.egd=file:/dev/urandom"
 
 USER 10001
-EXPOSE 8080
+# 8081 es el puerto de management (Actuator). Es interno: no debe publicarse con -p.
+EXPOSE 8080 8081
 
 # Liveness, no readiness: un fallo temporal de PostgreSQL no debe reiniciar el
 # contenedor. La readiness queda para Kubernetes y el balanceador.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
-    CMD wget -qO- http://127.0.0.1:8080/actuator/health/liveness >/dev/null || exit 1
+    CMD wget -qO- http://127.0.0.1:8081/actuator/health/liveness >/dev/null || exit 1
 
 # `exec` convierte a la JVM en PID 1: SIGTERM llega directo y el apagado
 # ordenado de Spring Boot (readiness REFUSING_TRAFFIC + 30 s) funciona.

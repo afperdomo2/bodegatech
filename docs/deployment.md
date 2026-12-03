@@ -76,7 +76,7 @@ staging a producción cambiando solo variables.
 
 | Imagen | Dockerfile | Base | Puerto | Usuario |
 |---|---|---|---|---|
-| API | `Dockerfile` | `eclipse-temurin:25-jre-alpine` | `8080` | `10001` |
+| API | `Dockerfile` | `eclipse-temurin:25-jre-alpine` | `8080` API + `8081` management | `10001` |
 | SPA | `frontend/Dockerfile` | `nginxinc/nginx-unprivileged:alpine` | `8080` | `101` |
 
 ```bash
@@ -98,6 +98,10 @@ docker build -t bodegatech-frontend:v1.2.3 frontend
   contenedor no arranca: es preferible a servir una SPA apuntando a `localhost`.
   `REGISTRATION_ENABLED` es opcional (`false` por defecto).
 - **Puerto:** la SPA escucha en `8080`, no en `80`. El target group o ingress debe usar `8080`.
+- **Management:** Actuator escucha en `8081` (`MANAGEMENT_PORT`). Dentro del contenedor se bindea
+  a `0.0.0.0` (`MANAGEMENT_ADDRESS`) para que un scraper del mismo pod/VPC lo alcance, pero el
+  puerto **no se publica**: en Docker usa `-p 8080:8080` sin `8081`, y en ECS/Kubernetes no lo
+  expongas fuera.
 - **Health checks:** el `HEALTHCHECK` de Docker usa `liveness`; readiness queda para Kubernetes y
   el balanceador. Ver [Health checks — Actuator](#health-checks--actuator).
 - **Apagado:** el `ENTRYPOINT` hace `exec java`, así que `SIGTERM` llega a la JVM y aplica el
@@ -131,6 +135,8 @@ El perfil `prod` usa `ddl-auto: validate` (Hibernate solo valida, no modifica). 
 | `DB_USER` | Obligatoria | Usuario de la BD |
 | `DB_PASSWORD` | Obligatoria / secreta | Contraseña de la BD |
 | `SERVER_PORT` | `8080` | Puerto del servidor |
+| `MANAGEMENT_PORT` | `8081` | Puerto de Actuator (health y métricas). Interno: no publicar |
+| `MANAGEMENT_ADDRESS` | `127.0.0.1` | Interfaz de Actuator; el `Dockerfile` la fija en `0.0.0.0` sin mapear el puerto |
 | `API_KEY` | Obligatoria, no vacía / secreta | Secreto para callbacks internos de Lambda. La app no arranca si está vacía |
 | `REMEMBER_ME_KEY` | Obligatoria / secreta | Firma los tokens de remember-me. Sin default en prod |
 | `REMEMBER_ME_VALIDITY_DAYS` | `30` | Días de validez del token persistente |
@@ -193,7 +199,7 @@ El `compose.dev.yml` en la raíz levanta PostgreSQL 16 para desarrollo. Las cred
 
 ## Health checks — Actuator
 
-El backend expone los probes estándar de Spring Boot Actuator en el mismo puerto de la aplicación (`8080`). No usan el envelope `ApiResponse`: devuelven el formato estándar de Actuator.
+El backend expone los probes estándar de Spring Boot Actuator en el **puerto de management** (`8081`), separado del de la API. No usan el envelope `ApiResponse`: devuelven el formato estándar de Actuator.
 
 | Endpoint | Significado | Códigos |
 |---|---|---|
@@ -202,13 +208,21 @@ El backend expone los probes estándar de Spring Boot Actuator en el mismo puert
 | `GET /actuator/health/readiness` | Listo para tráfico; incluye `readinessState` + `db` | `200` UP, `503` DOWN |
 
 ```bash
-curl -i http://localhost:8080/actuator/health
-curl -i http://localhost:8080/actuator/health/readiness
+curl -i http://localhost:8081/actuator/health
+curl -i http://localhost:8081/actuator/health/readiness
 ```
 
 Solo `health` está expuesto (`management.endpoints.web.exposure.include: health`). `env`, `configprops`, `beans`, etc. no están disponibles. `show-details` es `never` por defecto y `always` en el perfil `dev`.
 
-Los tres endpoints se documentan en Swagger UI (`/swagger-ui.html`) bajo la etiqueta **Observabilidad**; se declaran explícitamente en `OpenApiConfig` porque SpringDoc no escanea Actuator.
+En `:8080` esos paths devuelven **404**: es intencional. Mantener Actuator fuera del puerto
+público evita que las métricas queden expuestas cuando se añada `prometheus`. En local escucha en
+`127.0.0.1`; en el contenedor, en `0.0.0.0` sin publicar el puerto.
+
+Los tres endpoints se documentan en Swagger UI (`/swagger-ui.html`) bajo la etiqueta **Observabilidad**; se declaran explícitamente en `OpenApiConfig` porque SpringDoc no escanea Actuator. Cada operación declara su propio `server` con el puerto de management para que «Try it out» funcione.
+
+En `dev`, `CORS_ALLOWED_ORIGINS` incluye el origen de Swagger (`http://localhost:8080`) para que
+el navegador pueda leer las respuestas de `:8081`; el CORS lo aplica Spring Security, no Actuator.
+En `staging`/`prod` ese origen no se añade y el puerto no se publica.
 
 ### Docker `HEALTHCHECK`
 
@@ -217,7 +231,7 @@ Docker/ECS reinicie el contenedor.
 
 ```dockerfile
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
-  CMD wget -qO- http://127.0.0.1:8080/actuator/health/liveness >/dev/null || exit 1
+  CMD wget -qO- http://127.0.0.1:8081/actuator/health/liveness >/dev/null || exit 1
 ```
 
 ### Kubernetes
@@ -226,13 +240,13 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
 livenessProbe:
   httpGet:
     path: /actuator/health/liveness
-    port: 8080
+    port: 8081
   initialDelaySeconds: 30
   periodSeconds: 10
 readinessProbe:
   httpGet:
     path: /actuator/health/readiness
-    port: 8080
+    port: 8081
   initialDelaySeconds: 20
   periodSeconds: 10
 ```

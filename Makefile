@@ -9,6 +9,7 @@ PNPM ?= pnpm
 TF ?= terraform
 CLOUDFLARED ?= $(HOME)/bin/cloudflared
 API_PORT ?= 8080
+MANAGEMENT_PORT ?= 8081
 FRONTEND := frontend
 IMAGE_TAG ?= local
 IMAGE_VERSION ?= $(shell git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//')
@@ -76,8 +77,8 @@ backend: ## Arranca el backend en :8080
 build-backend: ## Compila el backend sin tests
 	$(GRADLE) clean build -x test
 
-health: ## Consulta el health check del backend
-	@curl -fsS http://localhost:8080/actuator/health && echo
+health: ## Consulta el health check del backend (puerto de management)
+	@curl -fsS http://localhost:$(MANAGEMENT_PORT)/actuator/health && echo
 
 # --- Frontend ---
 
@@ -166,8 +167,8 @@ tunnel-install: ## Instala cloudflared en ~/bin si falta
 	}
 
 tunnel: tunnel-install ## Abre un túnel público al backend local (:8080)
-	@curl -fsS -m 2 http://localhost:$(API_PORT)/actuator/health >/dev/null \
-		|| echo "AVISO: el backend no responde en :$(API_PORT); arranca con make backend."
+	@curl -fsS -m 2 http://localhost:$(MANAGEMENT_PORT)/actuator/health >/dev/null \
+		|| echo "AVISO: el backend no responde en :$(MANAGEMENT_PORT); arranca con make backend."
 	@echo "1) Copia la URL https://*.trycloudflare.com que imprime cloudflared."
 	@echo "2) Ponla en terraform/environments/dev/terraform.tfvars como backend_api_url (sin '/api': la Lambda añade /api/product-images/...)."
 	@echo "3) Corre: make tf-plan && make tf-apply"

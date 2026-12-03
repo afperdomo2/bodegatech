@@ -78,13 +78,15 @@ notifican el resultado.
 |----------|-----------|
 | SPA | <http://localhost:4200> |
 | API REST | <http://localhost:8080/api> |
-| Actuator | <http://localhost:8080/actuator/health> |
+| Actuator | <http://localhost:8081/actuator/health> |
 | Swagger UI | <http://localhost:8080/swagger-ui.html> |
 | OpenAPI JSON | <http://localhost:8080/docs> |
 | PostgreSQL | `localhost:5432` |
 
 > **No hay `server.servlet.context-path`.** Cada controlador declara `/api/...`; Actuator y
-> SpringDoc quedan en la raíz. Un controlador nuevo sin prefijo `/api` rompe la convención.
+> SpringDoc quedan en la raíz. Actuator, además, vive en el puerto de management (`8081`):
+> las peticiones a `/actuator/**` en `:8080` devuelven 404. Un controlador nuevo sin prefijo
+> `/api` rompe la convención.
 
 ---
 
@@ -322,9 +324,10 @@ Las imágenes de contenedor (ADR-0023) tampoco hornean el perfil: el mismo artef
 4. Hibernate **valida** el esquema (`ddl-auto: validate`) y falla si entidad y BD divergen.
 5. El component scan registra controllers, services, repositories y mappers.
 6. Tomcat escucha en `:8080`; Swagger UI en `/swagger-ui.html` y el JSON OpenAPI en `/docs`.
+   Actuator (health) escucha en el puerto de management `:8081`.
 
-Mientras corre el paso 3–4, `/actuator/health/readiness` responde **503**: esa es la señal
-correcta para un balanceador, no un fallo.
+Mientras corre el paso 3–4, `/actuator/health/readiness` responde **503** en `:8081`: esa es la
+señal correcta para un balanceador, no un fallo.
 
 ### Apagado ordenado
 
@@ -455,6 +458,9 @@ durante `terraform init/plan/apply`.
 | `GET /actuator/health/readiness` | Puede recibir tráfico (proceso + PostgreSQL) | `200 UP` / `503 DOWN` |
 
 - Solo se expone `health`; `env`, `beans`, `configprops` y el resto están deshabilitados.
+- Actuator vive en el **puerto de management** (`8081`, `management.server.port`), separado del
+  `8080` de la API. En `:8080` esos paths devuelven 404. En local escucha en `127.0.0.1`; en
+  contenedor, en `0.0.0.0` sin publicar el puerto (ver [ADR-0024](adr/0024-actuator-en-un-puerto-de-management-separado.md)).
 - El grupo `readiness` incluye `readinessState` y `db`: si PostgreSQL no responde, 503.
 - En `dev` los detalles son visibles; en `prod` se ocultan.
 - Los tres endpoints aparecen en Swagger UI bajo la etiqueta **Observabilidad**, declarados en
@@ -572,6 +578,7 @@ Cada decisión, con su contexto, alternativas y consecuencias, vive como **ADR**
 | Perfil explícito y secretos no vacíos | El artefacto no fija perfil; `API_KEY` vacía impide arrancar; AWS usa rol IAM si no hay claves | [0015](adr/0015-endurecimiento-de-la-configuracion-de-arranque.md) |
 | Config runtime del frontend y prod estricto | La SPA lee `config.json`; `prod` exige CORS y bucket S3 al arrancar | [0016](adr/0016-configuracion-runtime-del-frontend-y-validacion-estricta-en-prod.md) |
 | Alarmas con SNS y umbral de un evento | La DLQ y los errores avisan con un solo evento; el email vive fuera del repo | [0022](adr/0022-alertas-de-cloudwatch-con-sns-y-umbrales-por-evento.md) |
+| Actuator en puerto de management separado | `8081` interno; en `:8080` los paths dan 404 y las métricas no quedan públicas | [0024](adr/0024-actuator-en-un-puerto-de-management-separado.md) |
 | Imágenes Docker multi-stage y perfil `staging` | Misma imagen por entorno; no root, healthchecks y `staging` estricto como prod | [0023](adr/0023-imagenes-docker-y-perfil-staging.md) |
 
 ---

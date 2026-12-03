@@ -228,7 +228,7 @@ Completar `terraform.tfvars` (por ejemplo `internal_api_key`, `backend_api_url`)
 | API REST | <http://localhost:8080/api> |
 | Swagger UI | <http://localhost:8080/swagger-ui.html> |
 | OpenAPI JSON | <http://localhost:8080/docs> |
-| Health check | <http://localhost:8080/actuator/health> |
+| Health check | <http://localhost:8081/actuator/health> |
 | PostgreSQL | `localhost:5432` |
 
 ### Problemas comunes
@@ -255,13 +255,13 @@ La configuración se resuelve con **Spring Profiles**. El artefacto no activa ni
 | SQL en consola | Sí | No | No |
 | Logs | `DEBUG` | `INFO` | `WARN` / `INFO` |
 | Health detallado | `show-details: always` | `show-details: never` | `show-details: never` |
-| Puerto | `8080` | `SERVER_PORT` (default `8080`) | `SERVER_PORT` (default `8080`) |
+| Puerto | `8080` (API) / `8081` (Actuator) | `SERVER_PORT` / `MANAGEMENT_PORT` | `SERVER_PORT` / `MANAGEMENT_PORT` |
 
 Staging usa las mismas variables obligatorias que producción y el mismo changelog maestro (sin datos de ejemplo); solo cambia el nivel de logs.
 
 En desarrollo, `application-dev.yml` importa el `.env` de la raíz (`spring.config.import`) y Docker Compose lo usa para interpolar `compose.dev.yml`. En producción Spring Boot no lee `.env`: usa las variables del entorno. El archivo está en `.gitignore`; la plantilla versionada es [`.env.example`](.env.example). Las variables reales del sistema operativo tienen prioridad sobre el `.env`.
 
-En producción son obligatorias `DB_URL`, `DB_USER`, `DB_PASSWORD`, `API_KEY` y `REMEMBER_ME_KEY`. `API_KEY` no puede estar vacía: la aplicación no arranca. `SERVER_PORT` (8080) tiene valor por defecto; en prod CORS debe apuntar al dominio real. Las variables `AWS_*` solo son necesarias si se usan claves estáticas: si faltan, el SDK usa el rol IAM o el perfil de AWS del entorno. La lista completa está en `src/main/resources/application.yml` y `application-prod.yml`, y el flujo de despliegue en [`docs/deployment.md`](docs/deployment.md).
+En producción son obligatorias `DB_URL`, `DB_USER`, `DB_PASSWORD`, `API_KEY` y `REMEMBER_ME_KEY`. `API_KEY` no puede estar vacía: la aplicación no arranca. `SERVER_PORT` (8080) y `MANAGEMENT_PORT` (8081) tienen valor por defecto; en prod CORS debe apuntar al dominio real. Las variables `AWS_*` solo son necesarias si se usan claves estáticas: si faltan, el SDK usa el rol IAM o el perfil de AWS del entorno. La lista completa está en `src/main/resources/application.yml` y `application-prod.yml`, y el flujo de despliegue en [`docs/deployment.md`](docs/deployment.md).
 
 En producción `CORS_ALLOWED_ORIGINS`, `AWS_S3_BUCKET_NAME` y `AWS_S3_PUBLIC_URL` son obligatorias: la aplicación falla al arrancar si faltan. Lo mismo aplica a staging. El pool de conexiones se ajusta con `DB_POOL_SIZE`, `DB_POOL_MIN_IDLE` y `DB_POOL_TIMEOUT`.
 
@@ -290,7 +290,7 @@ Con el backend levantado, el contrato completo está en Swagger:
 
 Swagger es la fuente de verdad: allí están los esquemas, parámetros, códigos de estado y ejemplos de cada endpoint. En este README solo se resumen las convenciones transversales.
 
-- Los endpoints de negocio viven bajo `/api/...`. **No hay `context-path` global**: cada controlador declara el prefijo en su `@RequestMapping`. Actuator queda en la raíz (`/actuator/...`).
+- Los endpoints de negocio viven bajo `/api/...`. **No hay `context-path` global**: cada controlador declara el prefijo en su `@RequestMapping`. Actuator queda en la raíz (`/actuator/...`) pero en su propio puerto (`8081`), separado de la API.
 - Las respuestas exitosas usan el envelope `ApiResponse<T>` con la forma `{ "success": true, "message": "...", "data": ... }`.
 - Los listados paginados devuelven en `data`: `items`, `currentPage`, `pageSize`, `totalElements`, `totalPages` e `isLast`. La paginación es 1-based: `page=1` es la primera página.
 - `ProductDetail` (`GET /api/products/{id}`) incluye `version`; `ProductDto` y `ProductSummaryDto` no. Las peticiones de actualización no envían `version`: el `@Version` de JPA protege contra modificaciones concurrentes dentro de la transacción. Hoy un conflicto de locking no se traduce a 409 y termina en un **500** (`internal-error`).
@@ -300,7 +300,7 @@ Swagger es la fuente de verdad: allí están los esquemas, parámetros, códigos
 
 ## 🩺 Observabilidad — Health checks
 
-Spring Boot Actuator expone los probes estándar en el mismo puerto de la aplicación, fuera de `/api` y sin el envelope `ApiResponse`.
+Spring Boot Actuator expone los probes estándar en el **puerto de management** (`8081`), fuera de `/api` y sin el envelope `ApiResponse`. En `:8080` esos paths devuelven 404: el plano de gestión no se publica.
 
 | Endpoint | Propósito | Respuesta |
 |---|---|---|
@@ -309,8 +309,8 @@ Spring Boot Actuator expone los probes estándar en el mismo puerto de la aplica
 | `GET /actuator/health/readiness` | Puede recibir tráfico (proceso + PostgreSQL) | `200 UP` / `503 DOWN` |
 
 ```bash
-curl -i http://localhost:8080/actuator/health
-curl -i http://localhost:8080/actuator/health/readiness
+curl -i http://localhost:8081/actuator/health
+curl -i http://localhost:8081/actuator/health/readiness
 ```
 
 Solo se expone `health`; `env`, `configprops`, `beans` y el resto quedan deshabilitados. `readiness` devuelve `503` mientras corren las migraciones de Liquibase o si PostgreSQL no responde. Los tres endpoints también aparecen en Swagger UI bajo la etiqueta **Observabilidad**.

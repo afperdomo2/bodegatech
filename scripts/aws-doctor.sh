@@ -305,8 +305,10 @@ fi
 ) &
 if [ -n "$LAMBDA_URL" ]; then
   (
+    # El túnel solo expone :8080 (API); Actuator vive en :8081 y no es público.
+    # /docs basta para comprobar que el backend es alcanzable desde la Lambda.
     curl -sS -m 6 -o /dev/null -w '%{http_code}' \
-      "${LAMBDA_URL%/}/actuator/health/readiness" >"$TMP/http.txt" 2>/dev/null ||
+      "${LAMBDA_URL%/}/docs" >"$TMP/http.txt" 2>/dev/null ||
       echo "000" >"$TMP/http.txt"
   ) &
 fi
@@ -382,12 +384,12 @@ if [ -z "$LAMBDA_URL" ]; then
 else
   CODE="$(tr -d '[:space:]' <"$TMP/http.txt" 2>/dev/null || echo "000")"
   case "${CODE:-000}" in
-    200) ok "health/readiness responde 200" ;;
+    200) ok "el backend responde 200 a través del túnel" ;;
     000) fail "Sin respuesta en 6 s: el túnel está caído y la Lambda agotará el timeout"
       info "Levántalo con: make tunnel  ·  y actualiza backend_api_url + apply" ;;
     502 | 530) fail "El túnel responde $CODE: no llega al backend local"
       info "¿Está corriendo 'make backend' en :8080?" ;;
-    *) fail "health/readiness responde $CODE (se esperaba 200)" ;;
+    *) fail "el backend responde $CODE vía túnel (se esperaba 200)" ;;
   esac
 fi
 

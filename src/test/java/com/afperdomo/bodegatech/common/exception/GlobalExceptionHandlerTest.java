@@ -10,6 +10,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springdoc.api.OpenApiResourceNotFoundException;
 import org.springdoc.ui.SpringDocUIException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
@@ -22,6 +23,7 @@ import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.InsufficientAuthenticationException;
 import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.core.MethodParameter;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.exc.InvalidFormatException;
@@ -55,6 +57,23 @@ class GlobalExceptionHandlerTest {
         handler = new GlobalExceptionHandler();
         request = new MockHttpServletRequest();
         request.setRequestURI("/api/products/123");
+    }
+
+    @Test
+    void unknownRouteMapsTo404InsteadOf500() {
+        request.setRequestURI("/actuator/health");
+        NoResourceFoundException ex =
+                new NoResourceFoundException(HttpMethod.GET, "actuator/health", "No resource");
+
+        ResponseEntity<ProblemDetail> response = handler.handleNoResourceFound(ex, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON);
+        ProblemDetail problem = response.getBody();
+        assertThat(problem).isNotNull();
+        assertThat(problem.getStatus()).isEqualTo(404);
+        assertThat(problem.getType().toString()).isEqualTo(BASE_TYPE + "not-found");
+        assertThat(problem.getInstance().toString()).isEqualTo("/actuator/health");
     }
 
     @Test
