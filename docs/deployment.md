@@ -69,6 +69,40 @@ API_URL=https://api.bodegatech.com/api REGISTRATION_ENABLED=false \
 valores vacíos, la SPA usa los del build. El mismo artefacto sirve para cualquier entorno cambiando
 solo ese archivo (ADR-0016).
 
+## Imágenes de contenedor
+
+Hay dos imágenes, una por artefacto. Ninguna hornea el entorno: la misma imagen se promueve de
+staging a producción cambiando solo variables.
+
+| Imagen | Dockerfile | Base | Puerto | Usuario |
+|---|---|---|---|---|
+| API | `Dockerfile` | `eclipse-temurin:25-jre-alpine` | `8080` | `10001` |
+| SPA | `frontend/Dockerfile` | `nginxinc/nginx-unprivileged:alpine` | `8080` | `101` |
+
+```bash
+# Construcción local (no requiere BD: bootJar no ejecuta tests)
+make images                             # ambas, tag local
+make image-backend IMAGE_TAG=v1.2.3     # APP_VERSION desde el último tag de git
+make image-frontend IMAGE_TAG=v1.2.3
+
+# Equivalente con docker directo
+docker build --build-arg APP_VERSION=$(git describe --tags --abbrev=0 | sed 's/^v//') \
+  -t bodegatech-backend:v1.2.3 .
+docker build -t bodegatech-frontend:v1.2.3 frontend
+```
+
+- **Backend:** el perfil entra por `SPRING_PROFILES_ACTIVE=staging|prod`; sin perfil el contenedor
+  no arranca (no hay datasource). `APP_VERSION` existe porque `.git` queda fuera del contexto
+  (`.dockerignore`); sin él la versión sería `0.0.0-SNAPSHOT`.
+- **SPA:** `API_URL` es obligatoria al arrancar y el entrypoint escribe `/config.json`. Si falta, el
+  contenedor no arranca: es preferible a servir una SPA apuntando a `localhost`.
+  `REGISTRATION_ENABLED` es opcional (`false` por defecto).
+- **Puerto:** la SPA escucha en `8080`, no en `80`. El target group o ingress debe usar `8080`.
+- **Health checks:** el `HEALTHCHECK` de Docker usa `liveness`; readiness queda para Kubernetes y
+  el balanceador. Ver [Health checks — Actuator](#health-checks--actuator).
+- **Apagado:** el `ENTRYPOINT` hace `exec java`, así que `SIGTERM` llega a la JVM y aplica el
+  apagado ordenado descrito más abajo.
+
 ## Releases y versión
 
 La versión del backend se deriva del último tag de Git (`git describe --tags --abbrev=0`); si no
@@ -83,7 +117,11 @@ Al mergear `develop` en `main`, `.github/workflows/release.yml` ejecuta semantic
 No se edita la versión a mano. El proceso está en
 [`CONTRIBUTING.md` → Releases](../CONTRIBUTING.md#-releases).
 
-## Variables de entorno — perfil `prod`
+## Variables de entorno — perfiles `prod` y `staging`
+
+Los perfiles `prod` y `staging` usan el mismo changelog maestro (sin datos de ejemplo) y las mismas
+variables obligatorias. La única diferencia es el nivel de logs: `root: WARN` en `prod` y
+`root: INFO` en `staging`. `APP_AUTH_REGISTRATION_ENABLED` es `false` por defecto en ambos.
 
 El perfil `prod` usa `ddl-auto: validate` (Hibernate solo valida, no modifica). Liquibase gestiona el esquema. Requiere estas variables:
 
@@ -120,9 +158,10 @@ El perfil `prod` usa `ddl-auto: validate` (Hibernate solo valida, no modifica). 
 | `DB_POOL_MIN_IDLE` | `5` | Conexiones mínimas inactivas del pool |
 | `DB_POOL_TIMEOUT` | `30000` | Timeout para obtener conexión, en milisegundos |
 
-Activar perfil: `SPRING_PROFILES_ACTIVE=prod java -jar bodegatech.jar` (o `--spring.profiles.active=prod`).
-El artefacto **no** activa ningún perfil: sin esta variable arranca sin configuración de datasource y
-falla. Nunca se despliega con el perfil `dev`.
+Activar perfil: `SPRING_PROFILES_ACTIVE=prod java -jar bodegatech.jar` (o
+`--spring.profiles.active=prod`). En staging, `SPRING_PROFILES_ACTIVE=staging` con las mismas
+variables. El artefacto **no** activa ningún perfil: sin esta variable arranca sin configuración de
+datasource y falla. Nunca se despliega con el perfil `dev`.
 
 ### Credenciales AWS
 
@@ -173,9 +212,12 @@ Los tres endpoints se documentan en Swagger UI (`/swagger-ui.html`) bajo la etiq
 
 ### Docker `HEALTHCHECK`
 
+El `Dockerfile` usa liveness, no readiness: un fallo temporal de PostgreSQL no debe provocar que
+Docker/ECS reinicie el contenedor.
+
 ```dockerfile
-HEALTHCHECK --interval=30s --timeout=3s --start-period=40s --retries=3 \
-  CMD wget -qO- http://localhost:8080/actuator/health/readiness || exit 1
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+  CMD wget -qO- http://127.0.0.1:8080/actuator/health/liveness >/dev/null || exit 1
 ```
 
 ### Kubernetes

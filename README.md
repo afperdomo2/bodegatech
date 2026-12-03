@@ -247,21 +247,25 @@ Completar `terraform.tfvars` (por ejemplo `internal_api_key`, `backend_api_url`)
 
 La configuración se resuelve con **Spring Profiles**. El artefacto no activa ninguno: el perfil se indica con `SPRING_PROFILES_ACTIVE`. `./gradlew bootRun` y la configuración de VSCode activan `dev` solo para el flujo local.
 
-| Aspecto | `dev` | `prod` |
-|---|---|---|
-| Activación | `./gradlew bootRun` (o `SPRING_PROFILES_ACTIVE=dev`) | `SPRING_PROFILES_ACTIVE=prod` |
-| Datasource | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | `DB_URL`, `DB_USER`, `DB_PASSWORD` |
-| Esquema | Liquibase + `ddl-auto: validate` | Liquibase + `ddl-auto: validate` |
-| SQL en consola | Sí | No |
-| Logs | `DEBUG` | `WARN` / `INFO` |
-| Health detallado | `show-details: always` | `show-details: never` |
-| Puerto | `8080` | `SERVER_PORT` (default `8080`) |
+| Aspecto | `dev` | `staging` | `prod` |
+|---|---|---|---|
+| Activación | `./gradlew bootRun` (o `SPRING_PROFILES_ACTIVE=dev`) | `SPRING_PROFILES_ACTIVE=staging` | `SPRING_PROFILES_ACTIVE=prod` |
+| Datasource | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | `DB_URL`, `DB_USER`, `DB_PASSWORD` | `DB_URL`, `DB_USER`, `DB_PASSWORD` |
+| Esquema | Liquibase + `ddl-auto: validate` | Liquibase + `ddl-auto: validate` | Liquibase + `ddl-auto: validate` |
+| SQL en consola | Sí | No | No |
+| Logs | `DEBUG` | `INFO` | `WARN` / `INFO` |
+| Health detallado | `show-details: always` | `show-details: never` | `show-details: never` |
+| Puerto | `8080` | `SERVER_PORT` (default `8080`) | `SERVER_PORT` (default `8080`) |
+
+Staging usa las mismas variables obligatorias que producción y el mismo changelog maestro (sin datos de ejemplo); solo cambia el nivel de logs.
 
 En desarrollo, `application-dev.yml` importa el `.env` de la raíz (`spring.config.import`) y Docker Compose lo usa para interpolar `compose.dev.yml`. En producción Spring Boot no lee `.env`: usa las variables del entorno. El archivo está en `.gitignore`; la plantilla versionada es [`.env.example`](.env.example). Las variables reales del sistema operativo tienen prioridad sobre el `.env`.
 
 En producción son obligatorias `DB_URL`, `DB_USER`, `DB_PASSWORD`, `API_KEY` y `REMEMBER_ME_KEY`. `API_KEY` no puede estar vacía: la aplicación no arranca. `SERVER_PORT` (8080) tiene valor por defecto; en prod CORS debe apuntar al dominio real. Las variables `AWS_*` solo son necesarias si se usan claves estáticas: si faltan, el SDK usa el rol IAM o el perfil de AWS del entorno. La lista completa está en `src/main/resources/application.yml` y `application-prod.yml`, y el flujo de despliegue en [`docs/deployment.md`](docs/deployment.md).
 
-En producción `CORS_ALLOWED_ORIGINS`, `AWS_S3_BUCKET_NAME` y `AWS_S3_PUBLIC_URL` son obligatorias: la aplicación falla al arrancar si faltan. El pool de conexiones se ajusta con `DB_POOL_SIZE`, `DB_POOL_MIN_IDLE` y `DB_POOL_TIMEOUT`.
+En producción `CORS_ALLOWED_ORIGINS`, `AWS_S3_BUCKET_NAME` y `AWS_S3_PUBLIC_URL` son obligatorias: la aplicación falla al arrancar si faltan. Lo mismo aplica a staging. El pool de conexiones se ajusta con `DB_POOL_SIZE`, `DB_POOL_MIN_IDLE` y `DB_POOL_TIMEOUT`.
+
+Las imágenes Docker (`Dockerfile` y `frontend/Dockerfile`) no hornean el entorno: se construyen una vez y cambian de staging a producción solo con variables. Ver [`docs/deployment.md`](docs/deployment.md#imágenes-de-contenedor).
 
 El frontend no se recompila por entorno: lee `config.json` en runtime (`apiUrl`, `registrationEnabled`). Se genera con `API_URL=https://api.bodegatech.com/api REGISTRATION_ENABLED=false ./scripts/frontend-config.sh` (o `make config-frontend`); si falta, usa los valores del build.
 

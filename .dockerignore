@@ -1,0 +1,11 @@
+# Contexto del backend: allowlist. Todo lo demás (frontend, terraform, docs,
+# .git, .env, build) queda fuera del envío a Docker.
+*
+!.dockerignore
+!gradlew
+!gradle
+!gradle/**
+!build.gradle
+!settings.gradle
+!src
+!src/**

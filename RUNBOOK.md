@@ -242,8 +242,8 @@ make backend
 | `Connection refused` a `localhost:5432` | PostgreSQL apagado | `make up` |
 | `DB_NAME is required` o variables vacías | `.env` ausente o incompleto | `cp .env.example .env` y completar |
 | `API_KEY es obligatoria y no puede estar vacía` | `API_KEY=` vacía en el entorno | Definir un secreto real (no vacío) |
-| `Configuración de producción incompleta: define ...` | Falta `CORS_ALLOWED_ORIGINS`, `AWS_S3_BUCKET_NAME` o `AWS_S3_PUBLIC_URL` | Definir la variable con el valor del entorno |
-| `url attribute is not specified` o `claims to not accept jdbcUrl, ${DB_URL}` | Arranque sin perfil (JAR sin `SPRING_PROFILES_ACTIVE`) | `SPRING_PROFILES_ACTIVE=prod`; en local `make backend` |
+| `Configuración de despliegue incompleta: define ...` | Falta `CORS_ALLOWED_ORIGINS`, `AWS_S3_BUCKET_NAME` o `AWS_S3_PUBLIC_URL` | Definir la variable con el valor del entorno |
+| `url attribute is not specified` o `claims to not accept jdbcUrl, ${DB_URL}` | Arranque sin perfil (JAR sin `SPRING_PROFILES_ACTIVE`) | `SPRING_PROFILES_ACTIVE=prod` (o `staging`); en local `make backend` |
 | `Schema-validation: missing table/column` | Entidad sin migración | Crear changeset nuevo; no usar `ddl-auto: update` |
 | `Validation Failed: ... checksum` | Se editó un changeset ya aplicado | Revertir la edición y añadir un changeset nuevo |
 | `Port 8080 was already in use` | Otro proceso/backend viejo | Matar el proceso (`kill <pid>`) o cambiar `SERVER_PORT` |

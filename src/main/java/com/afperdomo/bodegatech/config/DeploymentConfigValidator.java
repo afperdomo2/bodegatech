@@ -6,7 +6,8 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 /**
- * Valida al arrancar la configuración obligatoria del perfil {@code prod}.
+ * Valida al arrancar la configuración obligatoria de los perfiles desplegados
+ * ({@code prod} y {@code staging}).
  *
  * <p>Spring Binding deja los placeholders sin resolver como texto literal
  * ({@code "${CORS_ALLOWED_ORIGINS}"}), así que sin esta comprobación un despliegue
@@ -16,19 +17,19 @@ import org.springframework.stereotype.Component;
  */
 @Slf4j
 @Component
-@Profile("prod")
-public class ProdConfigValidator {
+@Profile({"prod", "staging"})
+public class DeploymentConfigValidator {
 
-    private static final String MISSING = "Configuración de producción incompleta: define %s con un valor no vacío";
+    private static final String MISSING = "Configuración de despliegue incompleta: define %s con un valor no vacío";
 
-    ProdConfigValidator(
+    DeploymentConfigValidator(
             @Value("${app.cors.allowed-origins}") String allowedOrigins,
             @Value("${app.aws.s3.bucket-name}") String bucketName,
             @Value("${app.aws.s3.public-url}") String publicUrl) {
         requireText(allowedOrigins, "CORS_ALLOWED_ORIGINS");
         requireText(bucketName, "AWS_S3_BUCKET_NAME");
         requireText(publicUrl, "AWS_S3_PUBLIC_URL");
-        log.debug("Configuración de producción validada: CORS, bucket y URL pública de S3");
+        log.debug("Configuración de despliegue validada: CORS, bucket y URL pública de S3");
     }
 
     private static void requireText(String value, String envVariable) {

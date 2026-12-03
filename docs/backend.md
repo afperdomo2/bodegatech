@@ -93,13 +93,13 @@ Reglas del proyecto:
   `.vscode/launch.json` añaden `dev`; `make backend` también (ADR-0015).
 - `app.api-key: ${API_KEY}` no admite cadena vacía: `ApiKeyInterceptor#validateConfiguration`
   lanza `IllegalStateException` al arrancar. La comparación usa `MessageDigest.isEqual`.
-- En `prod`, `ProdConfigValidator` aborta el arranque si faltan `CORS_ALLOWED_ORIGINS`,
-  `AWS_S3_BUCKET_NAME` o `AWS_S3_PUBLIC_URL` (ADR-0016).
+- En `prod` y `staging`, `DeploymentConfigValidator` aborta el arranque si faltan
+  `CORS_ALLOWED_ORIGINS`, `AWS_S3_BUCKET_NAME` o `AWS_S3_PUBLIC_URL` (ADR-0016, ADR-0023).
 - El pool de conexiones se ajusta con `DB_POOL_SIZE`, `DB_POOL_MIN_IDLE` y `DB_POOL_TIMEOUT` (ms).
 - `AwsS3Config` usa credenciales estáticas solo si existen `AWS_ACCESS_KEY_ID` y
   `AWS_SECRET_ACCESS_KEY`; si no, `DefaultCredentialsProvider` (rol IAM, perfil local).
-- Los placeholders `${VAR}` viven en `application.yml`, `application-dev.yml` y
-  `application-prod.yml`; `.env` se importa **solo** en `dev`.
+- Los placeholders `${VAR}` viven en `application.yml`, `application-dev.yml`,
+  `application-staging.yml` y `application-prod.yml`; `.env` se importa **solo** en `dev`.
 
 ## Convenciones de nombres
 

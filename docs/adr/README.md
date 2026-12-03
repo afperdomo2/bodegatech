@@ -38,6 +38,7 @@ ADR.
 | [0020](0020-modelo-de-cuatro-roles-y-autorizacion-por-endpoint.md) | Cuatro roles y autorización explícita por endpoint, documentada en OpenAPI | Aceptada | 2026-12-02 |
 | [0021](0021-alertas-de-dependabot-sin-actualizaciones-automaticas.md) | Alertas de Dependabot sin actualizaciones automáticas | Aceptada | 2026-12-02 |
 | [0022](0022-alertas-de-cloudwatch-con-sns-y-umbrales-por-evento.md) | Alarmas de CloudWatch con SNS por email y umbral de un evento | Aceptada | 2026-12-02 |
+| [0023](0023-imagenes-docker-y-perfil-staging.md) | Imágenes Docker multi-stage y perfil `staging` | Aceptada | 2026-12-02 |
 
 > Las seis primeras decisiones se tomaron antes de crear este registro y se reconstruyeron a
 > posteriori; por eso todas llevan la misma fecha. A partir de ahora cada ADR se escribe cuando se

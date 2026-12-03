@@ -54,7 +54,7 @@ Duración aproximada: **68 s** incluyendo el reporte y la verificación de cober
 | `common/exception/GlobalExceptionHandlerTest` | 29 | `ProblemDetail`, traducción de tipos, ramas de SpringDoc y errores de auth |
 | `config/ApiKeyInterceptorTest` | 8 | Header `X-Internal-Api-Key`, comparación en tiempo constante y clave vacía al arrancar |
 | `config/AwsS3ConfigTest` | 4 | Proveedor estático con claves y cadena por defecto de AWS sin ellas |
-| `config/ProdConfigValidatorTest` | 10 | CORS y bucket/URL de S3 obligatorios y no vacíos en `prod` |
+| `config/DeploymentConfigValidatorTest` | 10 | CORS y bucket/URL de S3 obligatorios y no vacíos en `prod` y `staging` |
 | `config/AdminBootstrapTest` | 4 | Creación idempotente del admin, credenciales faltantes y conflicto |
 | `config/CustomUserDetailsServiceTest` | 3 | Carga por email, rol y cuenta desactivada |
 | `config/RestAuthenticationEntryPointTest` | 1 | 401 `ProblemDetail` |

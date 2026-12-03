@@ -10,6 +10,10 @@ TF ?= terraform
 CLOUDFLARED ?= $(HOME)/bin/cloudflared
 API_PORT ?= 8080
 FRONTEND := frontend
+IMAGE_TAG ?= local
+IMAGE_VERSION ?= $(shell git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//')
+BACKEND_IMAGE ?= bodegatech-backend:$(IMAGE_TAG)
+FRONTEND_IMAGE ?= bodegatech-frontend:$(IMAGE_TAG)
 TF_BOOTSTRAP := terraform/bootstrap/state
 TF_DEV := terraform/environments/dev
 HOST_ARCH := $(shell uname -m)
@@ -19,7 +23,7 @@ CF_ARCH := $(if $(filter aarch64 arm64,$(HOST_ARCH)),arm64,amd64)
 .PHONY: help setup env up down reset seed logs psql backend build-backend \
 	test-backend test-backend-coverage test-class health install frontend build-frontend \
 	test-frontend test-e2e e2e-up e2e-down e2e-reset lint format format-check lint-fix build test clean adr hooks \
-	config-frontend \
+	config-frontend image-backend image-frontend images \
 	tf-fmt tf-validate tf-bootstrap tf-init tf-init-reconfigure tf-plan tf-apply tf-output tf-destroy \
 	aws-doctor \
 	tunnel-install tunnel
@@ -100,6 +104,18 @@ format-check: ## Prettier del frontend (comprueba, sin escribir)
 
 lint-fix: ## ESLint del frontend con --fix
 	cd $(FRONTEND) && $(PNPM) lint:fix
+
+# --- Imágenes Docker (staging/prod) ---
+
+image-backend: ## Construye la imagen del backend (APP_VERSION desde el último tag)
+	docker build --build-arg APP_VERSION=$(if $(IMAGE_VERSION),$(IMAGE_VERSION),0.0.0-SNAPSHOT) \
+		-t $(BACKEND_IMAGE) .
+
+image-frontend: ## Construye la imagen de la SPA con Nginx
+	docker build -t $(FRONTEND_IMAGE) $(FRONTEND)
+
+images: image-backend image-frontend ## Construye ambas imágenes
+	@echo "Imágenes: $(BACKEND_IMAGE) y $(FRONTEND_IMAGE)"
 
 # --- Terraform (AWS dev) ---
 

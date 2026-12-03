@@ -288,22 +288,29 @@ Page (smart)
 
 ## 🌍 Perfiles de entorno
 
-| Aspecto | `dev` | `prod` |
-|---------|---------------------|--------|
-| Activación | `./gradlew bootRun` (la tarea añade `dev`) o `SPRING_PROFILES_ACTIVE=dev` | `SPRING_PROFILES_ACTIVE=prod` |
-| Datasource | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | `DB_URL`, `DB_USER`, `DB_PASSWORD` |
-| Esquema | Liquibase + `ddl-auto: validate` | Liquibase + `ddl-auto: validate` |
-| Changelog | `db.changelog-dev.yaml` (maestro + seed) | `db.changelog-master.yaml` |
-| SQL en consola | `show-sql: true` + TRACE de bindings | No |
-| Logs | `DEBUG` para el proyecto | `WARN` raíz, `INFO` proyecto |
-| Health | `show-details: always` | `show-details: never` (heredado) |
-| Puerto | `8080` | `SERVER_PORT` (default `8080`) |
-| `.env` | Solo `application-dev.yml`: `spring.config.import: optional:file:./.env[.properties]` | Variables de desarrollo local; prod usa el entorno |
+| Aspecto | `dev` | `staging` | `prod` |
+|---------|---------------------|---------------------|--------|
+| Activación | `./gradlew bootRun` (la tarea añade `dev`) o `SPRING_PROFILES_ACTIVE=dev` | `SPRING_PROFILES_ACTIVE=staging` | `SPRING_PROFILES_ACTIVE=prod` |
+| Datasource | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | `DB_URL`, `DB_USER`, `DB_PASSWORD` | `DB_URL`, `DB_USER`, `DB_PASSWORD` |
+| Esquema | Liquibase + `ddl-auto: validate` | Liquibase + `ddl-auto: validate` | Liquibase + `ddl-auto: validate` |
+| Changelog | `db.changelog-dev.yaml` (maestro + seed) | `db.changelog-master.yaml` | `db.changelog-master.yaml` |
+| SQL en consola | `show-sql: true` + TRACE de bindings | No | No |
+| Logs | `DEBUG` para el proyecto | `INFO` raíz y proyecto | `WARN` raíz, `INFO` proyecto |
+| Health | `show-details: always` | `show-details: never` (heredado) | `show-details: never` (heredado) |
+| Puerto | `8080` | `SERVER_PORT` (default `8080`) | `SERVER_PORT` (default `8080`) |
+| `.env` | Solo `application-dev.yml`: `spring.config.import: optional:file:./.env[.properties]` | No: variables del despliegue | No: variables del despliegue |
 
-Las variables del sistema operativo ganan sobre el `.env`. En producción son obligatorias
+Las variables del sistema operativo ganan sobre el `.env`. En `staging` y `prod` son obligatorias
 `DB_URL`, `DB_USER`, `DB_PASSWORD`, `API_KEY` (no vacía) y `REMEMBER_ME_KEY` (sin valor por
-defecto: la app no arranca si falta). El artefacto no activa ningún perfil: si `SPRING_PROFILES_ACTIVE`
-no está definido, arranca sin perfil y falla al configurar el datasource.
+defecto: la app no arranca si falta). El artefacto no activa ningún perfil: si
+`SPRING_PROFILES_ACTIVE` no está definido, arranca sin perfil y falla al configurar el datasource.
+
+`DeploymentConfigValidator` se activa en ambos perfiles desplegados y aborta el arranque si faltan
+`CORS_ALLOWED_ORIGINS`, `AWS_S3_BUCKET_NAME` o `AWS_S3_PUBLIC_URL`.
+
+Las imágenes de contenedor (ADR-0023) tampoco hornean el perfil: el mismo artefacto sirve para
+`staging` y `prod` cambiando solo las variables. Ver
+[`deployment.md` → Imágenes de contenedor](deployment.md#imágenes-de-contenedor).
 
 ---
 
@@ -565,6 +572,7 @@ Cada decisión, con su contexto, alternativas y consecuencias, vive como **ADR**
 | Perfil explícito y secretos no vacíos | El artefacto no fija perfil; `API_KEY` vacía impide arrancar; AWS usa rol IAM si no hay claves | [0015](adr/0015-endurecimiento-de-la-configuracion-de-arranque.md) |
 | Config runtime del frontend y prod estricto | La SPA lee `config.json`; `prod` exige CORS y bucket S3 al arrancar | [0016](adr/0016-configuracion-runtime-del-frontend-y-validacion-estricta-en-prod.md) |
 | Alarmas con SNS y umbral de un evento | La DLQ y los errores avisan con un solo evento; el email vive fuera del repo | [0022](adr/0022-alertas-de-cloudwatch-con-sns-y-umbrales-por-evento.md) |
+| Imágenes Docker multi-stage y perfil `staging` | Misma imagen por entorno; no root, healthchecks y `staging` estricto como prod | [0023](adr/0023-imagenes-docker-y-perfil-staging.md) |
 
 ---
 
