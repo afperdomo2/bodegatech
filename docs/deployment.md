@@ -197,6 +197,21 @@ readinessProbe:
 
 `readiness` devuelve `503` durante el arranque (migraciones de Liquibase) o si PostgreSQL no responde; `liveness` sigue en `200` mientras el proceso esté vivo, para no reiniciar el contenedor por una caída de la BD.
 
+### Apagado ordenado (graceful shutdown)
+
+`server.shutdown: graceful` y `spring.lifecycle.timeout-per-shutdown-phase: 30s` (en
+`application.yml`) hacen que, al recibir `SIGTERM`, el backend:
+
+1. marque `readiness` como `REFUSING_TRAFFIC` para que el balanceador deje de enviar tráfico;
+2. cierre el puerto y deje de aceptar conexiones nuevas;
+3. espere a las peticiones en curso, como máximo 30 s;
+4. cierre JPA y el pool de Hikari y termine.
+
+Pasado el margen, el proceso termina igual: el timeout es una red de seguridad, no una espera
+infinita. Un `kill -TERM` devuelve **143** (128 + señal 15), que es lo esperado, no un fallo. No
+cubre trabajos de fondo (hoy no hay) ni conserva las sesiones en memoria: la continuidad la da
+el remember-me.
+
 ## Tests con Testcontainers
 
 Los tests de integración del backend usan Testcontainers (PostgreSQL). Requieren Docker corriendo. Si Docker no está disponible, los tests fallan con error de conexión, no de compilación.

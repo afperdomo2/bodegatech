@@ -318,6 +318,18 @@ no está definido, arranca sin perfil y falla al configurar el datasource.
 Mientras corre el paso 3–4, `/actuator/health/readiness` responde **503**: esa es la señal
 correcta para un balanceador, no un fallo.
 
+### Apagado ordenado
+
+Al recibir `SIGTERM` el orden es el inverso:
+
+1. `readiness` pasa a `REFUSING_TRAFFIC` y el balanceador deja de enviar tráfico.
+2. Tomcat cierra el puerto y espera a las peticiones en vuelo hasta 30 s
+   (`spring.lifecycle.timeout-per-shutdown-phase`).
+3. Se cierran JPA y Hikari y el proceso termina.
+
+Pasado el margen, termina igual. Un `kill -TERM` devuelve **143** (128 + señal 15), que es lo
+esperado. Las sesiones en memoria no sobreviven al reinicio: la continuidad la da el remember-me.
+
 ---
 
 ## 🐘 Base de datos y migraciones (Liquibase)

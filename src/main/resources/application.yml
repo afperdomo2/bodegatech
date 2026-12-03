@@ -1,6 +1,10 @@
 spring:
   application:
     name: bodegatech
+  lifecycle:
+    # Al recibir SIGTERM se espera a las peticiones en vuelo, pero nunca más
+    # de este tiempo: pasado el margen, el proceso termina igual.
+    timeout-per-shutdown-phase: 30s
   jpa:
     hibernate:
       ddl-auto: validate
@@ -27,6 +31,8 @@ logging:
 
 server:
   port: 8080
+  # Cierra el puerto y deja terminar las peticiones en curso antes de salir.
+  shutdown: graceful
   servlet:
     session:
       timeout: ${SESSION_TIMEOUT:8h}
