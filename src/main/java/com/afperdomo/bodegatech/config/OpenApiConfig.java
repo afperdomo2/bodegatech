@@ -32,7 +32,7 @@ import java.util.List;
  * Configuración de OpenAPI / Swagger.
  * Define la documentación de la API con información y servidores.
  *
- * <p>Los endpoints de salud de Actuator no forman parte del escaneo de controladores
+ * <p>Los endpoints de Actuator (salud y métricas) no forman parte del escaneo de controladores
  * de SpringDoc, por lo que se declaran explícitamente con un {@link OpenApiCustomizer}:
  * así aparecen en Swagger UI sin exponer el resto de endpoints de Actuator ni activar
  * {@code springdoc.show-actuator}.
@@ -91,7 +91,7 @@ public class OpenApiConfig {
     }
 
     /**
-     * Agrega al documento OpenAPI los probes de Actuator.
+     * Agrega al documento OpenAPI los endpoints de Actuator (salud y métricas).
      *
      * @return customizer que registra los paths de observabilidad
      */
@@ -110,7 +110,39 @@ public class OpenApiConfig {
                     "getHealthReadiness",
                     "Readiness probe",
                     "Indica si la aplicación puede recibir tráfico. Incluye el estado de PostgreSQL."));
+            openApi.path("/actuator/prometheus", prometheusPathItem());
         };
+    }
+
+    /**
+     * PathItem del endpoint de métricas para Prometheus.
+     *
+     * <p>La respuesta es texto plano en formato Prometheus 0.0.4, no JSON. Igual que los
+     * probes, declara el puerto de management como server.
+     */
+    private PathItem prometheusPathItem() {
+        StringSchema schema = new StringSchema();
+        schema.setExample("# HELP jvm_memory_used_bytes Used bytes of a given JVM memory area.\n"
+                + "jvm_memory_used_bytes{application=\"bodegatech\",area=\"heap\"} 1.0E8");
+
+        MediaType mediaType = new MediaType();
+        mediaType.setSchema(schema);
+
+        Content content = new Content();
+        content.addMediaType("text/plain", mediaType);
+
+        return new PathItem().get(new Operation()
+                .operationId("getPrometheusMetrics")
+                .tags(List.of(OBSERVABILITY_TAG))
+                .summary("Métricas para Prometheus")
+                .description("Métricas de Micrometer en formato de texto Prometheus 0.0.4. "
+                        + "Prometheus las scrapea desde el puerto de management.")
+                .servers(List.of(new Server().url("http://localhost:" + managementPort)))
+                .security(List.of())
+                .responses(new ApiResponses()
+                        .addApiResponse("200", new ApiResponse()
+                                .description("Métricas en texto plano")
+                                .content(content))));
     }
 
     /**

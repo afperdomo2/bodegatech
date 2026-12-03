@@ -206,10 +206,21 @@ El backend expone los probes estándar de Spring Boot Actuator en el **puerto de
 | `GET /actuator/health` | Salud agregada (liveness + readiness) | `200` UP, `503` DOWN |
 | `GET /actuator/health/liveness` | El proceso está vivo; no depende de la BD | `200` UP, `503` DOWN |
 | `GET /actuator/health/readiness` | Listo para tráfico; incluye `readinessState` + `db` | `200` UP, `503` DOWN |
+| `GET /actuator/prometheus` | Métricas en formato Prometheus (scrape) | `200` texto |
 
 ```bash
 curl -i http://localhost:8081/actuator/health
 curl -i http://localhost:8081/actuator/health/readiness
+```
+
+Las métricas están en `curl -s http://localhost:8081/actuator/prometheus`. El *scrape* lo hará
+Prometheus (paso posterior) con:
+
+```yaml
+scrape_configs:
+  - job_name: bodegatech
+    static_configs:
+      - targets: ["localhost:8081"]
 ```
 
 Solo `health` está expuesto (`management.endpoints.web.exposure.include: health`). `env`, `configprops`, `beans`, etc. no están disponibles. `show-details` es `never` por defecto y `always` en el perfil `dev`.
@@ -218,7 +229,7 @@ En `:8080` esos paths devuelven **404**: es intencional. Mantener Actuator fuera
 público evita que las métricas queden expuestas cuando se añada `prometheus`. En local escucha en
 `127.0.0.1`; en el contenedor, en `0.0.0.0` sin publicar el puerto.
 
-Los tres endpoints se documentan en Swagger UI (`/swagger-ui.html`) bajo la etiqueta **Observabilidad**; se declaran explícitamente en `OpenApiConfig` porque SpringDoc no escanea Actuator. Cada operación declara su propio `server` con el puerto de management para que «Try it out» funcione.
+Los endpoints de Actuator (health y prometheus) se documentan en Swagger UI (`/swagger-ui.html`) bajo la etiqueta **Observabilidad**; se declaran explícitamente en `OpenApiConfig` porque SpringDoc no escanea Actuator. Cada operación declara su propio `server` con el puerto de management para que «Try it out» funcione.
 
 En `dev`, `CORS_ALLOWED_ORIGINS` incluye el origen de Swagger (`http://localhost:8080`) para que
 el navegador pueda leer las respuestas de `:8081`; el CORS lo aplica Spring Security, no Actuator.

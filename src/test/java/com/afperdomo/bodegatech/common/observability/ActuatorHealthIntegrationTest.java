@@ -18,7 +18,7 @@ import java.net.http.HttpResponse;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Verifica los endpoints de salud expuestos por Actuator y que viven en el puerto de
+ * Verifica los endpoints de salud y métricas de Actuator y que viven en el puerto de
  * management, no en el de la API. Usa PostgreSQL en Testcontainers, por lo que requiere
  * Docker en ejecución.
  */
@@ -79,6 +79,23 @@ class ActuatorHealthIntegrationTest {
     }
 
     @Test
+    void prometheusExposesMetricsOnManagementPort() throws Exception {
+        HttpResponse<String> response = get(managementPort, "/actuator/prometheus");
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.body())
+                .contains("jvm_memory_used_bytes")
+                .contains("application=\"bodegatech\"");
+    }
+
+    @Test
+    void prometheusIsNotExposedOnMainPort() throws Exception {
+        HttpResponse<String> response = get(port, "/actuator/prometheus");
+
+        assertThat(response.statusCode()).isEqualTo(404);
+    }
+
+    @Test
     void swaggerDocumentsObservabilityEndpoints() throws Exception {
         HttpResponse<String> response = get(port, "/docs");
 
@@ -86,6 +103,7 @@ class ActuatorHealthIntegrationTest {
         assertThat(response.body())
                 .contains("/actuator/health/liveness")
                 .contains("/actuator/health/readiness")
+                .contains("/actuator/prometheus")
                 .contains("Observabilidad");
     }
 

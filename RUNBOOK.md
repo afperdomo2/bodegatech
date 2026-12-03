@@ -119,6 +119,14 @@ curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8081/actuator/health/r
 
 Esperado: `"UP"` y `200`. En `dev` el health muestra detalles (incluido `db`).
 
+Métricas (si algo va lento o falla):
+
+```bash
+# pool de conexiones y latencia HTTP
+curl -s http://localhost:8081/actuator/prometheus \
+  | grep -E '^hikaricp_connections_(active|pending)|^http_server_requests_seconds_count'
+```
+
 ### Parar / recrear
 
 ```bash

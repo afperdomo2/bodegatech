@@ -54,7 +54,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health
+        include: health,metrics,prometheus
   endpoint:
     health:
       probes:
@@ -63,6 +63,15 @@ management:
       group:
         readiness:
           include: readinessState,db
+  metrics:
+    tags:
+      # Etiqueta común para distinguir esta app si algún día comparte Prometheus.
+      application: ${spring.application.name}
+    distribution:
+      # Buckets explícitos: permiten calcular p95 sin inflar las series con los
+      # buckets por defecto de Micrometer.
+      slo:
+        http.server.requests: 50ms,100ms,250ms,500ms,1s,2s,5s
 
 spring-doc:
   api-docs:

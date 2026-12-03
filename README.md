@@ -313,6 +313,9 @@ curl -i http://localhost:8081/actuator/health
 curl -i http://localhost:8081/actuator/health/readiness
 ```
 
+`/actuator/prometheus` (mismo puerto) expone las métricas de Micrometer: HTTP, pool de Hikari,
+JVM, Tomcat y eventos de Logback. Está listo para que Prometheus lo scrapee.
+
 Solo se expone `health`; `env`, `configprops`, `beans` y el resto quedan deshabilitados. `readiness` devuelve `503` mientras corren las migraciones de Liquibase o si PostgreSQL no responde. Los tres endpoints también aparecen en Swagger UI bajo la etiqueta **Observabilidad**.
 
 ---

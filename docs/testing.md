@@ -14,13 +14,13 @@
 | Métrica | Valor |
 |---|---|
 | Archivos de test | 66 |
-| Tests definidos | 518 |
-| Tests ejecutados | 518 |
+| Tests definidos | 520 |
+| Tests ejecutados | 520 |
 | Tests omitidos | 0 |
 | Fallos | 0 |
 | Tests unitarios | 355 |
 | Tests de contrato HTTP | 75 |
-| Tests de integración | 87 |
+| Tests de integración | 89 |
 | Smoke | 1 |
 | Cobertura de líneas (JaCoCo) | 95.8% |
 | Cobertura de ramas (JaCoCo) | 85.9% |
@@ -97,7 +97,7 @@ Duración aproximada: **68 s** incluyendo el reporte y la verificación de cober
 | `module/dashboard/DashboardApiContractTest` | 3 | Envelope, acotado de `days` y 500 `ProblemDetail` |
 | `module/report/ReportApiContractTest` | 3 | Envelope, acotado de `days` y 500 `ProblemDetail` |
 
-### Integración (87)
+### Integración (89)
 
 | Archivo | Tests | Qué cubre |
 |---|---|---|
@@ -109,7 +109,7 @@ Duración aproximada: **68 s** incluyendo el reporte y la verificación de cober
 | `module/inventory/SpecificationsTest` | 7 | `lowStock`, filtros de inventario, categoría y unidad |
 | `module/inventorymovement/InventoryMovementRepositoryTest` | 2 | Movimientos con bodega, proveedor y conteo; detalle con productos, sin N+1 |
 | `module/inventorymovement/InventoryMovementSpecificationsTest` | 5 | Filtros por documento, observaciones, bodega, proveedor y búsqueda vacía |
-| `common/observability/ActuatorHealthIntegrationTest` | 5 | Health, liveness, readiness, Swagger y puerto de management |
+| `common/observability/ActuatorHealthIntegrationTest` | 7 | Health, liveness, readiness, Swagger, Prometheus y puerto de management |
 | `module/auth/AuthSecurityIntegrationTest` | 7 | 401, registro/login, `/me`, perfil, contraseña propia, logout y CSRF |
 | `module/user/UserSecurityIntegrationTest` | 5 | ADMIN/OPERADOR, creación y revocación de sesión |
 | `config/EndpointAuthorizationIntegrationTest` | 10 | Matriz de los 4 roles: lectura, escritura, reportes, ajustes y valor oculto |
@@ -268,7 +268,7 @@ make test                  # backend + frontend
   --tests "*SpecificationsTest"
 ```
 
-### Integración (Actuator, seguridad, autorización y seed) — 29 tests, con Docker
+### Integración (Actuator, seguridad, autorización y seed) — 31 tests, con Docker
 
 ```bash
 ./gradlew test --tests "*IntegrationTest"
@@ -280,7 +280,7 @@ make test                  # backend + frontend
 ./gradlew test --tests "*ApplicationTests"
 ```
 
-### Suite completa — 518 tests, con Docker
+### Suite completa — 520 tests, con Docker
 
 ```bash
 ./gradlew test

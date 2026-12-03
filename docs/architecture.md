@@ -463,8 +463,8 @@ durante `terraform init/plan/apply`.
   contenedor, en `0.0.0.0` sin publicar el puerto (ver [ADR-0024](adr/0024-actuator-en-un-puerto-de-management-separado.md)).
 - El grupo `readiness` incluye `readinessState` y `db`: si PostgreSQL no responde, 503.
 - En `dev` los detalles son visibles; en `prod` se ocultan.
-- Los tres endpoints aparecen en Swagger UI bajo la etiqueta **Observabilidad**, declarados en
-  `OpenApiConfig` (no se activa `springdoc.show-actuator`).
+- Los endpoints de Actuator (health y prometheus) aparecen en Swagger UI bajo la etiqueta
+  **Observabilidad**, declarados en `OpenApiConfig` (no se activa `springdoc.show-actuator`).
 - Actuator **no** usa el envelope `ApiResponse`.
 
 ### 🔗 Correlación de peticiones
@@ -477,6 +477,29 @@ durante `terraform init/plan/apply`.
 
 Es solo correlación: no autentica ni aporta idempotencia. En `dev` lo pinta el patrón de
 `logback-spring.xml`; en el resto de perfiles viaja por `logging.pattern.correlation`.
+
+### 📊 Métricas
+
+`micrometer-registry-prometheus` expone `GET /actuator/prometheus` en el puerto de management
+(`:8081`) en formato de texto para *scrape* (pull). En `:8080` da 404.
+
+Sin escribir código, Micrometer publica:
+
+| Familia | Métricas | Para qué |
+|---|---|---|
+| HTTP | `http_server_requests_seconds_*` | volumen, códigos de estado y latencia |
+| Hikari | `hikaricp_connections_*` | saturación del pool de PostgreSQL |
+| JVM | `jvm_memory_*`, `jvm_gc_pause_seconds_*` | heap y pausas de GC |
+| Tomcat | `tomcat_threads_*` | hilos y sesiones |
+| Logback | `logback_events_total` | ERROR/WARN emitidos |
+
+- Tag común `application="bodegatech"` (`management.metrics.tags`).
+- La latencia usa buckets SLO (`50ms…5s`, `management.metrics.distribution.slo`) para que
+  `histogram_quantile` calcule un p95 útil sin multiplicar series.
+- La etiqueta `uri` es la plantilla de ruta (`/api/products/{id}`), nunca la URL con UUID. Las
+  peticiones que no llegan a MVC (por ejemplo 401 de Security) se agrupan como `UNKNOWN`.
+- Los contadores de negocio (movimientos, logins, imágenes) no están aquí: se añaden a mano y
+  con etiquetas de baja cardinalidad.
 
 ### 📈 CloudWatch y alertas
 
@@ -579,6 +602,7 @@ Cada decisión, con su contexto, alternativas y consecuencias, vive como **ADR**
 | Config runtime del frontend y prod estricto | La SPA lee `config.json`; `prod` exige CORS y bucket S3 al arrancar | [0016](adr/0016-configuracion-runtime-del-frontend-y-validacion-estricta-en-prod.md) |
 | Alarmas con SNS y umbral de un evento | La DLQ y los errores avisan con un solo evento; el email vive fuera del repo | [0022](adr/0022-alertas-de-cloudwatch-con-sns-y-umbrales-por-evento.md) |
 | Actuator en puerto de management separado | `8081` interno; en `:8080` los paths dan 404 y las métricas no quedan públicas | [0024](adr/0024-actuator-en-un-puerto-de-management-separado.md) |
+| Métricas con Micrometer y Prometheus | Pull en `:8081`, tag `application` y buckets SLO para p95 | [0025](adr/0025-metricas-base-con-micrometer-y-prometheus.md) |
 | Imágenes Docker multi-stage y perfil `staging` | Misma imagen por entorno; no root, healthchecks y `staging` estricto como prod | [0023](adr/0023-imagenes-docker-y-perfil-staging.md) |
 
 ---
