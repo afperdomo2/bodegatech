@@ -1,0 +1,15 @@
+groups:
+  - name: bodegatech
+    interval: 15s
+    rules:
+      # Baja a 1m en local para poder probar el camino completo sin esperar 2.
+      # En un servidor real, 2m evita falsos positivos por un scrape perdido.
+      - alert: BackendDown
+        expr: up{job="bodegatech"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Backend caído o inaccesible"
+          description: "Prometheus no puede scrapear {{ $labels.instance }} desde hace 1 minuto."
+          runbook_url: "https://github.com/afperdomo2/bodegatech/blob/main/RUNBOOK.md"

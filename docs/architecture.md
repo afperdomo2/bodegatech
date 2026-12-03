@@ -73,6 +73,9 @@ notifican el resultado.
   /api/product-images/{id}/processed`, protegido por `X-Internal-Api-Key`.
 - **El bucket de state de Terraform no aparece** porque no participa del runtime (ver
   [🗃 Dos planos de infraestructura](#-dos-planos-de-infraestructura)).
+- **La observabilidad local es opcional.** Prometheus, Grafana y Alertmanager viven en
+  `observability/` y no forman parte del runtime de la app; su diagrama está en
+  [🩺 Observabilidad](#-observabilidad).
 
 | Servicio | URL local |
 |----------|-----------|
@@ -501,6 +504,18 @@ Sin escribir código, Micrometer publica:
 - Los contadores de negocio (movimientos, logins, imágenes) no están aquí: se añaden a mano y
   con etiquetas de baja cardinalidad.
 
+### 🧪 Stack local
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/observability-dark.png">
+  <img alt="Observabilidad local: Spring Boot expone métricas en :8081, Prometheus las scrapea cada 15 s, Grafana consulta por PromQL y Alertmanager envía las alertas a un webhook de pruebas" src="images/observability.png">
+</picture>
+
+`observability/` contiene un proyecto de Compose independiente con Prometheus, Alertmanager y
+Grafana. Scrapea `:8081` (el backend debe arrancar con `MANAGEMENT_ADDRESS=0.0.0.0`), provisiona
+un dashboard de seis paneles y dispara `BackendDown` (`up == 0`). Es solo de desarrollo: no se
+despliega con la app. Ver [`observability/README.md`](../observability/README.md).
+
 ### 📈 CloudWatch y alertas
 
 La Lambda y las colas se observan en CloudWatch, no en Actuator:
@@ -603,6 +618,7 @@ Cada decisión, con su contexto, alternativas y consecuencias, vive como **ADR**
 | Alarmas con SNS y umbral de un evento | La DLQ y los errores avisan con un solo evento; el email vive fuera del repo | [0022](adr/0022-alertas-de-cloudwatch-con-sns-y-umbrales-por-evento.md) |
 | Actuator en puerto de management separado | `8081` interno; en `:8080` los paths dan 404 y las métricas no quedan públicas | [0024](adr/0024-actuator-en-un-puerto-de-management-separado.md) |
 | Métricas con Micrometer y Prometheus | Pull en `:8081`, tag `application` y buckets SLO para p95 | [0025](adr/0025-metricas-base-con-micrometer-y-prometheus.md) |
+| Stack local de observabilidad separado | Prometheus + Alertmanager + Grafana en un Compose propio; no toca el de la app | [0026](adr/0026-stack-local-de-observabilidad-con-prometheus-alertmanager-y-grafana.md) |
 | Imágenes Docker multi-stage y perfil `staging` | Misma imagen por entorno; no root, healthchecks y `staging` estricto como prod | [0023](adr/0023-imagenes-docker-y-perfil-staging.md) |
 
 ---

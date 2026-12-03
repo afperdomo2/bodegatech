@@ -127,6 +127,20 @@ curl -s http://localhost:8081/actuator/prometheus \
   | grep -E '^hikaricp_connections_(active|pending)|^http_server_requests_seconds_count'
 ```
 
+### Observabilidad local (Grafana)
+
+```bash
+make backend-obs   # backend con Actuator en 0.0.0.0:8081
+make obs-up        # Prometheus, Alertmanager y Grafana
+```
+
+| Síntoma | Causa / solución |
+|---|---|
+| El target sale `down` en Prometheus | El backend arrancó con `127.0.0.1`; usa `make backend-obs` |
+| Grafana no carga el dashboard | `make obs-logs`; revisar los montajes de provisioning |
+| La alerta no llega al sink | `curl localhost:9093/api/v2/alerts` y `make obs-logs` |
+| Quiero borrar el histórico | `make obs-reset` |
+
 ### Parar / recrear
 
 ```bash

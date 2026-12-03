@@ -8,6 +8,7 @@ GRADLE ?= ./gradlew
 PNPM ?= pnpm
 TF ?= terraform
 CLOUDFLARED ?= $(HOME)/bin/cloudflared
+OBS_COMPOSE ?= docker compose -f observability/compose.yml
 API_PORT ?= 8080
 MANAGEMENT_PORT ?= 8081
 FRONTEND := frontend
@@ -27,7 +28,8 @@ CF_ARCH := $(if $(filter aarch64 arm64,$(HOST_ARCH)),arm64,amd64)
 	config-frontend image-backend image-frontend images \
 	tf-fmt tf-validate tf-bootstrap tf-init tf-init-reconfigure tf-plan tf-apply tf-output tf-destroy \
 	aws-doctor \
-	tunnel-install tunnel
+	tunnel-install tunnel \
+	obs-up obs-down obs-reset obs-logs backend-obs
 
 help: ## Lista los comandos disponibles
 	@grep -hE '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) \
@@ -173,6 +175,26 @@ tunnel: tunnel-install ## Abre un túnel público al backend local (:8080)
 	@echo "2) Ponla en terraform/environments/dev/terraform.tfvars como backend_api_url (sin '/api': la Lambda añade /api/product-images/...)."
 	@echo "3) Corre: make tf-plan && make tf-apply"
 	$(CLOUDFLARED) tunnel --url http://localhost:$(API_PORT)
+
+# --- Observabilidad local (Prometheus + Grafana) ---
+
+backend-obs: ## Arranca el backend con Actuator accesible desde Docker
+	MANAGEMENT_ADDRESS=0.0.0.0 $(GRADLE) bootRun
+
+obs-up: ## Levanta Prometheus, Alertmanager y Grafana (stack aparte)
+	$(OBS_COMPOSE) up -d
+	@echo "Grafana:    http://localhost:3000 (admin/admin)"
+	@echo "Prometheus: http://localhost:9090"
+	@echo "Alertmanager: http://localhost:9093"
+
+obs-down: ## Detiene el stack de observabilidad (conserva datos)
+	$(OBS_COMPOSE) down
+
+obs-reset: ## Borra contenedores y volúmenes de observabilidad
+	$(OBS_COMPOSE) down -v
+
+obs-logs: ## Sigue los logs del stack de observabilidad
+	$(OBS_COMPOSE) logs -f --tail=100
 
 # --- Tests ---
 

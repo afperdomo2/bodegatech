@@ -279,6 +279,21 @@ infinita. Un `kill -TERM` devuelve **143** (128 + señal 15), que es lo esperado
 cubre trabajos de fondo (hoy no hay) ni conserva las sesiones en memoria: la continuidad la da
 el remember-me.
 
+## Observabilidad local (opcional)
+
+El stack de Prometheus, Alertmanager y Grafana vive en `observability/` como **proyecto de Compose
+independiente**. No forma parte de `compose.dev.yml`: la app funciona sin él y `make reset` no
+borra su histórico.
+
+```bash
+make backend-obs   # backend con Actuator en 0.0.0.0:8081
+make obs-up        # Grafana en http://localhost:3000 (admin/admin)
+```
+
+Detalle, comandos y límites: [`observability/README.md`](../observability/README.md). En un
+servidor real, Prometheus y Grafana van fuera del contenedor de la app y el puerto 8081 no se
+publica.
+
 ## Tests con Testcontainers
 
 Los tests de integración del backend usan Testcontainers (PostgreSQL). Requieren Docker corriendo. Si Docker no está disponible, los tests fallan con error de conexión, no de compilación.
