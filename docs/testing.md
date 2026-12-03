@@ -13,16 +13,16 @@
 
 | Métrica | Valor |
 |---|---|
-| Archivos de test | 65 |
-| Tests definidos | 511 |
-| Tests ejecutados | 511 |
+| Archivos de test | 66 |
+| Tests definidos | 516 |
+| Tests ejecutados | 516 |
 | Tests omitidos | 0 |
 | Fallos | 0 |
-| Tests unitarios | 349 |
+| Tests unitarios | 354 |
 | Tests de contrato HTTP | 75 |
 | Tests de integración | 86 |
 | Smoke | 1 |
-| Cobertura de líneas (JaCoCo) | 95.9% |
+| Cobertura de líneas (JaCoCo) | 95.8% |
 | Cobertura de ramas (JaCoCo) | 85.9% |
 
 Verificado con `./gradlew test jacocoTestReport jacocoTestCoverageVerification` (Docker en ejecución).
@@ -32,7 +32,7 @@ Duración aproximada: **68 s** incluyendo el reporte y la verificación de cober
 
 | Técnica | Tests | Dónde |
 |---|---|---|
-| Unitarios sin Mockito | 115 | SKU, paginación, errores, API key, entry points, Swagger y mappers |
+| Unitarios sin Mockito | 120 | SKU, paginación, errores, API key, entry points, Swagger, mappers y correlación |
 | Unitarios con Mockito | 234 | Servicios, controladores, auth, usuarios e imágenes |
 | Contrato HTTP (`@WebMvcTest`) | 75 | Todos los controladores, incluidos auth y usuarios |
 | Integración con Testcontainers | 86 | Repositorios, Specifications, Actuator, seguridad, autorización y seed |
@@ -40,7 +40,7 @@ Duración aproximada: **68 s** incluyendo el reporte y la verificación de cober
 
 ## 2. Inventario de suites
 
-### Unitarios (349)
+### Unitarios (354)
 
 | Archivo | Tests | Qué cubre |
 |---|---|---|
@@ -50,6 +50,7 @@ Duración aproximada: **68 s** incluyendo el reporte y la verificación de cober
 | `common/util/TrendCalculatorTest` | 4 | Variación porcentual con base cero y nulls |
 | `common/specification/TextSearchTest` | 3 | Patrón `LIKE` nulo, vacío y normalizado |
 | `common/logging/LevelColorConverterTest` | 7 | Nivel → ANSI y respeto de `ansi.enabled` |
+| `common/observability/RequestIdFilterTest` | 5 | Genera o reutiliza el id, valida la cabecera y limpia el MDC |
 | `common/exception/GlobalExceptionHandlerTest` | 29 | `ProblemDetail`, traducción de tipos, ramas de SpringDoc y errores de auth |
 | `config/ApiKeyInterceptorTest` | 8 | Header `X-Internal-Api-Key`, comparación en tiempo constante y clave vacía al arrancar |
 | `config/AwsS3ConfigTest` | 4 | Proveedor estático con claves y cadena por defecto de AWS sin ellas |
@@ -279,7 +280,7 @@ make test                  # backend + frontend
 ./gradlew test --tests "*ApplicationTests"
 ```
 
-### Suite completa — 511 tests, con Docker
+### Suite completa — 516 tests, con Docker
 
 ```bash
 ./gradlew test

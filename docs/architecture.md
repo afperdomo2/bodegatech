@@ -168,6 +168,7 @@ Los DTOs nunca exponen entidades. `ProductDetail` (`GET /api/products/{id}`) inc
 | `util/SkuGenerator` | Generación de SKU de producto | Lanza `SkuGenerationException` (500) si no puede garantizar unicidad |
 | `util/S3PresignedUrlGenerator` | Firma de URLs de subida | Expiración configurable (`app.aws.s3.*`) |
 | `logging/LevelColorConverter` | Color ANSI por nivel para el patrón de consola de `dev` | Registrado como `%levelColor` en `logback-spring.xml`; respeta `spring.output.ansi.enabled` |
+| `observability/RequestIdFilter` | `requestId` por petición en el MDC y en `X-Request-Id` | Todas las líneas de una petición comparten id; es correlación, no idempotencia |
 
 Mapeo excepción → respuesta (`GlobalExceptionHandler`):
 
@@ -452,6 +453,17 @@ durante `terraform init/plan/apply`.
 - Los tres endpoints aparecen en Swagger UI bajo la etiqueta **Observabilidad**, declarados en
   `OpenApiConfig` (no se activa `springdoc.show-actuator`).
 - Actuator **no** usa el envelope `ApiResponse`.
+
+### 🔗 Correlación de peticiones
+
+`RequestIdFilter` (`common/observability/`) asigna un `requestId` a cada petición:
+
+- reutiliza `X-Request-Id` si cumple `[A-Za-z0-9._-]{1,64}`; en caso contrario genera un UUID;
+- lo publica en el MDC, así que todas las líneas de esa petición lo muestran como `[req=...]`;
+- lo devuelve en la cabecera `X-Request-Id`, útil para que soporte busque el caso exacto.
+
+Es solo correlación: no autentica ni aporta idempotencia. En `dev` lo pinta el patrón de
+`logback-spring.xml`; en el resto de perfiles viaja por `logging.pattern.correlation`.
 
 ### 📈 CloudWatch y alertas
 

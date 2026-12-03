@@ -28,6 +28,9 @@ logging:
   level:
     root: INFO
     com.afperdomo.bodegatech: INFO
+  pattern:
+    # El requestId lo pone RequestIdFilter en el MDC; se muestra en todos los perfiles.
+    correlation: "[req=%X{requestId:-}] "
 
 server:
   port: 8080
