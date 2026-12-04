@@ -101,9 +101,35 @@ make obs-reset     # borra contenedores y volúmenes (pierde el histórico)
 make logs-backend  # sigue el JSON del backend (dev)
 ```
 
+## Versiones de los plugins de Grafana
+
+Grafana 13 sirve los datasources (Loki, Prometheus, MySQL…) como plugins que descarga o actualiza
+al arrancar. `preinstall_auto_update` viene activo, así que un stack parado unos días puede
+actualizar Loki en el primer `make obs-up` (pasó con 13.2.5 → 13.2.6 el 2026-12-04).
+
+Síntoma: una pestaña abierta con el bundle anterior falla al abrir el editor de Loki con
+`ChunkLoadError: Loading chunk 952 failed` (`loki-query-field.js`). Loki y la consulta funcionan;
+lo que no carga es el JS del editor.
+
+`compose.yml` fija la versión y corta las actualizaciones:
+
+| Ajuste | Efecto |
+|---|---|
+| `GF_PLUGINS_PREINSTALL_SYNC=loki@13.2.6` | Instala esa versión de Loki antes de abrir el puerto |
+| `GF_PLUGINS_PREINSTALL_AUTO_UPDATE=false` | El resto se queda en la versión empaquetada en la imagen |
+
+Si el error reaparece (por ejemplo tras subir la versión fijada), recarga forzada con
+`Ctrl+Shift+R` y cierra las demás pestañas de Grafana. Los assets del plugin se sirven con
+`Cache-Control: max-age=3600`, así que un F5 normal puede seguir usando el bundle viejo.
+
+Para subir la versión fijada: cambia el valor en `compose.yml`, `make obs-down && make obs-up` y
+recarga con `Ctrl+Shift+R`.
+
 ## Límites conocidos
 
 - **Es solo para local.** Versiones fijadas en `compose.yml`; sin TLS ni usuarios reales.
+- **Plugins de Grafana:** Loki se fija a `13.2.6` y las actualizaciones automáticas están apagadas
+  (`GF_PLUGINS_*`). Ver [Versiones de los plugins de Grafana](#versiones-de-los-plugins-de-grafana).
 - **Prometheus vive en la misma máquina que el backend.** Si se cae la máquina entera, `up == 0`
   no se evalúa y nadie avisa. El prober externo queda pendiente.
 - **El puerto 8081 se expone en el host** con `MANAGEMENT_ADDRESS=0.0.0.0` mientras dure la

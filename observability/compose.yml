@@ -90,6 +90,12 @@ services:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
       GF_USERS_ALLOW_SIGN_UP: "false"
       GF_AUTH_ANONYMOUS_ENABLED: "false"
+      # Grafana 13 instala/actualiza los datasources empaquetados como plugins
+      # en cada arranque. Un salto de versión a media sesión (loki 13.2.5 ->
+      # 13.2.6) deja al navegador con el bundle viejo y Explore muere con
+      # ChunkLoadError. Fijamos Loki y desactivamos el auto-update del resto.
+      GF_PLUGINS_PREINSTALL_AUTO_UPDATE: "false"
+      GF_PLUGINS_PREINSTALL_SYNC: "loki@13.2.6"
     ports:
       - "127.0.0.1:3000:3000"
     volumes:

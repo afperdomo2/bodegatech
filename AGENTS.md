@@ -5,6 +5,7 @@
 - **NO hacer commits automáticos.** Preparar cambios y dejar que el usuario decida.
 - **Comentarios en código:** Solo en métodos públicos complejos con Javadoc + comentarios inline para lógica no-obvia. En servicios: documentar QUÉ hace, CÓMO lo hace (parámetros), y EFECTOS (BD, errores). En helpers privados: Javadoc corto. NO comentar código obvio.
 - **Preparar `.env` una sola vez antes del backend:** `cp .env.example .env`. `compose.dev.yml` exige `DB_*` (falla sin `.env`) y `application.yml` resuelve `${API_KEY}` sin valor por defecto.
+- **🔑 Variables de entorno: anunciarlas y justificarlas ANTES de añadirlas.** Toda variable nueva, modificada o eliminada se declara con el marcador `🔑 ENV` **al inicio del plan** (cambio mediano/grande) o del resumen (cambio pequeño), y se justifica con la checklist de **Variables de entorno — rigor obligatorio**. Si el valor no cambia entre entornos, es un dato de negocio o puede ser una constante, **no es variable de entorno**: no se añade. Las variables existentes sin uso se eliminan en el mismo cambio.
 - **BD requerida antes de `bootRun`, `build` con tests o `test`:** `docker compose -f compose.dev.yml up -d`. El compose solo levanta PostgreSQL; backend y frontend corren en local.
 - **Frontend:** todos los comandos npm/pnpm se ejecutan **dentro de `frontend/`**, no desde la raíz.
 - **Formato del frontend:** tras cualquier cambio en `frontend/`, ejecutar `pnpm exec prettier --write <archivos tocados>` (o `pnpm format`). El `pre-commit` formatea lo staged y lo vuelve a añadir; CI valida con `pnpm format:check`. `pnpm build` **no** ejecuta Prettier.
@@ -165,6 +166,55 @@ make hooks                          # instala .githooks (gitleaks + lint/formato
 - Estado rápido de cobertura por módulo: `./scripts/check-testing.sh` (advisory).
 - Convenciones y comandos: `docs/testing.md`. No duplicar aquí.
 
+## 🔑 Variables de entorno — rigor obligatorio
+
+Si el cambio **añade, modifica, renombra o elimina** una variable de entorno, el plan (o el resumen si es un cambio pequeño) **abre con esta línea**:
+
+> 🔑 **ENV — revisar antes de empezar:** este cambio [añade | modifica | elimina] variables de entorno.
+
+Aplica a **todas** las variables del proyecto (`.env.example`, `application*.yml`, `compose*.yml`, `Dockerfile`, Terraform, CI y `frontend/config.json`), no solo a las de desarrollo. El marcador existe para que sea imposible pasar por alto el cambio al inicio de la iteración.
+
+### Cuándo una variable de entorno está justificada
+
+Solo si cumple **al menos una**:
+
+- cambia entre entornos (`dev`/`staging`/`prod`/local) sin recompilar;
+- es un secreto que no puede vivir en el repositorio;
+- la inyecta la plataforma (Docker/ECS/K8s/CI/AWS) o un secret manager;
+- permite operar sin desplegar (por ejemplo, activar un bootstrap puntual).
+
+**No** la justifican: un valor que nunca cambia, un dato de negocio (va a BD), una preferencia de UI (va al código o a `config.json`) ni un «por si acaso». Ante la duda, **no se añade**.
+
+### Obligaciones del mismo cambio
+
+| Elemento | Qué debe quedar |
+|---|---|
+| `.env.example` (solo dev) | Variable, valor de ejemplo y comentario de para qué sirve |
+| `application*.yml` | Consumo real; default explícito `${VAR:default}` si es opcional |
+| `docs/deployment.md` | Fila en la tabla de perfiles: obligatoria/default, descripción y si es secreta |
+| `compose*.yml` / `Dockerfile` / Terraform / CI | Solo si el despliegue la necesita |
+| Tests | Valor de test o `@SpringBootTest(properties = "...")`; nunca leer `.env` |
+| Código | Referencia real: si nadie la lee, no se declara |
+
+### Reglas duras
+
+- **Nada de variables huérfanas:** si se declara y no se consume, se elimina. Auditar con el comando de abajo.
+- **Una sola fuente de verdad por perfil:** no duplicar la misma clave con defaults distintos entre `application.yml` y `application-{perfil}.yml`.
+- **Secretos:** vacíos en `.env.example`, marcados como secretos en `docs/deployment.md`; nunca con valor real ni en logs.
+- **Obligatoria = falla al arrancar:** si la app no funciona sin ella, `${VAR}` sin default (como `API_KEY`); si puede funcionar, `${VAR:default}`.
+- **Frontend:** la SPA no lee variables de Spring; usa `config.json` (`API_URL`, `REGISTRATION_ENABLED`). No añadir variables de backend al frontend.
+- **No renombrar en silencio:** cambiar el nombre o el default es breaking; se documenta en el plan y, si aplica, en un ADR.
+
+### Auditoría rápida (advisory)
+
+```bash
+# Variables declaradas en .env.example que ningún código/config referencia
+grep -oE '^[A-Z_][A-Z0-9_]*=' .env.example | tr -d '=' | while read -r v; do
+  grep -rq -- "$v" src/main/resources compose.dev.yml Dockerfile scripts frontend/src 2>/dev/null \
+    || echo "🔑 SIN USO: $v"
+done
+```
+
 ## CI
 
 `.github/workflows/frontend-ci.yml` corre en push a `main` y `develop` solo si cambia `frontend/**`, y en pull requests a `main` y `develop` siempre: setup pnpm + Node 22 → `pnpm install --frozen-lockfile` → `pnpm lint` → `pnpm format:check` → `pnpm build` → `pnpm test:coverage` → upload a Codecov (OIDC, flag `frontend`). Si cambias `frontend/package.json`, actualiza `frontend/pnpm-lock.yaml` o el CI falla. `frontend/angular.json` declara `cli.packageManager: "npm"` aunque el proyecto use pnpm: tras `ng add`/`ng update`, revisa que el lockfile de pnpm siga sincronizado.
@@ -200,6 +250,7 @@ make hooks                          # instala .githooks (gitleaks + lint/formato
 15. **ESLint del frontend:** `@typescript-eslint/no-explicit-any` y `consistent-type-imports` son `error`; `pnpm build` corre lint antes del build.
 16. **Módulo nuevo sin tests o `docs/testing.md` desactualizado.** Todo módulo nuevo actualiza el inventario, los totales y la cobertura de `docs/testing.md`. Ver **Tests obligatorios por cambio**.
 17. **La imagen se ve en la vista previa pero desaparece al volver al producto.** La SPA pinta el `preview` local; el producto solo muestra imágenes `READY`, y eso depende del callback de la Lambda. Si el callback no llega, la fila se queda en `PROCESSING`. Casi siempre es el túnel de Cloudflare caído o con una URL vieja: `make tunnel`, pegar la URL en `terraform/environments/dev/terraform.tfvars` (`backend_api_url`, **sin** `/api`), correr `make tf-plan && make tf-apply` y comprobar con `make aws-doctor`. Detalle y playbook: RUNBOOK §3.5.
+18. **Variable de entorno sin anunciar, sin justificar o huérfana.** Toda variable nueva, cambiada o eliminada se marca con `🔑 ENV` al inicio del plan/resumen, se justifica con **Variables de entorno — rigor obligatorio** y se sincroniza en `.env.example`, `application*.yml` y `docs/deployment.md`. Si el valor puede ser constante, columna de BD o derivarse de otra variable, no es variable de entorno.
 
 ## Planes y resúmenes de cambios
 
@@ -212,7 +263,7 @@ Incluye solo las secciones que apliquen al cambio:
 1. **Objetivo**: qué se logra, en 2 líneas.
 2. **Interfaz** (si hay UI web, móvil o de escritorio): wireframe ASCII del antes y del después, y los estados relevantes (cargando, vacío, error).
 3. **Flujo**: diagrama ASCII del recorrido de punta a punta, según la arquitectura del proyecto (por ejemplo: pantalla → estado → servicio → API → lógica → base de datos; o evento → proceso → resultado).
-4. **Datos y contratos**: esquema de datos antes/después; endpoints o interfaces nuevas con entrada y salida.
+4. **Datos y contratos**: esquema de datos antes/después; endpoints o interfaces nuevas con entrada y salida. Si toca variables de entorno, añade la tabla `🔑 ENV | antes | después | obligatoria/default | secreto | perfiles` y marca cada fila con `[NUEVA]`, `[CAMBIA]` o `[ELIMINA]`.
 5. **Archivos**: tabla `archivo | qué cambia | por qué`. Explica el efecto del cambio, no solo el nombre del archivo.
 6. **Decisiones y riesgos**: si hay dos o más formas razonables, preséntalas con pros y contras y espera mi decisión. Señala qué podría romperse.
 7. **Verificación**: cómo comprobar que funciona (pruebas, pasos manuales). Indica qué archivos de test se añaden o actualizan y el comando exacto.
@@ -224,4 +275,4 @@ Incluye solo las secciones que apliquen al cambio:
 - Si el plan es grande, guárdalo también en `docs/plans/<nombre>.md` con diagramas Mermaid y dime la ruta.
 
 ### Al terminar
-Resume lo hecho con un diagrama del flujo resultante, qué cambió en la UI o en los datos, las diferencias respecto al plan y lo que falta por verificar. Si cambió el inventario o los totales de tests, actualiza `docs/testing.md`.
+Resume lo hecho con un diagrama del flujo resultante, qué cambió en la UI o en los datos, las diferencias respecto al plan y lo que falta por verificar. Si el cambio tocó variables de entorno, incluye el bloque `🔑 ENV` con la tabla antes/después y el resultado de la auditoría de variables huérfanas. Si cambió el inventario o los totales de tests, actualiza `docs/testing.md`.

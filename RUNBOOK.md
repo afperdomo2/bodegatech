@@ -146,6 +146,7 @@ make obs-up        # Prometheus, Alertmanager, Loki, Alloy y Grafana
 | Grafana no carga el dashboard | `make obs-logs`; revisar los montajes de provisioning |
 | La alerta no llega al sink | `curl localhost:9093/api/v2/alerts` y `make obs-logs` |
 | No aparecen logs en Loki | ¿Existe `logs/bodegatech.json`? ¿Alloy está arriba? `curl localhost:3100/ready` |
+| Explore falla con `ChunkLoadError` al abrir Loki | Plugin actualizado en caliente; `Ctrl+Shift+R` y cerrar otras pestañas. Desde 2026-12-04 la versión está fijada en `compose.yml` |
 | Quiero borrar el histórico | `make obs-reset` |
 
 Logs del backend:
@@ -584,3 +585,4 @@ Reglas:
 | 2026-11-30 | `make help`, health/liveness/readiness, Docker, `terraform output`, colas, Lambda, logs | ✅ |
 | 2026-11-30 | Redrive de DLQ, rotación de clave, restauración de backup | ⚠️ no ejecutado |
 | 2026-12-02 | Alarmas con `Maximum`/`Sum >= 1`, topic SNS y `set-alarm-state` | ✅ (plan validado; falto aplicar) |
+| 2026-12-04 | Grafana: plugin de Loki fijado a 13.2.6 y auto-update apagado; `ChunkLoadError` reproducido y resuelto | ✅ |
