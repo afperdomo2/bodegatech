@@ -510,8 +510,21 @@ Sin escribir código, Micrometer publica:
   `histogram_quantile` calcule un p95 útil sin multiplicar series.
 - La etiqueta `uri` es la plantilla de ruta (`/api/products/{id}`), nunca la URL con UUID. Las
   peticiones que no llegan a MVC (por ejemplo 401 de Security) se agrupan como `UNKNOWN`.
-- Los contadores de negocio (movimientos, logins, imágenes) no están aquí: se añaden a mano y
-  con etiquetas de baja cardinalidad.
+
+### 📈 Métricas de negocio
+
+`common/observability/BusinessMetrics` añade tres señales de dominio:
+
+| Métrica | Tipo | Etiquetas | Origen |
+|---|---|---|---|
+| `bodegatech_inventory_movements_total` | contador | `type` (6 valores del enum) | `createMovement` |
+| `bodegatech_inventory_low_stock` | gauge | — | `count(hasLowStock())` |
+| `bodegatech_product_images_processing` | gauge | — | `countByStatus(PROCESSING)` |
+
+- Los gauges se refrescan cada 60 s con `@Scheduled`; si la BD falla, conservan el último valor y
+  el scrape sigue respondiendo.
+- La alerta `ImagesProcessingStuck` usa el gauge de imágenes para detectar callbacks perdidos.
+- Nunca se etiqueta con `productId`, `warehouseId` ni `imageId`: la cardinalidad se dispararía.
 
 ### 🚨 Alertas
 
@@ -526,6 +539,7 @@ Alertmanager:
 | `DbPoolExhausted` | `hikaricp_connections_pending > 0` | 2m |
 | `JvmHeapHigh` | heap > 90 % del máximo | 10m |
 | `TomcatThreadsHigh` | hilos de Tomcat > 90 % | 5m |
+| `ImagesProcessingStuck` | imágenes en `PROCESSING` > 0 | 10m |
 
 - Las reglas se prueban con `make obs-test-rules` (`promtool`, series inventadas).
 - Los hilos de Tomcat exigen `server.tomcat.mbeanregistry.enabled: true`; sin los MBeans,

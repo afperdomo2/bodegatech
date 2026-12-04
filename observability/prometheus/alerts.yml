@@ -82,3 +82,13 @@ groups:
           summary: "Hilos de Tomcat por encima del 90 %"
           description: "Más del 90 % de los hilos del pool de Tomcat están ocupados."
           runbook_url: "https://github.com/afperdomo2/bodegatech/blob/main/RUNBOOK.md#alertas"
+
+      - alert: ImagesProcessingStuck
+        expr: bodegatech_product_images_processing{job="bodegatech"} > 0
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Imágenes atascadas en PROCESSING"
+          description: "Hay imágenes en PROCESSING desde hace al menos 10 minutos; el callback de la Lambda no llega."
+          runbook_url: "https://github.com/afperdomo2/bodegatech/blob/main/RUNBOOK.md#alertas"

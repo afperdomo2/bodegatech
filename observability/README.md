@@ -41,8 +41,8 @@ Espera ~30 s y abre:
 | Alloy (UI) | <http://localhost:12345> | — |
 
 El dashboard **BodegaTech — Backend** (carpeta *BodegaTech*) trae: estado del backend, tasa de
-5xx, heap, peticiones por estado, latencia p95, pool de Hikari y los errores/avisos recientes
-desde Loki.
+5xx, heap, peticiones por estado, latencia p95, pool de Hikari, movimientos por tipo, stock bajo,
+imágenes en `PROCESSING` y los errores/avisos recientes desde Loki.
 
 ## De dónde salen los logs
 
@@ -87,6 +87,7 @@ Prometheus evalúa estas reglas (`prometheus/alerts.yml`) y las envía a Alertma
 | `DbPoolExhausted` | conexiones pendientes > 0 | 2m |
 | `JvmHeapHigh` | heap > 90 % del máximo | 10m |
 | `TomcatThreadsHigh` | hilos de Tomcat > 90 % | 5m |
+| `ImagesProcessingStuck` | imágenes en `PROCESSING` > 0 | 10m |
 
 Las de Tomcat necesitan `server.tomcat.mbeanregistry.enabled: true` (ya está en
 `application.yml`); sin ello Micrometer solo publica sesiones.

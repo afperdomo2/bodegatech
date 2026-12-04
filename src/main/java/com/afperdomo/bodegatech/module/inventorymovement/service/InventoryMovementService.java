@@ -20,6 +20,7 @@ import com.afperdomo.bodegatech.module.warehouse.entity.Warehouse;
 import com.afperdomo.bodegatech.module.warehouse.repository.WarehouseRepository;
 import com.afperdomo.bodegatech.common.exception.BusinessException;
 import com.afperdomo.bodegatech.common.exception.ResourceNotFoundException;
+import com.afperdomo.bodegatech.common.observability.BusinessMetrics;
 import com.afperdomo.bodegatech.common.security.CurrentUserAuthorities;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -50,6 +51,7 @@ public class InventoryMovementService {
     private final SupplierRepository supplierRepository;
     private final InventoryMovementMapper mapper;
     private final CurrentUserAuthorities currentUserAuthorities;
+    private final BusinessMetrics businessMetrics;
 
     @Transactional(readOnly = true)
     public Page<InventoryMovementSummaryDto> findAll(Pageable pageable, String search) {
@@ -98,6 +100,7 @@ public class InventoryMovementService {
         applyDetails(movement, details, type, warehouse);
 
         InventoryMovement saved = movementRepository.save(movement);
+        businessMetrics.movementCreated(type);
         log.info("Movimiento creado exitosamente. id={}, detailCount={}", saved.getId(), saved.getDetails().size());
 
         return toDto(saved);

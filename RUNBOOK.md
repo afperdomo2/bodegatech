@@ -168,6 +168,7 @@ make logs-backend     # sigue logs/bodegatech.json
 | `DbPoolExhausted` | Tamaño del pool (`DB_POOL_SIZE`) y queries que retienen conexión |
 | `JvmHeapHigh` | Heap y GC; ¿fuga o carga puntual? |
 | `TomcatThreadsHigh` | Hilos ocupados; requests lentos bloqueando el pool |
+| `ImagesProcessingStuck` | Imágenes en `PROCESSING` 10 min: túnel de Cloudflare, Lambda o DLQ |
 
 - Estado, silencios e historial: <http://localhost:9093>.
 - Entregas recibidas en dev: `make obs-logs`.

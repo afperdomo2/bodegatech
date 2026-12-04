@@ -5,7 +5,7 @@
 - **NO hacer commits automáticos.** Preparar cambios y dejar que el usuario decida.
 - **Comentarios en código:** Solo en métodos públicos complejos con Javadoc + comentarios inline para lógica no-obvia. En servicios: documentar QUÉ hace, CÓMO lo hace (parámetros), y EFECTOS (BD, errores). En helpers privados: Javadoc corto. NO comentar código obvio.
 - **Preparar `.env` una sola vez antes del backend:** `cp .env.example .env`. `compose.dev.yml` exige `DB_*` (falla sin `.env`) y `application.yml` resuelve `${API_KEY}` sin valor por defecto.
-- **🔑 Variables de entorno: anunciarlas y justificarlas ANTES de añadirlas.** Toda variable nueva, modificada o eliminada se declara con el marcador `🔑 ENV` **al inicio del plan** (cambio mediano/grande) o del resumen (cambio pequeño), y se justifica con la checklist de **Variables de entorno — rigor obligatorio**. Si el valor no cambia entre entornos, es un dato de negocio o puede ser una constante, **no es variable de entorno**: no se añade. Las variables existentes sin uso se eliminan en el mismo cambio.
+- **🔑 Variables de entorno: anunciarlas y justificarlas ANTES de añadirlas.** Toda variable nueva, modificada o eliminada se declara con el marcador `🔑 ENV` **al inicio del plan** (cambio mediano/grande) o del resumen (cambio pequeño), y se justifica con la checklist de **Variables de entorno — rigor obligatorio**. El marcador se emite **solo si el cambio toca variables**; si no toca ninguna, no se menciona. Si el valor no cambia entre entornos, es un dato de negocio o puede ser una constante, **no es variable de entorno**: no se añade. Las variables existentes sin uso se eliminan en el mismo cambio.
 - **BD requerida antes de `bootRun`, `build` con tests o `test`:** `docker compose -f compose.dev.yml up -d`. El compose solo levanta PostgreSQL; backend y frontend corren en local.
 - **Frontend:** todos los comandos npm/pnpm se ejecutan **dentro de `frontend/`**, no desde la raíz.
 - **Formato del frontend:** tras cualquier cambio en `frontend/`, ejecutar `pnpm exec prettier --write <archivos tocados>` (o `pnpm format`). El `pre-commit` formatea lo staged y lo vuelve a añadir; CI valida con `pnpm format:check`. `pnpm build` **no** ejecuta Prettier.
@@ -168,11 +168,13 @@ make hooks                          # instala .githooks (gitleaks + lint/formato
 
 ## 🔑 Variables de entorno — rigor obligatorio
 
-Si el cambio **añade, modifica, renombra o elimina** una variable de entorno, el plan (o el resumen si es un cambio pequeño) **abre con esta línea**:
+El marcador `🔑 ENV` se muestra **solo cuando el cambio realmente añade, modifica, renombra o elimina** una variable de entorno. Si el cambio **no toca ninguna variable**, no se escribe nada: ni la línea, ni una nota aclarando que no se añaden variables. La alerta no es un recordatorio genérico de cada iteración; es un aviso puntual del cambio concreto.
+
+Cuando el cambio sí toca variables, el plan (o el resumen si es un cambio pequeño) **abre con esta línea**, indicando la acción real:
 
 > 🔑 **ENV — revisar antes de empezar:** este cambio [añade | modifica | elimina] variables de entorno.
 
-Aplica a **todas** las variables del proyecto (`.env.example`, `application*.yml`, `compose*.yml`, `Dockerfile`, Terraform, CI y `frontend/config.json`), no solo a las de desarrollo. El marcador existe para que sea imposible pasar por alto el cambio al inicio de la iteración.
+Aplica a **todas** las variables del proyecto (`.env.example`, `application*.yml`, `compose*.yml`, `Dockerfile`, Terraform, CI y `frontend/config.json`), no solo a las de desarrollo. El marcador existe para que sea imposible pasar por alto el cambio al inicio de la iteración, sin convertirse en ruido en los cambios que no tocan configuración.
 
 ### Cuándo una variable de entorno está justificada
 
@@ -250,7 +252,7 @@ done
 15. **ESLint del frontend:** `@typescript-eslint/no-explicit-any` y `consistent-type-imports` son `error`; `pnpm build` corre lint antes del build.
 16. **Módulo nuevo sin tests o `docs/testing.md` desactualizado.** Todo módulo nuevo actualiza el inventario, los totales y la cobertura de `docs/testing.md`. Ver **Tests obligatorios por cambio**.
 17. **La imagen se ve en la vista previa pero desaparece al volver al producto.** La SPA pinta el `preview` local; el producto solo muestra imágenes `READY`, y eso depende del callback de la Lambda. Si el callback no llega, la fila se queda en `PROCESSING`. Casi siempre es el túnel de Cloudflare caído o con una URL vieja: `make tunnel`, pegar la URL en `terraform/environments/dev/terraform.tfvars` (`backend_api_url`, **sin** `/api`), correr `make tf-plan && make tf-apply` y comprobar con `make aws-doctor`. Detalle y playbook: RUNBOOK §3.5.
-18. **Variable de entorno sin anunciar, sin justificar o huérfana.** Toda variable nueva, cambiada o eliminada se marca con `🔑 ENV` al inicio del plan/resumen, se justifica con **Variables de entorno — rigor obligatorio** y se sincroniza en `.env.example`, `application*.yml` y `docs/deployment.md`. Si el valor puede ser constante, columna de BD o derivarse de otra variable, no es variable de entorno.
+18. **Variable de entorno sin anunciar, sin justificar o huérfana.** Toda variable nueva, cambiada o eliminada se marca con `🔑 ENV` al inicio del plan/resumen, se justifica con **Variables de entorno — rigor obligatorio** y se sincroniza en `.env.example`, `application*.yml` y `docs/deployment.md`. La marca aparece **solo si el cambio toca variables de entorno**; no se emite en cambios que no las tocan. Si el valor puede ser constante, columna de BD o derivarse de otra variable, no es variable de entorno.
 
 ## Planes y resúmenes de cambios
 

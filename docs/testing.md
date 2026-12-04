@@ -13,17 +13,17 @@
 
 | Métrica | Valor |
 |---|---|
-| Archivos de test | 67 |
-| Tests definidos | 539 |
-| Tests ejecutados | 539 |
+| Archivos de test | 68 |
+| Tests definidos | 543 |
+| Tests ejecutados | 543 |
 | Tests omitidos | 0 |
 | Fallos | 0 |
-| Tests unitarios | 366 |
+| Tests unitarios | 369 |
 | Tests de contrato HTTP | 83 |
-| Tests de integración | 89 |
+| Tests de integración | 90 |
 | Smoke | 1 |
 | Cobertura de líneas (JaCoCo) | 96.0% |
-| Cobertura de ramas (JaCoCo) | 85.5% |
+| Cobertura de ramas (JaCoCo) | 85.4% |
 
 Verificado con `./gradlew test jacocoTestReport jacocoTestCoverageVerification` (Docker en ejecución).
 Duración aproximada: **78 s** incluyendo el reporte y la verificación de cobertura.
@@ -33,14 +33,14 @@ Duración aproximada: **78 s** incluyendo el reporte y la verificación de cober
 | Técnica | Tests | Dónde |
 |---|---|---|
 | Unitarios sin Mockito | 132 | SKU, paginación, ordenamiento, errores, API key, entry points, Swagger, mappers y correlación |
-| Unitarios con Mockito | 234 | Servicios, controladores, auth, usuarios e imágenes |
+| Unitarios con Mockito | 237 | Servicios, controladores, auth, usuarios e imágenes |
 | Contrato HTTP (`@WebMvcTest`) | 83 | Todos los controladores, incluidos auth y usuarios |
-| Integración con Testcontainers | 89 | Repositorios, Specifications, Actuator, seguridad, autorización y seed |
+| Integración con Testcontainers | 90 | Repositorios, Specifications, Actuator, seguridad, autorización y seed |
 | Smoke | 1 | Arranque del contexto completo |
 
 ## 2. Inventario de suites
 
-### Unitarios (366)
+### Unitarios (369)
 
 | Archivo | Tests | Qué cubre |
 |---|---|---|
@@ -52,6 +52,7 @@ Duración aproximada: **78 s** incluyendo el reporte y la verificación de cober
 | `common/specification/TextSearchTest` | 3 | Patrón `LIKE` nulo, vacío y normalizado |
 | `common/logging/LevelColorConverterTest` | 7 | Nivel → ANSI y respeto de `ansi.enabled` |
 | `common/observability/RequestIdFilterTest` | 5 | Genera o reutiliza el id, valida la cabecera y limpia el MDC |
+| `common/observability/BusinessMetricsTest` | 3 | Contador por tipo, gauges desde repositorios y fallo de BD |
 | `common/exception/GlobalExceptionHandlerTest` | 35 | `ProblemDetail`, traducción de tipos, parámetros inválidos, 405/415, ramas de SpringDoc, errores de auth y 404 de ruta inexistente |
 | `config/ApiKeyInterceptorTest` | 8 | Header `X-Internal-Api-Key`, 403 `ProblemDetail`, comparación en tiempo constante y clave vacía al arrancar |
 | `config/AwsS3ConfigTest` | 4 | Proveedor estático con claves y cadena por defecto de AWS sin ellas |
@@ -98,7 +99,7 @@ Duración aproximada: **78 s** incluyendo el reporte y la verificación de cober
 | `module/dashboard/DashboardApiContractTest` | 3 | Envelope, 400 de `days` fuera de rango y 500 `ProblemDetail` |
 | `module/report/ReportApiContractTest` | 3 | Envelope, 400 de `days` fuera de rango y 500 `ProblemDetail` |
 
-### Integración (89)
+### Integración (90)
 
 | Archivo | Tests | Qué cubre |
 |---|---|---|
@@ -106,7 +107,7 @@ Duración aproximada: **78 s** incluyendo el reporte y la verificación de cober
 | `module/category/CategoryRepositoryTest` | 4 | `findByNameIgnoreCase`, `findByIdActive`, `countByCategoryId` |
 | `module/unit/MeasurementUnitRepositoryTest` | 6 | `allExistAndActive`, unidad base por tipo, orden por factor |
 | `module/inventory/InventoryRepositoryTest` | 5 | Producto-bodega, existencia, `findByIdRaw` |
-| `module/product/ProductImageRepositoryTest` | 3 | `existsBy...`, listado por estado, `setAllImagesNotMain` |
+| `module/product/ProductImageRepositoryTest` | 4 | `existsBy...`, listado por estado, `setAllImagesNotMain` y `countByStatus` |
 | `module/inventory/SpecificationsTest` | 7 | `lowStock`, filtros de inventario, categoría y unidad |
 | `module/inventorymovement/InventoryMovementRepositoryTest` | 2 | Movimientos con bodega, proveedor y conteo; detalle con productos, sin N+1 |
 | `module/inventorymovement/InventoryMovementSpecificationsTest` | 5 | Filtros por documento, observaciones, bodega, proveedor y búsqueda vacía |
@@ -261,7 +262,7 @@ make test                  # backend + frontend
   --tests "*SecurityTest"
 ```
 
-### Repositorios y Specifications — 58 tests, con Docker
+### Repositorios y Specifications — 59 tests, con Docker
 
 ```bash
 ./gradlew test \
@@ -281,7 +282,7 @@ make test                  # backend + frontend
 ./gradlew test --tests "*ApplicationTests"
 ```
 
-### Suite completa — 539 tests, con Docker
+### Suite completa — 543 tests, con Docker
 
 ```bash
 ./gradlew test

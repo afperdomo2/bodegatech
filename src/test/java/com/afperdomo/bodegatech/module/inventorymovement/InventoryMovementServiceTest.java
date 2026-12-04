@@ -2,6 +2,7 @@ package com.afperdomo.bodegatech.module.inventorymovement;
 
 import com.afperdomo.bodegatech.common.exception.BusinessException;
 import com.afperdomo.bodegatech.common.exception.ResourceNotFoundException;
+import com.afperdomo.bodegatech.common.observability.BusinessMetrics;
 import com.afperdomo.bodegatech.common.security.CurrentUserAuthorities;
 import com.afperdomo.bodegatech.module.inventory.entity.Inventory;
 import com.afperdomo.bodegatech.module.inventory.repository.InventoryRepository;
@@ -78,6 +79,9 @@ class InventoryMovementServiceTest {
     @Mock
     private InventoryMovementMapper mapper;
 
+    @Mock
+    private BusinessMetrics businessMetrics;
+
     private InventoryMovementService service;
 
     private final CurrentUserAuthorities currentUserAuthorities = new CurrentUserAuthorities();
@@ -96,7 +100,7 @@ class InventoryMovementServiceTest {
         SecurityTestSupport.authenticate(UserRole.ADMIN);
         service = new InventoryMovementService(
                 movementRepository, inventoryRepository, warehouseRepository,
-                productRepository, supplierRepository, mapper, currentUserAuthorities);
+                productRepository, supplierRepository, mapper, currentUserAuthorities, businessMetrics);
 
         warehouseId = UUID.randomUUID();
         supplierId = UUID.randomUUID();
@@ -224,6 +228,7 @@ class InventoryMovementServiceTest {
         assertThat(movementDetails()).hasSize(1);
         assertThat(movementDetails().getFirst().getPreviousStock()).isEqualByComparingTo("10.0000");
         assertThat(movementDetails().getFirst().getCurrentStock()).isEqualByComparingTo("15.0000");
+        verify(businessMetrics).movementCreated(MovementType.PURCHASE_ENTRY);
     }
 
     @Test
