@@ -302,6 +302,7 @@ Page (smart)
 | SQL en consola | `show-sql: true` + TRACE de bindings | No | No |
 | Logs | `DEBUG` para el proyecto | `INFO` raíz y proyecto | `WARN` raíz, `INFO` proyecto |
 | Health | `show-details: always` | `show-details: never` (heredado) | `show-details: never` (heredado) |
+| Sesión HTTP | Persistida en `.sessions/`: sobrevive a un reinicio ordenado ([ADR-0028](adr/0028-persistencia-de-sesiones-de-tomcat-en-desarrollo.md)) | En memoria; continuidad vía remember-me | En memoria; continuidad vía remember-me |
 | Puerto | `8080` | `SERVER_PORT` (default `8080`) | `SERVER_PORT` (default `8080`) |
 | `.env` | Solo `application-dev.yml`: `spring.config.import: optional:file:./.env[.properties]` | No: variables del despliegue | No: variables del despliegue |
 
@@ -342,7 +343,10 @@ Al recibir `SIGTERM` el orden es el inverso:
 3. Se cierran JPA y Hikari y el proceso termina.
 
 Pasado el margen, termina igual. Un `kill -TERM` devuelve **143** (128 + señal 15), que es lo
-esperado. Las sesiones en memoria no sobreviven al reinicio: la continuidad la da el remember-me.
+esperado. En `prod`/`staging` las sesiones en memoria no sobreviven al reinicio: la continuidad
+la da el remember-me. En `dev` Tomcat las serializa en `.sessions/` y se recuperan al arrancar
+([ADR-0028](adr/0028-persistencia-de-sesiones-de-tomcat-en-desarrollo.md)); un `kill -9` sí las
+pierde porque no hay apagado ordenado.
 
 ---
 

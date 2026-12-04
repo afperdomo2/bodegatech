@@ -60,6 +60,8 @@ mkdir -p "$(dirname "$LOG_FILE")"
   export DB_USER=bodegatech_e2e
   export DB_PASSWORD=bodegatech_e2e
   export SPRING_PROFILES_ACTIVE=dev
+  # E2E arranca con el perfil dev, pero no debe reutilizar sesiones de desarrollo.
+  export SESSION_PERSISTENT=false
   export APP_ADMIN_BOOTSTRAP_ENABLED=true
   export APP_ADMIN_EMAIL="$E2E_ADMIN_EMAIL"
   export APP_ADMIN_PASSWORD="$E2E_ADMIN_PASSWORD"

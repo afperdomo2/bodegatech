@@ -30,6 +30,27 @@ pnpm start
 `.env` solo lo importa `application-dev.yml`. En producción no se lee ningún `.env`:
 las variables se inyectan desde el entorno del despliegue o un secret manager.
 
+### Sesión persistente (solo dev)
+
+La sesión vive en memoria de Tomcat, así que un reinicio del backend la pierde. En `dev`
+Tomcat la serializa en `.sessions/SESSIONS.ser` al apagar y la recupera al arrancar, de modo
+que basta con refrescar el navegador para seguir dentro. Se controla con:
+
+| Variable | Default en `dev` | Efecto |
+|----------|------------------|--------|
+| `SESSION_PERSISTENT` | `true` | Activa o desactiva la persistencia de sesiones |
+| `SESSION_STORE_DIR` | `<raíz>/.sessions` | Directorio del fichero de sesiones |
+
+- Solo funciona con **apagado ordenado** (`Ctrl+C`, `SIGTERM`); un `kill -9` no alcanza a
+  escribir el fichero y las sesiones se pierden.
+- El fichero contiene los `SecurityContext` serializados: no se versiona (está en
+  `.gitignore`) ni se comparte entre máquinas.
+- Para forzar que todos vuelvan a iniciar sesión: parar el backend y `rm -rf .sessions`.
+- En `prod`/`staging` sigue deshabilitado: allí la continuidad la da el remember-me
+  ([ADR-0010](adr/0010-autenticacion-con-sesion-http-only.md)). Decisión en
+  [ADR-0028](adr/0028-persistencia-de-sesiones-de-tomcat-en-desarrollo.md).
+- La suite E2E arranca con `SESSION_PERSISTENT=false` para no reutilizar sesiones de `dev`.
+
 ### Datos de ejemplo (solo dev)
 
 El perfil `dev` usa `db/changelog-dev.yaml` (maestro + seed). Para recargarlos desde cero,
@@ -185,7 +206,8 @@ estándar). En AWS lo recomendado es no definir claves estáticas y dar permisos
   `SameSite=None; Secure` y CORS con credenciales. Es más simple servirlos bajo el mismo origen
   con un reverse proxy (`/api` → backend).
 - Sin una tabla de sesiones compartida, un reinicio del backend cierra las sesiones activas;
-  los usuarios con remember-me vuelven a entrar automáticamente. Para varias instancias o
+  los usuarios con remember-me vuelven a entrar automáticamente (en `dev` la sesión se persiste
+  en `.sessions/`, ver «Sesión persistente (solo dev)»). Para varias instancias o
   sesiones persistentes, añadir Spring Session JDBC sobre PostgreSQL.
 - La revocación de sesiones al desactivar un usuario usa `SessionRegistry`, que es por
   instancia. Con varias instancias, Spring Session JDBC/Redis es obligatorio para revocar

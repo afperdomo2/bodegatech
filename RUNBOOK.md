@@ -119,6 +119,12 @@ curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8081/actuator/health/r
 
 Esperado: `"UP"` y `200`. En `dev` el health muestra detalles (incluido `db`).
 
+En `dev` las sesiones sobreviven a los reinicios del backend: Tomcat las guarda en
+`.sessions/` al apagar de forma ordenada. Si necesitas que todos vuelvan a iniciar sesión,
+para el backend y borra ese directorio (`rm -rf .sessions`). Un `kill -9` también las pierde.
+Detalle en [`docs/deployment.md`](docs/deployment.md#sesión-persistente-solo-dev) y
+[ADR-0028](docs/adr/0028-persistencia-de-sesiones-de-tomcat-en-desarrollo.md).
+
 Métricas (si algo va lento o falla):
 
 ```bash

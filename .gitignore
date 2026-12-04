@@ -48,6 +48,9 @@ out/
 .kiro/
 .qwen/
 
+# Sesiones de Tomcat serializadas en dev (server.servlet.session.store-dir)
+.sessions/
+
 # Node (lambda del módulo de Terraform)
 node_modules/
 
