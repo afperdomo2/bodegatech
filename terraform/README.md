@@ -54,10 +54,13 @@ S3 (Imagen Original) → S3 Notification → SQS → Lambda → S3 (Thumbnails +
   - Ojo: un **timeout** de la Lambda no imprime `ERROR` (el runtime mata el proceso),
     así que esta métrica no lo detecta. Para eso está la alarma `Errors` de `AWS/Lambda`.
 
-- **CloudWatch Alarms** (ambas con `treat_missing_data = notBreaching`):
+- **CloudWatch Alarms** (todas con `treat_missing_data = notBreaching`):
   - `image-dlq-messages-high`: `Maximum >= 1` en 5 min sobre la DLQ
   - `image-processor-errors-high`: `Sum >= 1` en 5 min sobre `AWS/Lambda Errors`
-  - Umbrales ajustables con `alarm_dlq_threshold` / `alarm_errors_threshold` del módulo
+  - `image-processor-duration-high`: `p95 > 45 s` en 2 periodos de 5 min (timeout: 60 s)
+  - `image-queue-backlog`: `Maximum >= 1` visible en la cola principal durante 3 periodos (15 min)
+  - Umbrales ajustables con `alarm_dlq_threshold`, `alarm_errors_threshold`,
+    `alarm_duration_threshold_ms` y `alarm_backlog_threshold` del módulo
 
 - **SNS (notificaciones)**:
   - Si `alarm_emails` tiene elementos, el módulo crea `{project}-{env}-alarms` y una

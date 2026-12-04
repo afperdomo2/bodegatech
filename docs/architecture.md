@@ -546,10 +546,13 @@ La Lambda y las colas se observan en CloudWatch, no en Actuator:
 | Logs | `/aws/lambda/{project}-{env}-product-image-processor` (14 días dev, 30 prod) | Traza por `RequestId` e `imageId` |
 | `ImageProcessingSuccess` / `ImageProcessingError` | `BodegaTech/ImageProcessing` (metric filters) | Líneas `IMAGE_PROCESSED` / `ERROR` |
 | `Errors`, `Duration`, `Throttles` | `AWS/Lambda` | Fallos reales, incluidos timeouts |
+| `Duration` (p95) | `AWS/Lambda` | Se acerca al timeout de 60 s |
+| `ApproximateNumberOfMessagesVisible` (cola) | `AWS/SQS` | Backlog: trigger caído o throttling |
 | `ApproximateNumberOfMessagesVisible` | `AWS/SQS` (DLQ) | Mensajes que no se procesaron tras 3 intentos |
 
-- Umbrales: DLQ `>= 1` (estadística `Maximum`) y errores `>= 1` en 5 min (`Sum`). Un solo
-  fallo ya importa porque `batch_size = 1`.
+- Umbrales: DLQ `>= 1` (estadística `Maximum`), errores `>= 1` en 5 min (`Sum`), duración
+  `p95 > 45 s` (2 periodos) y backlog de la cola principal `>= 1` durante 3 periodos (15 min).
+  Un solo fallo ya importa porque `batch_size = 1`.
 - Notificación por SNS a los emails de `alarm_emails` (`terraform.tfvars`). **Con la lista
   vacía las alarmas existen pero no avisan a nadie**, que es el estado por defecto de dev.
 - Un timeout de la Lambda **no** deja línea `ERROR` (el runtime mata el proceso): se detecta por

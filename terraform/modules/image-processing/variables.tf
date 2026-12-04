@@ -101,6 +101,28 @@ variable "alarm_errors_threshold" {
   }
 }
 
+variable "alarm_duration_threshold_ms" {
+  type        = number
+  default     = 45000
+  description = "p95 de duración de la Lambda (ms) que dispara la alarma. Con timeout de 60 s, 45 s deja 15 s de margen"
+
+  validation {
+    condition     = var.alarm_duration_threshold_ms > 0 && var.alarm_duration_threshold_ms <= 900000
+    error_message = "alarm_duration_threshold_ms debe estar entre 1 y 900000"
+  }
+}
+
+variable "alarm_backlog_threshold" {
+  type        = number
+  default     = 1
+  description = "Mensajes visibles en la cola principal que disparan la alarma de backlog (>=)"
+
+  validation {
+    condition     = var.alarm_backlog_threshold >= 0
+    error_message = "alarm_backlog_threshold no puede ser negativo"
+  }
+}
+
 variable "log_retention_days" {
   type        = number
   default     = 14
