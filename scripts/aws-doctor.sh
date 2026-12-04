@@ -20,7 +20,7 @@
 #   5. Profundidad de la cola principal y de la DLQ
 #   6. Alarmas: estado y si tienen destinatario (SNS)
 #   7. Suscripciones SNS pendientes de confirmar
-#   8. Backend alcanzable a través del túnel (health/readiness)
+#   8. Backend alcanzable a través del túnel (/docs)
 #   9. Logs recientes: errores y timeouts, distinguiendo los anteriores al último deploy
 #
 # REQUISITOS
