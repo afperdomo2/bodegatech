@@ -5,6 +5,12 @@ spring:
     password: ${DB_PASSWORD}
 
 logging:
+  # Spring Boot publica CONSOLE_LOG_STRUCTURED_FORMAT aunque esté vacío y Logback no
+  # aplica el default `${...:-logstash}` sobre una propiedad vacía. Declarar el
+  # formato aquí deja operativo el encoder JSON de logback-spring.xml.
+  structured:
+    format:
+      console: logstash
   # Staging se usa para probar: se queda en INFO (prod baja la raíz a WARN).
   level:
     root: INFO

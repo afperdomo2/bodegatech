@@ -5,6 +5,11 @@ spring:
     password: ${DB_PASSWORD}
 
 logging:
+  # Ver application-staging.yml: el encoder JSON de logback-spring.xml necesita
+  # un formato explícito para no arrancar con CONSOLE_LOG_STRUCTURED_FORMAT vacío.
+  structured:
+    format:
+      console: logstash
   level:
     root: WARN
     com.afperdomo.bodegatech: INFO

@@ -288,6 +288,9 @@ el remember-me.
   No se escribe archivo.
 - El encoder estructurado se declara explícitamente en `logback-spring.xml` porque la
   configuración de logback es propia: `logging.structured.format.console` por sí solo no aplica.
+  Ese valor **sí** se declara en `application-staging.yml` y `application-prod.yml` porque Spring
+  Boot publica `CONSOLE_LOG_STRUCTURED_FORMAT` vacío y Logback no aplica el default `:-logstash`
+  sobre una propiedad presente pero vacía.
 - Cada línea incluye el `requestId` del MDC (cabecera `X-Request-Id`).
 
 ## Observabilidad local (opcional)
