@@ -183,7 +183,11 @@ Mapeo excepción → respuesta (`GlobalExceptionHandler`):
 | `BusinessException` | 409 | `.../errors/conflict` |
 | `CategoryInUseException` | 409 | `.../errors/category-in-use` (+ `categoryName`, `productCount`) |
 | `MethodArgumentNotValidException` | 400 | `.../errors/validation-error` (+ `errors{ campo: mensaje }`) |
+| `InvalidRequestException` | 400 | `.../errors/validation-error` (+ `errors{ campo: mensaje }`) |
+| `MethodArgumentTypeMismatchException` | 400 | `.../errors/validation-error` (+ `errors{ parámetro: mensaje }`) |
 | `HttpMessageNotReadableException` | 400 | `.../errors/validation-error` (JSON malformado o tipo inválido) |
+| `HttpRequestMethodNotSupportedException` | 405 | `.../errors/method-not-allowed` (+ `Allow`) |
+| `HttpMediaTypeNotSupportedException` | 415 | `.../errors/unsupported-media-type` |
 | `SkuGenerationException` | 500 | `.../errors/sku-generation-error` |
 | `EmailAlreadyExistsException` | 409 | `.../errors/email-already-exists` (+ `errors.email`) |
 | `RegistrationDisabledException` | 403 | `.../errors/registration-disabled` |
@@ -564,8 +568,10 @@ La Lambda y las colas se observan en CloudWatch, no en Actuator:
 `message` es opcional (se omite si es `null`). `errors` pertenece a métodos factory de error
 que **no se usan** desde los controladores: los errores van por `ProblemDetail`.
 
-**Listados paginados** — query params `page` (1 = primera página), `size` (10), `sortBy` (`createdAt`),
-`direction` (`DESC`) más filtros propios del recurso (por ejemplo `isActive` en productos).
+**Listados paginados** — query params `page` (1 = primera página), `size` (10, máximo 100),
+`sortBy` (`createdAt`, limitado a la whitelist del recurso) y `direction` (`DESC`, acepta
+`ASC`/`DESC` sin distinguir mayúsculas), más filtros propios del recurso (por ejemplo
+`isActive` en productos). Un valor inválido en cualquiera de ellos es **400**.
 En `data` viaja un `PagedResponse`:
 
 ```json
@@ -598,9 +604,13 @@ En `data` viaja un `PagedResponse`:
 | Crear | `201` + envelope |
 | Leer / actualizar | `200` + envelope |
 | Eliminar, `set-main`, callback de Lambda | `204` sin cuerpo |
-| Validación | `400` + `ProblemDetail` |
+| Validación de campos, parámetros o cruce de campos | `400` + `ProblemDetail` |
+| Sin sesión | `401` + `ProblemDetail` |
+| Sin permisos o API key inválida | `403` + `ProblemDetail` |
 | Recurso inexistente | `404` + `ProblemDetail` |
+| Método HTTP no permitido | `405` + `ProblemDetail` |
 | Conflicto de negocio | `409` + `ProblemDetail` |
+| `Content-Type` no soportado | `415` + `ProblemDetail` |
 | Error inesperado | `500` + `ProblemDetail` |
 
 > Un conflicto de **optimistic locking** (`@Version`) todavía no se traduce a 409: termina en
@@ -671,15 +681,13 @@ pnpm ng generate service core/services/{service}
    Gradle lo añade; el compilador del IDE no. En desarrollo: `./gradlew bootRun`.
 4. **`GlobalExceptionHandler` y SpringDoc** → no capturar excepciones de Swagger en
    `handleUnexpected` o Swagger UI deja de responder.
-5. **`docs/api-conventions.md` está desactualizado** en errores (`success:false`, 422) y
-   paginación (`content/page/size/last`): el código manda.
+5. **Paginación y errores estrictos** → `page`, `size`, `sortBy`, `direction` y `days`
+   inválidos responden **400**; no se corrigen en silencio.
 6. **`ApiResponse` no es para errores**: los errores son `ProblemDetail`.
 7. **Conflicto de `@Version`** → hoy 500, no 409.
 8. **Tailwind v4**: tamaños con valores arbitrarios (`max-w-[28rem]`), no `max-w-md`.
 9. **Lockfile**: cambiar `frontend/package.json` sin actualizar `pnpm-lock.yaml` rompe el CI.
 10. **Tests de integración**: sin Docker fallan con error de conexión, no de compilación.
-11. **`BusinessException` documenta 422** en su Javadoc, pero el handler responde **409**
-    (`conflict`). El código manda.
 
 ---
 

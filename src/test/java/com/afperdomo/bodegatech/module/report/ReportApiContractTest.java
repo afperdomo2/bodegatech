@@ -60,15 +60,15 @@ class ReportApiContractTest {
     }
 
     @Test
-    void getSummaryClampsDaysToTheSupportedRange() throws Exception {
-        when(reportService.getSummary(1)).thenReturn(summary());
-        when(reportService.getSummary(365)).thenReturn(summary());
-
-        mockMvc.perform(get(SUMMARY_PATH).param("days", "0")).andExpect(status().isOk());
-        mockMvc.perform(get(SUMMARY_PATH).param("days", "9999")).andExpect(status().isOk());
-
-        org.mockito.Mockito.verify(reportService).getSummary(1);
-        org.mockito.Mockito.verify(reportService).getSummary(365);
+    void getSummaryRejectsDaysOutsideTheSupportedRange() throws Exception {
+        mockMvc.perform(get(SUMMARY_PATH).param("days", "0"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type").value("https://bodegatech.com/errors/validation-error"))
+                .andExpect(jsonPath("$.errors.days").exists());
+        mockMvc.perform(get(SUMMARY_PATH).param("days", "9999"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.days").exists());
     }
 
     @Test

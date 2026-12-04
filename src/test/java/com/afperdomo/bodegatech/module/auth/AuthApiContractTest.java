@@ -28,6 +28,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -68,6 +69,27 @@ class AuthApiContractTest {
                 .andExpect(jsonPath("$.message").value("Cuenta creada exitosamente"))
                 .andExpect(jsonPath("$.data.email").value("ana@example.com"))
                 .andExpect(jsonPath("$.data.roles[0]").value("OPERADOR"));
+    }
+
+    @Test
+    void loginWithGetReturnsMethodNotAllowed() throws Exception {
+        mockMvc.perform(get(BASE_PATH + "/login"))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(header().string("Allow", "POST"))
+                .andExpect(jsonPath("$.type")
+                        .value("https://bodegatech.com/errors/method-not-allowed"));
+    }
+
+    @Test
+    void loginWithUnsupportedContentTypeReturnsProblemDetail() throws Exception {
+        mockMvc.perform(post(BASE_PATH + "/login")
+                        .contentType(MediaType.TEXT_PLAIN)
+                        .content("no-es-json"))
+                .andExpect(status().isUnsupportedMediaType())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type")
+                        .value("https://bodegatech.com/errors/unsupported-media-type"));
     }
 
     @Test

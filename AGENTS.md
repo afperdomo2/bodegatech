@@ -102,7 +102,8 @@ make hooks                          # instala .githooks (gitleaks + lint/formato
   Ahí están el inventario, las convenciones, los helpers de `src/testing/` y el umbral.
 
 - **Convenciones REST, DTOs, envelopes, códigos de error:**
-  leer `docs/api-conventions.md` antes de crear o modificar cualquier endpoint o DTO. **Pero el código manda:** ese documento está desactualizado en formato de errores y paginación (ver Trampas 13–14).
+  leer `docs/api-conventions.md` antes de crear o modificar cualquier endpoint o DTO. Errores
+  en RFC 9457 y paginación estricta (ver Trampas 13–14).
 
 - **Build de producción, variables de entorno, Testcontainers, CI:**
   leer `docs/deployment.md` antes de tocar configuración de build, Docker o CI.
@@ -194,8 +195,8 @@ make hooks                          # instala .githooks (gitleaks + lint/formato
 10. **Flyway NO tiene auto-config en Spring Boot 4.** Usar Liquibase (`spring-boot-starter-liquibase`), que sí está auto-configurado y corre antes de Hibernate. Consultar `docs/architecture.md` → sección Migraciones.
 11. **`-parameters` obligatorio en el bytecode.** Sin ese flag, Spring Framework 7 devuelve 500 en todo endpoint con `@RequestParam`/`@PathVariable`. Gradle lo añade solo; el compilador del IDE (VSCode → `bin/main`) no. Todo `@RequestParam`/`@PathVariable` lleva nombre explícito y en desarrollo se usa `./gradlew bootRun`.
 12. **No hay `server.servlet.context-path`.** Cada controlador declara `/api/...` en su `@RequestMapping`; los controladores nuevos deben incluir el prefijo `/api/`. Actuator queda en la raíz (`/actuator/...`) pero en el puerto de management (`8081`), separado de la API.
-13. **Errores = RFC 9457 `ProblemDetail`** (`application/problem+json`): validación 400 expone `errors`, negocio 409. En la práctica `ApiResponse` se usa solo para éxitos. `docs/api-conventions.md` aún muestra `success:false` y 422: está obsoleto.
-14. **`PagedResponse` real:** `items`, `currentPage`, `pageSize`, `totalElements`, `totalPages`, `isLast`. El README muestra `content/page/size/last` (obsoleto).
+13. **Errores = RFC 9457 `ProblemDetail`** (`application/problem+json`): validación 400 expone `errors`, negocio 409. `ApiResponse` se usa solo para éxitos. Un parámetro inválido (`page`, `size`, `sortBy`, `direction`, `days`) es 400, no 500 ni un valor corregido en silencio.
+14. **`PagedResponse`:** `items`, `currentPage`, `pageSize`, `totalElements`, `totalPages`, `isLast`. `size` va de 1 a 100 y `direction` acepta `ASC`/`DESC` sin distinguir mayúsculas.
 15. **ESLint del frontend:** `@typescript-eslint/no-explicit-any` y `consistent-type-imports` son `error`; `pnpm build` corre lint antes del build.
 16. **Módulo nuevo sin tests o `docs/testing.md` desactualizado.** Todo módulo nuevo actualiza el inventario, los totales y la cobertura de `docs/testing.md`. Ver **Tests obligatorios por cambio**.
 17. **La imagen se ve en la vista previa pero desaparece al volver al producto.** La SPA pinta el `preview` local; el producto solo muestra imágenes `READY`, y eso depende del callback de la Lambda. Si el callback no llega, la fila se queda en `PROCESSING`. Casi siempre es el túnel de Cloudflare caído o con una URL vieja: `make tunnel`, pegar la URL en `terraform/environments/dev/terraform.tfvars` (`backend_api_url`, **sin** `/api`), correr `make tf-plan && make tf-apply` y comprobar con `make aws-doctor`. Detalle y playbook: RUNBOOK §3.5.

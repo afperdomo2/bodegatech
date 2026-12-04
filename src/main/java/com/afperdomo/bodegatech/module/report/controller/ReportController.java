@@ -1,5 +1,6 @@
 package com.afperdomo.bodegatech.module.report.controller;
 
+import com.afperdomo.bodegatech.common.exception.InvalidRequestException;
 import com.afperdomo.bodegatech.common.response.ApiResponse;
 import com.afperdomo.bodegatech.config.openapi.ApiAccess;
 import com.afperdomo.bodegatech.module.report.dto.response.ReportSummaryDto;
@@ -48,8 +49,11 @@ public class ReportController {
             @Parameter(description = "Días del periodo (1 a 365; por defecto 30)")
             @RequestParam(name = "days", defaultValue = "30") int days) {
 
-        int safeDays = Math.clamp(days, MIN_DAYS, MAX_DAYS);
+        if (days < MIN_DAYS || days > MAX_DAYS) {
+            throw new InvalidRequestException("days",
+                    "El parámetro 'days' debe estar entre " + MIN_DAYS + " y " + MAX_DAYS);
+        }
         return ResponseEntity.ok(ApiResponse.success(
-                "Reporte obtenido exitosamente", reportService.getSummary(safeDays)));
+                "Reporte obtenido exitosamente", reportService.getSummary(days)));
     }
 }

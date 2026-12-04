@@ -1,5 +1,6 @@
 package com.afperdomo.bodegatech.module.product;
 
+import com.afperdomo.bodegatech.common.exception.InvalidRequestException;
 import com.afperdomo.bodegatech.common.exception.ResourceNotFoundException;
 import com.afperdomo.bodegatech.common.response.ApiResponse;
 import com.afperdomo.bodegatech.common.response.PagedResponse;
@@ -39,6 +40,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -187,16 +189,11 @@ class ProductControllerTest {
     }
 
     @Test
-    void getAllProductsFallsBackToCreatedAtWhenSortFieldIsNotAllowed() {
-        Pageable pageable = PageRequest.of(0, 10, Sort.by(Sort.Direction.ASC, "createdAt"));
-        Page<ProductSummaryDto> page = new PageImpl<>(List.of(summaryDto), pageable, 1);
-        when(productService.findAllProducts(any(Pageable.class), isNull(), isNull())).thenReturn(page);
+    void getAllProductsRejectsSortFieldNotAllowed() {
+        assertThrows(InvalidRequestException.class,
+                () -> productController.getAllProducts(1, 10, "dropTable", Sort.Direction.ASC, null, null));
 
-        productController.getAllProducts(1, 10, "dropTable", Sort.Direction.ASC, null, null);
-
-        ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
-        verify(productService).findAllProducts(pageableCaptor.capture(), isNull(), isNull());
-        assertEquals(Sort.by(Sort.Direction.ASC, "createdAt"), pageableCaptor.getValue().getSort());
+        verifyNoInteractions(productService);
     }
 
     @Test

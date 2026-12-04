@@ -1,6 +1,7 @@
 package com.afperdomo.bodegatech.module.product;
 
 import com.afperdomo.bodegatech.common.exception.BusinessException;
+import com.afperdomo.bodegatech.common.exception.InvalidRequestException;
 import com.afperdomo.bodegatech.common.exception.ResourceNotFoundException;
 import com.afperdomo.bodegatech.common.security.CurrentUserAuthorities;
 import com.afperdomo.bodegatech.common.util.SkuGenerator;
@@ -404,7 +405,7 @@ class ProductServiceTest {
         when(categoryRepository.findByIdActive(categoryId)).thenReturn(Optional.of(category));
         when(measurementUnitRepository.findByIdActive(unitId)).thenReturn(Optional.of(unit));
 
-        assertThrows(IllegalArgumentException.class, () -> productService.createProduct(createRequest));
+        assertThrows(InvalidRequestException.class, () -> productService.createProduct(createRequest));
         verifyNoInteractions(skuGenerator);
         verify(productRepository, never()).save(any());
     }
@@ -506,7 +507,7 @@ class ProductServiceTest {
         updateRequest = UpdateProductRequest.builder().minStock(new BigDecimal("600.00")).build();
         when(productRepository.findById(productId)).thenReturn(Optional.of(product));
 
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(InvalidRequestException.class,
                 () -> productService.updateProduct(productId, updateRequest));
         verify(productRepository, never()).save(any());
     }
@@ -674,7 +675,7 @@ class ProductServiceTest {
 
         when(productRepository.findById(productId)).thenReturn(Optional.of(product));
 
-        assertThrows(IllegalArgumentException.class, () -> productService.updateProduct(productId, updateRequest));
+        assertThrows(InvalidRequestException.class, () -> productService.updateProduct(productId, updateRequest));
         verify(productRepository, never()).save(any());
     }
 

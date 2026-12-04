@@ -1,7 +1,7 @@
 package com.afperdomo.bodegatech.common.exception;
 
 /**
- * Excepción para errores de negocio (HTTP 422 - Unprocessable Entity).
+ * Excepción para errores de negocio (HTTP 409 - Conflict).
  */
 public class BusinessException extends RuntimeException {
     private final String code;

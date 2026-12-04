@@ -2,9 +2,11 @@ package com.afperdomo.bodegatech.config;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.util.ReflectionTestUtils;
+import tools.jackson.databind.ObjectMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -24,7 +26,7 @@ class ApiKeyInterceptorTest {
 
     @BeforeEach
     void setUp() {
-        interceptor = new ApiKeyInterceptor();
+        interceptor = new ApiKeyInterceptor(new ObjectMapper());
         ReflectionTestUtils.setField(interceptor, "apiKey", API_KEY);
         request = new MockHttpServletRequest();
         response = new MockHttpServletResponse();
@@ -36,7 +38,11 @@ class ApiKeyInterceptorTest {
 
         assertThat(allowed).isFalse();
         assertThat(response.getStatus()).isEqualTo(403);
-        assertThat(response.getErrorMessage()).isEqualTo("API Key inválida o ausente");
+        assertThat(response.getContentType())
+                .contains(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+        assertThat(response.getContentAsString())
+                .contains("\"type\":\"https://bodegatech.com/errors/invalid-api-key\"")
+                .contains("\"title\":\"API Key inválida\"");
     }
 
     @Test
@@ -47,6 +53,8 @@ class ApiKeyInterceptorTest {
 
         assertThat(allowed).isFalse();
         assertThat(response.getStatus()).isEqualTo(403);
+        assertThat(response.getContentType())
+                .contains(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
     }
 
     @Test

@@ -133,11 +133,13 @@ Reglas del proyecto:
 | Tipo | Dónde | Mecanismo | Ejemplo |
 |------|-------|-----------|---------|
 | Campo individual (`@NotNull`, `@Positive`, `@Min`) | **DTO** únicamente | Bean Validation | `@Positive BigDecimal salePrice` |
-| Validación cruzada entre campos | **Service** | `IllegalArgumentException` | `minStock <= maxStock` |
+| Validación cruzada entre campos | **Service** | `InvalidRequestException` → HTTP 400 | `minStock <= maxStock` |
 | Unicidad de negocio | **Service** | `BusinessException` → HTTP 409 | barcode/SKU duplicado |
 
 - **NO duplicar** en el Servicio validaciones individuales que ya existen en el DTO.
 - `BusinessException` ya está manejada en `GlobalExceptionHandler` y devuelve HTTP 409.
+- `InvalidRequestException` se usa para validaciones cruzadas y parámetros de consulta;
+  `GlobalExceptionHandler` la traduce a 400 con `errors.<campo>`.
 
 ## Patrón Mapper MapStruct
 
@@ -159,9 +161,16 @@ Si hay diferencia de nombres entre entidad y DTO (ej: `isBase` → `isBaseUnit`)
 ## Listados paginados — obligatorio en módulos nuevos
 
 - `page` es **1-based** en la API: usar siempre `Pagination.toPageable(page, size, sort)`.
-- `sortBy` pasa por whitelist: `Sorting.resolve(direction, sortBy, ALLOWED_SORT_FIELDS)`; nunca `Sort.by(direction, sortBy)` directo (un campo inválido devuelve 500).
+  `page < 1` es 400.
+- `size` debe estar entre **1 y 100**; fuera de rango es 400.
+- `sortBy` pasa por whitelist: `Sorting.resolve(direction, sortBy, ALLOWED_SORT_FIELDS)`.
+  Un campo desconocido es **400**; ya no cae en `createdAt`.
 - Declarar `private static final Set<String> ALLOWED_SORT_FIELDS` en cada controller.
+- `direction` acepta `ASC`/`DESC` sin distinguir mayúsculas (converter en `WebConfig`);
+  un valor desconocido es 400.
 - `Sorting.resolve` agrega `createdAt DESC` como desempate para mantener la paginación estable.
+- `days` (dashboard y reportes) se valida contra su rango y responde 400 fuera de él;
+  no se recorta en silencio.
 - Si el listado tiene filtro de estado, exponer `GET /api/{recurso}/stats` que devuelva `ApiResponse<StatusStatsDto>` (`total`, `active`, `inactive`).
 - Inventario usa `GET /api/inventories/stats?warehouseId=...` con `InventoryStatsDto` (`total`, `lowStock`).
 - **Búsqueda de texto (`q`):** parámetro opcional. Se normaliza con

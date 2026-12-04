@@ -22,7 +22,10 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.InsufficientAuthenticationException;
 import org.springframework.validation.BeanPropertyBindingResult;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.core.MethodParameter;
 import tools.jackson.databind.ObjectMapper;
@@ -177,6 +180,75 @@ class GlobalExceptionHandlerTest {
         @SuppressWarnings("unchecked")
         Map<String, String> errors = (Map<String, String>) response.getBody().getProperties().get("errors");
         assertThat(errors).containsEntry("body", "El JSON enviado tiene un formato inválido");
+    }
+
+    @Test
+    void invalidRequestMapsTo400WithFieldError() {
+        ResponseEntity<ProblemDetail> response = handler.handleInvalidRequest(
+                new InvalidRequestException("page", "El parámetro 'page' debe ser un entero mayor o igual a 1"),
+                request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getType().toString())
+                .isEqualTo(BASE_TYPE + "validation-error");
+        assertThat(response.getBody().getProperties().get("errors"))
+                .isEqualTo(Map.of("page", "El parámetro 'page' debe ser un entero mayor o igual a 1"));
+    }
+
+    @Test
+    void invalidRequestWithoutFieldUsesTheMessageAsDetail() {
+        ResponseEntity<ProblemDetail> response = handler.handleInvalidRequest(
+                new InvalidRequestException("La regla de negocio no se cumple"), request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getDetail()).isEqualTo("La regla de negocio no se cumple");
+        assertThat(response.getBody().getProperties()).doesNotContainKey("errors");
+    }
+
+    @Test
+    void typeMismatchMapsTo400WithParameterError() throws Exception {
+        Method method = DummyController.class.getDeclaredMethod("handle", Object.class);
+        MethodArgumentTypeMismatchException ex = new MethodArgumentTypeMismatchException(
+                "abc", Integer.class, "page", new MethodParameter(method, 0),
+                new NumberFormatException("For input string: abc"));
+
+        ResponseEntity<ProblemDetail> response = handler.handleTypeMismatch(ex, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getType().toString())
+                .isEqualTo(BASE_TYPE + "validation-error");
+        assertThat(response.getBody().getProperties().get("errors"))
+                .isEqualTo(Map.of("page", "Valor 'abc' inválido. Se esperaba un número entero"));
+    }
+
+    @Test
+    void methodNotSupportedMapsTo405WithAllowHeader() {
+        HttpRequestMethodNotSupportedException ex =
+                new HttpRequestMethodNotSupportedException("GET", java.util.List.of("POST"));
+
+        ResponseEntity<ProblemDetail> response = handler.handleMethodNotSupported(ex, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.METHOD_NOT_ALLOWED);
+        assertThat(response.getHeaders().getAllow()).contains(HttpMethod.POST);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getType().toString())
+                .isEqualTo(BASE_TYPE + "method-not-allowed");
+    }
+
+    @Test
+    void unsupportedMediaTypeMapsTo415() {
+        HttpMediaTypeNotSupportedException ex = new HttpMediaTypeNotSupportedException(
+                MediaType.TEXT_PLAIN, java.util.List.of(MediaType.APPLICATION_JSON));
+
+        ResponseEntity<ProblemDetail> response = handler.handleUnsupportedMediaType(ex, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getType().toString())
+                .isEqualTo(BASE_TYPE + "unsupported-media-type");
     }
 
     @Test

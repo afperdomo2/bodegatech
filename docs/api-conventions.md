@@ -2,25 +2,33 @@
 
 ## Envelope de respuesta
 
-Todas las respuestas usan `ApiResponse<T>`:
+Las respuestas exitosas usan `ApiResponse<T>`:
 ```json
 { "success": true, "message": "...", "data": { ... } }
 ```
 
-Errores:
+Los errores **no** usan ese envelope: usan RFC 9457 `ProblemDetail` con
+`Content-Type: application/problem+json`:
 ```json
-{ "success": false, "message": "Descripción del error", "data": null }
+{
+  "type": "https://bodegatech.com/errors/validation-error",
+  "title": "Errores de validación",
+  "status": 400,
+  "detail": "Se encontró 1 error de validación en la solicitud",
+  "instance": "/api/products",
+  "timestamp": "2026-12-04T15:00:00.000",
+  "errors": { "page": "Valor 'abc' inválido. Se esperaba un número entero" }
+}
 ```
 
+La propiedad `errors` solo aparece cuando hay errores por campo. Los 403 del
+callback interno también usan `ProblemDetail`.
+
 > **Excepción:** los endpoints de infraestructura de Actuator (`/actuator/health`,
-> `/actuator/health/liveness`, `/actuator/health/readiness`) no usan `ApiResponse`.
-> Devuelven el formato estándar de Spring Boot (`{"status":"UP"}`) con `200`/`503`,
-> porque los consumen orquestadores y balanceadores. Ver `docs/deployment.md` →
-> **Health checks**.
->
-> ⚠️ **Desactualizado en errores:** el código usa RFC 9457 `ProblemDetail`
-> (`application/problem+json`), no `{ success: false }`. Los conflictos de negocio son
-> **409**, no 422. El código manda.
+> `/actuator/health/liveness`, `/actuator/health/readiness`) no usan ni `ApiResponse`
+> ni `ProblemDetail`. Devuelven el formato estándar de Spring Boot
+> (`{"status":"UP"}`) con `200`/`503`, porque los consumen orquestadores y
+> balanceadores. Ver `docs/deployment.md` → **Health checks**.
 
 ## Autenticación
 
@@ -64,10 +72,19 @@ descripción con la línea `**Roles:** ...`. La matriz completa está en
 | Lectura / actualización OK | 200 |
 | Creación OK | 201 |
 | Eliminación OK | 204 No Content |
-| Error de validación (campos) | 400 |
+| Parámetro o campo inválido | 400 |
+| Valor de negocio inválido (cruce de campos) | 400 |
+| No autenticado | 401 |
+| Sin permisos | 403 |
 | Recurso no encontrado | 404 |
-| Error de negocio (regla violada) | 422 |
+| Método HTTP no permitido | 405 |
+| Conflicto de negocio | 409 |
+| `Content-Type` no soportado | 415 |
 | Error interno | 500 |
+
+Un parámetro inválido (`page=abc`, `size=0`, `direction=sideways`,
+`warehouseId=xyz`, `days=0` fuera de rango…) **siempre** responde 400; no se
+corrige en silencio.
 
 ## Paginación
 
@@ -80,12 +97,28 @@ Las listas paginadas retornan `ApiResponse<PagedResponse<T>>`:
     "currentPage": 1,
     "pageSize": 10,
     "totalElements": 42,
-    "totalPages": 5
+    "totalPages": 5,
+    "isLast": false
   }
 }
 ```
 
-Query params estándar: `?page=1&size=10` (la primera página es `page=1`)
+Query params estándar, iguales en todos los listados:
+
+| Parámetro | Regla |
+|---|---|
+| `page` | Entero ≥ 1. `page=1` es la primera página. |
+| `size` | Entero entre 1 y 100. |
+| `sortBy` | Uno de los campos permitidos del recurso. |
+| `direction` | `ASC`/`DESC`, sin distinguir mayúsculas. |
+
+Un valor fuera de esas reglas responde **400** con `errors.<param>`. `sortBy`
+nunca cae en un campo por defecto: un valor desconocido es 400.
+`direction` acepta `asc` y `ASC`; `sideways` es 400.
+
+Filtros comunes: `isActive` (tri-estado: `true`/`false`/omitido), `q` (búsqueda
+libre), `warehouseId`, `productId`, `lowStock`, `role`, `type`, `isBase` y
+`deleted`. Los filtros no aplicables a un recurso simplemente no existen.
 
 Los listados con filtro de estado exponen `GET /api/{recurso}/stats`, que devuelve
 `ApiResponse<StatusStatsDto>` con `total`, `active` e `inactive`. Inventario usa
@@ -115,19 +148,24 @@ DELETE /api/{recursos}/{id}   → ApiResponse<Void>                    (204)
 
 ## Errores de validación (400)
 
-El backend retorna errores por campo en el body:
+Los errores por campo van en la propiedad `errors` del `ProblemDetail`:
 ```json
 {
-  "success": false,
-  "message": "Error de validación",
-  "fieldErrors": {
+  "type": "https://bodegatech.com/errors/validation-error",
+  "title": "Errores de validación",
+  "status": 400,
+  "detail": "Se encontraron 2 errores de validación en la solicitud",
+  "instance": "/api/products",
+  "timestamp": "2026-12-04T15:00:00.000",
+  "errors": {
     "name": "El nombre es requerido",
     "abbreviation": "La abreviación no puede exceder 20 caracteres"
   }
 }
 ```
 
-En el frontend, el state service los almacena en `_fieldErrors = signal<Record<string, string>>({})` y los pasa como `input()` a los formularios.
+El frontend normaliza el error en `error.interceptor.ts` y expone
+`AppError.fieldErrors`; los formularios lo reciben como `input()`.
 
 ## URLs de desarrollo
 

@@ -292,7 +292,9 @@ Swagger es la fuente de verdad: allí están los esquemas, parámetros, códigos
 
 - Los endpoints de negocio viven bajo `/api/...`. **No hay `context-path` global**: cada controlador declara el prefijo en su `@RequestMapping`. Actuator queda en la raíz (`/actuator/...`) pero en su propio puerto (`8081`), separado de la API.
 - Las respuestas exitosas usan el envelope `ApiResponse<T>` con la forma `{ "success": true, "message": "...", "data": ... }`.
+- Los errores usan RFC 9457 (`application/problem+json`): `type`, `title`, `status`, `detail`, `instance`, `timestamp` y, en validación, `errors` por campo. Un conflicto de negocio es **409**, no 422.
 - Los listados paginados devuelven en `data`: `items`, `currentPage`, `pageSize`, `totalElements`, `totalPages` e `isLast`. La paginación es 1-based: `page=1` es la primera página.
+- `page`, `size`, `sortBy`, `direction` y `days` son estrictos: un valor inválido responde **400**. `size` va de 1 a 100 y `direction` acepta `ASC`/`DESC` sin distinguir mayúsculas.
 - `ProductDetail` (`GET /api/products/{id}`) incluye `version`; `ProductDto` y `ProductSummaryDto` no. Las peticiones de actualización no envían `version`: el `@Version` de JPA protege contra modificaciones concurrentes dentro de la transacción. Hoy un conflicto de locking no se traduce a 409 y termina en un **500** (`internal-error`).
 - Los callbacks internos (Lambda → backend) requieren el header `X-Internal-Api-Key` con el valor de `API_KEY`.
 

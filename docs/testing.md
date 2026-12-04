@@ -7,52 +7,53 @@
 > **Frontend:** la suite de Vitest y su cobertura se documentan en
 > [`docs/frontend-testing.md`](frontend-testing.md).
 
-Última actualización: **2026-12-02**
+Última actualización: **2026-12-04**
 
 ## 1. Estado actual
 
 | Métrica | Valor |
 |---|---|
-| Archivos de test | 66 |
-| Tests definidos | 520 |
-| Tests ejecutados | 520 |
+| Archivos de test | 67 |
+| Tests definidos | 539 |
+| Tests ejecutados | 539 |
 | Tests omitidos | 0 |
 | Fallos | 0 |
-| Tests unitarios | 355 |
-| Tests de contrato HTTP | 75 |
+| Tests unitarios | 366 |
+| Tests de contrato HTTP | 83 |
 | Tests de integración | 89 |
 | Smoke | 1 |
-| Cobertura de líneas (JaCoCo) | 95.8% |
-| Cobertura de ramas (JaCoCo) | 85.9% |
+| Cobertura de líneas (JaCoCo) | 96.0% |
+| Cobertura de ramas (JaCoCo) | 85.5% |
 
 Verificado con `./gradlew test jacocoTestReport jacocoTestCoverageVerification` (Docker en ejecución).
-Duración aproximada: **68 s** incluyendo el reporte y la verificación de cobertura.
+Duración aproximada: **78 s** incluyendo el reporte y la verificación de cobertura.
 
 ### Distribución por técnica
 
 | Técnica | Tests | Dónde |
 |---|---|---|
-| Unitarios sin Mockito | 121 | SKU, paginación, errores, API key, entry points, Swagger, mappers y correlación |
+| Unitarios sin Mockito | 132 | SKU, paginación, ordenamiento, errores, API key, entry points, Swagger, mappers y correlación |
 | Unitarios con Mockito | 234 | Servicios, controladores, auth, usuarios e imágenes |
-| Contrato HTTP (`@WebMvcTest`) | 75 | Todos los controladores, incluidos auth y usuarios |
-| Integración con Testcontainers | 86 | Repositorios, Specifications, Actuator, seguridad, autorización y seed |
+| Contrato HTTP (`@WebMvcTest`) | 83 | Todos los controladores, incluidos auth y usuarios |
+| Integración con Testcontainers | 89 | Repositorios, Specifications, Actuator, seguridad, autorización y seed |
 | Smoke | 1 | Arranque del contexto completo |
 
 ## 2. Inventario de suites
 
-### Unitarios (355)
+### Unitarios (366)
 
 | Archivo | Tests | Qué cubre |
 |---|---|---|
 | `common/util/SkuGeneratorTest` | 15 | Normalización, formato, reintentos, colisiones y reloj inyectado |
-| `common/util/PaginationTest` | 3 | Página 1-based de la API a 0-based de Spring Data |
+| `common/util/PaginationTest` | 6 | Página 1-based, límites estrictos de `page` y `size` |
+| `common/util/SortingTest` | 3 | Whitelist de `sortBy`, desempate `createdAt` y rechazo de campos inválidos |
 | `common/util/S3PresignedUrlGeneratorTest` | 6 | `fileKey`, extensión, expiración, DTO |
 | `common/util/TrendCalculatorTest` | 4 | Variación porcentual con base cero y nulls |
 | `common/specification/TextSearchTest` | 3 | Patrón `LIKE` nulo, vacío y normalizado |
 | `common/logging/LevelColorConverterTest` | 7 | Nivel → ANSI y respeto de `ansi.enabled` |
 | `common/observability/RequestIdFilterTest` | 5 | Genera o reutiliza el id, valida la cabecera y limpia el MDC |
-| `common/exception/GlobalExceptionHandlerTest` | 30 | `ProblemDetail`, traducción de tipos, ramas de SpringDoc, errores de auth y 404 de ruta inexistente |
-| `config/ApiKeyInterceptorTest` | 8 | Header `X-Internal-Api-Key`, comparación en tiempo constante y clave vacía al arrancar |
+| `common/exception/GlobalExceptionHandlerTest` | 35 | `ProblemDetail`, traducción de tipos, parámetros inválidos, 405/415, ramas de SpringDoc, errores de auth y 404 de ruta inexistente |
+| `config/ApiKeyInterceptorTest` | 8 | Header `X-Internal-Api-Key`, 403 `ProblemDetail`, comparación en tiempo constante y clave vacía al arrancar |
 | `config/AwsS3ConfigTest` | 4 | Proveedor estático con claves y cadena por defecto de AWS sin ellas |
 | `config/DeploymentConfigValidatorTest` | 10 | CORS y bucket/URL de S3 obligatorios y no vacíos en `prod` y `staging` |
 | `config/AdminBootstrapTest` | 4 | Creación idempotente del admin, credenciales faltantes y conflicto |
@@ -79,11 +80,11 @@ Duración aproximada: **68 s** incluyendo el reporte y la verificación de cober
 | `module/inventorymovement/mapper/InventoryMovementMapperTest` | 7 | Resumen, detalles, URLs y nulls |
 | `module/product/mapper/ProductMapperTest` | 8 | Relaciones, imágenes READY, URLs y nulls |
 
-### Contrato HTTP (75)
+### Contrato HTTP (83)
 
 | Archivo | Tests | Qué cubre |
 |---|---|---|
-| `module/product/ProductApiContractTest` | 10 | Envelope, 201/204, 400 con `errors`, 404, JSON inválido, get/update/stats |
+| `module/product/ProductApiContractTest` | 16 | Envelope, 201/204, 400 con `errors`, paginación y ordenamiento estrictos, `direction` sin distinguir mayúsculas, 404, JSON inválido, get/update/stats |
 | `module/category/CategoryApiContractTest` | 9 | 409 duplicado, 409 en uso, 404 y caminos de éxito (list/get/create/update/delete/stats) |
 | `module/product/InternalEndpointSecurityTest` | 3 | 403 sin/con API key errónea, 204 con la correcta |
 | `module/supplier/SupplierApiContractTest` | 4 | list/create/get y NIT duplicado |
@@ -92,10 +93,10 @@ Duración aproximada: **68 s** incluyendo el reporte y la verificación de cober
 | `module/inventory/InventoryApiContractTest` | 4 | list con filtros, get y 404 |
 | `module/inventorymovement/InventoryMovementApiContractTest` | 4 | create, get y stock insuficiente |
 | `module/product/ProductImageApiContractTest` | 5 | presigned, confirm, set-main, get y delete |
-| `module/auth/AuthApiContractTest` | 13 | Registro, login, `/me`, perfil, contraseña, logout, 400, 401, 403 y 409 |
+| `module/auth/AuthApiContractTest` | 15 | Registro, login, `/me`, perfil, contraseña, logout, 400, 401, 403, 405, 409 y 415 |
 | `module/user/UserApiContractTest` | 9 | Listado, stats, detalle, CRUD y errores |
-| `module/dashboard/DashboardApiContractTest` | 3 | Envelope, acotado de `days` y 500 `ProblemDetail` |
-| `module/report/ReportApiContractTest` | 3 | Envelope, acotado de `days` y 500 `ProblemDetail` |
+| `module/dashboard/DashboardApiContractTest` | 3 | Envelope, 400 de `days` fuera de rango y 500 `ProblemDetail` |
+| `module/report/ReportApiContractTest` | 3 | Envelope, 400 de `days` fuera de rango y 500 `ProblemDetail` |
 
 ### Integración (89)
 
@@ -151,11 +152,11 @@ Duración aproximada: **68 s** incluyendo el reporte y la verificación de cober
 
 | Contador | Cobertura |
 |---|---|
-| Líneas | 95.9% (1825/1904) |
-| Ramas | 85.9% (548/638) |
-| Instrucciones | 96.4% (8485/8806) |
-| Métodos | 93.9% (429/457) |
-| Clases | 100% (84/84) |
+| Líneas | 96.0% (1926/2007) |
+| Ramas | 85.5% (580/678) |
+| Instrucciones | 96.4% (8879/9211) |
+| Métodos | 93.9% (447/476) |
+| Clases | 100% (88/88) |
 
 El reporte excluye `**/*MapperImpl*.class` (código generado por MapStruct). Los
 mappers con lógica propia (`ProductMapper`, `InventoryMapper`,
@@ -228,7 +229,7 @@ make test                  # backend + frontend
 | Si el archivo termina en… | Tipo | ¿Docker? |
 |---|---|---|
 | `*ServiceTest`, `*ControllerTest`, `*MapperTest` | Unitario | No |
-| `SkuGeneratorTest`, `PaginationTest`, `GlobalExceptionHandlerTest`, `ApiKeyInterceptorTest`, `S3PresignedUrlGeneratorTest` | Unitario | No |
+| `SkuGeneratorTest`, `PaginationTest`, `SortingTest`, `GlobalExceptionHandlerTest`, `ApiKeyInterceptorTest`, `S3PresignedUrlGeneratorTest` | Unitario | No |
 | `*ApiContractTest`, `*SecurityTest` | Contrato HTTP | No |
 | `*RepositoryTest`, `SpecificationsTest` | Integración (repositorio) | Sí |
 | `*IntegrationTest` | Integración (Actuator, seguridad y seed) | Sí |
@@ -238,7 +239,7 @@ make test                  # backend + frontend
 > separar por tipo usa **el sufijo**, no el paquete: `module.product.*` mezcla
 > unitarios, contrato y repositorio.
 
-### Unitarios — 349 tests, sin Docker
+### Unitarios — 360 tests, sin Docker
 
 ```bash
 ./gradlew test \
@@ -252,7 +253,7 @@ make test                  # backend + frontend
 
 `*ServiceTest` también incluye `ProductImageServiceTest`.
 
-### Contrato HTTP — 75 tests, sin Docker
+### Contrato HTTP — 83 tests, sin Docker
 
 ```bash
 ./gradlew test \
@@ -280,7 +281,7 @@ make test                  # backend + frontend
 ./gradlew test --tests "*ApplicationTests"
 ```
 
-### Suite completa — 520 tests, con Docker
+### Suite completa — 539 tests, con Docker
 
 ```bash
 ./gradlew test

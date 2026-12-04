@@ -1,5 +1,6 @@
 package com.afperdomo.bodegatech.config;
 
+import com.afperdomo.bodegatech.common.exception.ProblemDetailFactory;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -12,10 +13,7 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
-import java.net.URI;
 import java.nio.charset.StandardCharsets;
-import java.time.LocalDateTime;
-import java.time.temporal.ChronoUnit;
 
 /**
  * Responde 401 en formato RFC 9457 cuando la cadena de seguridad rechaza una
@@ -31,13 +29,13 @@ public class RestAuthenticationEntryPoint implements AuthenticationEntryPoint {
     public void commence(HttpServletRequest request, HttpServletResponse response,
             AuthenticationException authException) throws IOException {
 
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+        ProblemDetail problem = ProblemDetailFactory.create(
                 HttpStatus.UNAUTHORIZED,
-                "Debes iniciar sesión para acceder a este recurso");
-        problem.setType(URI.create("https://bodegatech.com/errors/unauthorized"));
-        problem.setTitle("No autenticado");
-        problem.setInstance(URI.create(request.getRequestURI()));
-        problem.setProperty("timestamp", LocalDateTime.now().truncatedTo(ChronoUnit.MILLIS).toString());
+                "unauthorized",
+                "No autenticado",
+                "Debes iniciar sesión para acceder a este recurso",
+                request.getRequestURI()
+        );
 
         response.setStatus(HttpStatus.UNAUTHORIZED.value());
         response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);

@@ -104,6 +104,59 @@ class ProductApiContractTest {
     }
 
     @Test
+    void listProductsRejectsNonNumericPage() throws Exception {
+        mockMvc.perform(get(BASE_PATH).param("page", "abc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type").value("https://bodegatech.com/errors/validation-error"))
+                .andExpect(jsonPath("$.errors.page")
+                        .value("Valor 'abc' inválido. Se esperaba un número entero"));
+    }
+
+    @Test
+    void listProductsRejectsPageBelowOne() throws Exception {
+        mockMvc.perform(get(BASE_PATH).param("page", "0"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.page").exists());
+    }
+
+    @Test
+    void listProductsRejectsSizeOutOfRange() throws Exception {
+        mockMvc.perform(get(BASE_PATH).param("size", "0"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.size").exists());
+
+        mockMvc.perform(get(BASE_PATH).param("size", "101"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.size").exists());
+    }
+
+    @Test
+    void listProductsRejectsUnknownSortField() throws Exception {
+        mockMvc.perform(get(BASE_PATH).param("sortBy", "bogus"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.sortBy")
+                        .value("El parámetro 'sortBy' debe ser uno de: createdAt, name, salePrice"));
+    }
+
+    @Test
+    void listProductsRejectsUnknownDirection() throws Exception {
+        mockMvc.perform(get(BASE_PATH).param("direction", "sideways"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.direction")
+                        .value("Valor 'sideways' inválido. Se esperaba uno de: ASC, DESC"));
+    }
+
+    @Test
+    void listProductsAcceptsLowercaseDirection() throws Exception {
+        when(productService.findAllProducts(any(), isNull(), any()))
+                .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 10), 0));
+
+        mockMvc.perform(get(BASE_PATH).param("direction", "asc"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void createProductReturnsCreatedEnvelope() throws Exception {
         UUID productId = UUID.randomUUID();
         UUID categoryId = UUID.randomUUID();
