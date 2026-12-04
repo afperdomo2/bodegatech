@@ -171,7 +171,9 @@ make logs-backend     # sigue logs/bodegatech.json
 | `ImagesProcessingStuck` | Imágenes en `PROCESSING` 10 min: túnel de Cloudflare, Lambda o DLQ |
 
 - Estado, silencios e historial: <http://localhost:9093>.
+- Email de la alerta (dev): <http://localhost:8025> (Mailpit).
 - Entregas recibidas en dev: `make obs-logs`.
+- `BackendDown` inhibe latencia, 5xx, hilos e imágenes atascadas para evitar ruido.
 - Las reglas se validan con `make obs-test-rules`.
 
 ### Parar / recrear

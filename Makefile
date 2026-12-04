@@ -274,6 +274,7 @@ obs-up: ## Levanta Prometheus, Alertmanager, Loki, Alloy y Grafana (stack aparte
 	@echo "Alertmanager: http://localhost:9093"
 	@echo "Loki:         http://localhost:3100"
 	@echo "Alloy UI:     http://localhost:12345"
+	@echo "Mailpit:      http://localhost:8025"
 
 obs-down: ## Detiene el stack de observabilidad (conserva datos)
 	$(OBS_COMPOSE) down

@@ -544,7 +544,11 @@ Alertmanager:
 - Las reglas se prueban con `make obs-test-rules` (`promtool`, series inventadas).
 - Los hilos de Tomcat exigen `server.tomcat.mbeanregistry.enabled: true`; sin los MBeans,
   Micrometer solo publica sesiones.
-- En local el receptor es el `alert-sink`; en producción se cambia por email/Slack.
+- En local Alertmanager entrega cada alerta a **dos receptores**: email en Mailpit (`:8025`) y
+  webhook en el `alert-sink`. En producción se cambia el `smarthost` por el SMTP real o se añade
+  Slack.
+- `BackendDown` **inhibe** `HighLatency`, `HighErrorRate`, `TomcatThreadsHigh` e
+  `ImagesProcessingStuck` (mismo `job`): son síntomas del mismo problema y no deben generar ruido.
 - **Sonda externa pendiente:** si se cae la máquina entera, Prometheus no evalúa `up == 0`.
   La decisión y el criterio para el despliegue están en [ADR-0029](adr/0029-alertas-de-sintomas-y-sonda-externa-diferida.md).
 
@@ -564,7 +568,7 @@ Alertmanager:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/observability-dark.png">
-  <img alt="Observabilidad local: Spring Boot expone métricas en :8081, Prometheus las scrapea cada 15 s, Grafana consulta por PromQL y Loki, Alertmanager envía las alertas a un webhook de pruebas y Alloy envía los logs JSON a Loki" src="images/observability.png">
+  <img alt="Observabilidad local: Spring Boot expone métricas en :8081, Prometheus las scrapea cada 15 s, Grafana consulta por PromQL y Loki, Alertmanager entrega las alertas por email a Mailpit y por webhook al sink, y Alloy envía los logs JSON a Loki" src="images/observability.png">
 </picture>
 
 `observability/` contiene un proyecto de Compose independiente con Prometheus, Alertmanager,
@@ -687,6 +691,7 @@ Cada decisión, con su contexto, alternativas y consecuencias, vive como **ADR**
 | Stack local de observabilidad separado | Prometheus + Alertmanager + Grafana en un Compose propio; no toca el de la app | [0026](adr/0026-stack-local-de-observabilidad-con-prometheus-alertmanager-y-grafana.md) |
 | Logs JSON y envío local con Alloy y Loki | Dev escribe archivo JSON; staging/prod van a stdout; Loki retiene 7 días | [0027](adr/0027-logs-estructurados-y-envio-local-con-alloy-y-loki.md) |
 | Alertas de síntomas y sonda externa diferida | Reglas probadas con promtool; la disponibilidad externa se decide al desplegar | [0029](adr/0029-alertas-de-sintomas-y-sonda-externa-diferida.md) |
+| Mailpit e inhibiciones | Entrega local por email + webhook; `BackendDown` silencia los síntomas | [0030](adr/0030-receptor-de-alertas-local-con-mailpit-e-inhibiciones.md) |
 | Imágenes Docker multi-stage y perfil `staging` | Misma imagen por entorno; no root, healthchecks y `staging` estricto como prod | [0023](adr/0023-imagenes-docker-y-perfil-staging.md) |
 
 ---

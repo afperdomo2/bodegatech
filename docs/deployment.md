@@ -323,7 +323,7 @@ El stack de Prometheus, Alertmanager, Loki, Alloy y Grafana vive en `observabili
 
 ```bash
 make backend-obs   # backend con Actuator en 0.0.0.0:8081 y logs JSON
-make obs-up        # Grafana en http://localhost:3000
+make obs-up        # Grafana en http://localhost:3000 y Mailpit en http://localhost:8025
 ```
 
 Detalle, comandos y límites: [`observability/README.md`](../observability/README.md). En un

@@ -39,6 +39,7 @@ services:
       - alertmanager_data:/alertmanager
     depends_on:
       - alert-sink
+      - mailpit
     networks:
       - observability
 
@@ -49,6 +50,15 @@ services:
     command: ["python", "/app/sink.py"]
     volumes:
       - ./alert-sink:/app:ro
+    networks:
+      - observability
+
+  # Buzón SMTP de desarrollo: Alertmanager envía el email y se ve en su UI.
+  mailpit:
+    image: axllent/mailpit:v1.34.1
+    ports:
+      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"
     networks:
       - observability
 

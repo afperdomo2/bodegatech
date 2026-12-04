@@ -8,7 +8,8 @@ Compose **separado** del de la aplicación: `make up` sigue levantando solo Post
 Métricas
   Backend :8081/actuator/prometheus
           ▲ scrape 15 s
-     Prometheus :9090 ──► reglas ──► Alertmanager :9093 ──► alert-sink (logs)
+     Prometheus :9090 ──► reglas ──► Alertmanager :9093 ──► Mailpit (email)
+                                                          └──► alert-sink (logs)
 
 Logs
   Backend ──► logs/bodegatech.json ──► Alloy ──► Loki :3100
@@ -39,6 +40,7 @@ Espera ~30 s y abre:
 | Alertmanager | <http://localhost:9093> | — |
 | Loki | <http://localhost:3100> | — |
 | Alloy (UI) | <http://localhost:12345> | — |
+| Mailpit (email) | <http://localhost:8025> | — |
 
 El dashboard **BodegaTech — Backend** (carpeta *BodegaTech*) trae: estado del backend, tasa de
 5xx, heap, peticiones por estado, latencia p95, pool de Hikari, movimientos por tipo, stock bajo,
@@ -98,12 +100,20 @@ make obs-test-rules     # promtool: sintaxis + casos con series inventadas
 
 Para verlas:
 
+- **Mailpit:** <http://localhost:8025> (buzón SMTP de desarrollo; cada alerta llega como email).
 - **Alertmanager:** <http://localhost:9093> (activas, silencios, historial).
 - **Sink de pruebas:** `make obs-logs` imprime el webhook recibido.
 - **Prometheus:** <http://localhost:9090/alerts>.
 
-En local el receptor sigue siendo el sink: no envía email ni Slack. La sonda externa
-(host caído) se decide al desplegar; ver ADR-0028.
+En local cada alerta se entrega a **dos receptores**: email (Mailpit) y webhook (sink). En
+producción se sustituye el `smarthost` por el SMTP real o se añade Slack; el sink desaparece.
+La sonda externa (host caído) se decide al desplegar; ver ADR-0029.
+
+### Inhibiciones
+
+Si `BackendDown` está activo, Alertmanager silencia `HighLatency`, `HighErrorRate`,
+`TomcatThreadsHigh` e `ImagesProcessingStuck`: son síntomas del mismo problema. Se configura en
+`inhibit_rules` y evita la tormenta de alertas.
 
 ## Comprobar que scrapea y recibe logs
 

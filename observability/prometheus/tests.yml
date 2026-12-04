@@ -31,6 +31,7 @@ tests:
         alertname: HighErrorRate
         exp_alerts:
           - exp_labels:
+              job: bodegatech
               severity: critical
             exp_annotations:
               summary: "Tasa de 5xx por encima del 5 %"
@@ -63,6 +64,7 @@ tests:
         alertname: HighLatency
         exp_alerts:
           - exp_labels:
+              job: bodegatech
               severity: warning
             exp_annotations:
               summary: "Latencia p95 por encima de 500 ms"
