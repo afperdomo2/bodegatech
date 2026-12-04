@@ -468,7 +468,8 @@ durante `terraform init/plan/apply`.
 | `GET /actuator/health/liveness` | El proceso está vivo | `200 UP` / `503 DOWN` |
 | `GET /actuator/health/readiness` | Puede recibir tráfico (proceso + PostgreSQL) | `200 UP` / `503 DOWN` |
 
-- Solo se expone `health`; `env`, `beans`, `configprops` y el resto están deshabilitados.
+- Se exponen `health`, `metrics` y `prometheus`; `env`, `beans`, `configprops` y el resto están
+  deshabilitados.
 - Actuator vive en el **puerto de management** (`8081`, `management.server.port`), separado del
   `8080` de la API. En `:8080` esos paths devuelven 404. En local escucha en `127.0.0.1`; en
   contenedor, en `0.0.0.0` sin publicar el puerto (ver [ADR-0024](adr/0024-actuator-en-un-puerto-de-management-separado.md)).
@@ -511,6 +512,27 @@ Sin escribir código, Micrometer publica:
   peticiones que no llegan a MVC (por ejemplo 401 de Security) se agrupan como `UNKNOWN`.
 - Los contadores de negocio (movimientos, logins, imágenes) no están aquí: se añaden a mano y
   con etiquetas de baja cardinalidad.
+
+### 🚨 Alertas
+
+Prometheus evalúa las reglas de `observability/prometheus/alerts.yml` y las envía a
+Alertmanager:
+
+| Alerta | Condición | `for` |
+|---|---|---|
+| `BackendDown` | `up{job="bodegatech"} == 0` | 1m |
+| `HighErrorRate` | 5xx > 5 % con tráfico mínimo | 5m |
+| `HighLatency` | p95 > 500 ms | 10m |
+| `DbPoolExhausted` | `hikaricp_connections_pending > 0` | 2m |
+| `JvmHeapHigh` | heap > 90 % del máximo | 10m |
+| `TomcatThreadsHigh` | hilos de Tomcat > 90 % | 5m |
+
+- Las reglas se prueban con `make obs-test-rules` (`promtool`, series inventadas).
+- Los hilos de Tomcat exigen `server.tomcat.mbeanregistry.enabled: true`; sin los MBeans,
+  Micrometer solo publica sesiones.
+- En local el receptor es el `alert-sink`; en producción se cambia por email/Slack.
+- **Sonda externa pendiente:** si se cae la máquina entera, Prometheus no evalúa `up == 0`.
+  La decisión y el criterio para el despliegue están en [ADR-0029](adr/0029-alertas-de-sintomas-y-sonda-externa-diferida.md).
 
 ### 📝 Logs
 
@@ -650,6 +672,7 @@ Cada decisión, con su contexto, alternativas y consecuencias, vive como **ADR**
 | Métricas con Micrometer y Prometheus | Pull en `:8081`, tag `application` y buckets SLO para p95 | [0025](adr/0025-metricas-base-con-micrometer-y-prometheus.md) |
 | Stack local de observabilidad separado | Prometheus + Alertmanager + Grafana en un Compose propio; no toca el de la app | [0026](adr/0026-stack-local-de-observabilidad-con-prometheus-alertmanager-y-grafana.md) |
 | Logs JSON y envío local con Alloy y Loki | Dev escribe archivo JSON; staging/prod van a stdout; Loki retiene 7 días | [0027](adr/0027-logs-estructurados-y-envio-local-con-alloy-y-loki.md) |
+| Alertas de síntomas y sonda externa diferida | Reglas probadas con promtool; la disponibilidad externa se decide al desplegar | [0029](adr/0029-alertas-de-sintomas-y-sonda-externa-diferida.md) |
 | Imágenes Docker multi-stage y perfil `staging` | Misma imagen por entorno; no root, healthchecks y `staging` estricto como prod | [0023](adr/0023-imagenes-docker-y-perfil-staging.md) |
 
 ---

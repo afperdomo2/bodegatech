@@ -309,6 +309,7 @@ Spring Boot Actuator expone los probes estándar en el **puerto de management** 
 | `GET /actuator/health` | Salud agregada | `200 {"status":"UP"}` / `503 {"status":"DOWN"}` |
 | `GET /actuator/health/liveness` | El proceso está vivo | `200 UP` / `503 DOWN` |
 | `GET /actuator/health/readiness` | Puede recibir tráfico (proceso + PostgreSQL) | `200 UP` / `503 DOWN` |
+| `GET /actuator/prometheus` | Métricas en formato Prometheus (scrape) | `200` texto |
 
 ```bash
 curl -i http://localhost:8081/actuator/health
@@ -318,7 +319,7 @@ curl -i http://localhost:8081/actuator/health/readiness
 `/actuator/prometheus` (mismo puerto) expone las métricas de Micrometer: HTTP, pool de Hikari,
 JVM, Tomcat y eventos de Logback. Está listo para que Prometheus lo scrapee.
 
-Solo se expone `health`; `env`, `configprops`, `beans` y el resto quedan deshabilitados. `readiness` devuelve `503` mientras corren las migraciones de Liquibase o si PostgreSQL no responde. Los tres endpoints también aparecen en Swagger UI bajo la etiqueta **Observabilidad**.
+Se exponen `health`, `metrics` y `prometheus`; `env`, `configprops`, `beans` y el resto quedan deshabilitados. `readiness` devuelve `503` mientras corren las migraciones de Liquibase o si PostgreSQL no responde. Los endpoints de Actuator (health y prometheus) aparecen en Swagger UI bajo la etiqueta **Observabilidad**.
 
 ---
 

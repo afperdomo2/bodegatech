@@ -245,7 +245,7 @@ scrape_configs:
       - targets: ["localhost:8081"]
 ```
 
-Solo `health` está expuesto (`management.endpoints.web.exposure.include: health`). `env`, `configprops`, `beans`, etc. no están disponibles. `show-details` es `never` por defecto y `always` en el perfil `dev`.
+Se exponen `health`, `metrics` y `prometheus` (`management.endpoints.web.exposure.include`). `env`, `configprops`, `beans`, etc. no están disponibles. `show-details` es `never` por defecto y `always` en el perfil `dev`.
 
 En `:8080` esos paths devuelven **404**: es intencional. Mantener Actuator fuera del puerto
 público evita que las métricas queden expuestas cuando se añada `prometheus`. En local escucha en

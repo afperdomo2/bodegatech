@@ -158,6 +158,21 @@ make logs-backend     # sigue logs/bodegatech.json
 #   {app="bodegatech"} | json | level="ERROR"
 ```
 
+### Alertas
+
+| Alerta | Qué mirar primero |
+|---|---|
+| `BackendDown` | ¿Proceso vivo? `curl :8081/actuator/health`. ¿Túnel? `make aws-doctor` |
+| `HighErrorRate` | Logs de `ERROR` en Loki y el endpoint afectado |
+| `HighLatency` | p95, `hikaricp_connections_pending` y queries lentas |
+| `DbPoolExhausted` | Tamaño del pool (`DB_POOL_SIZE`) y queries que retienen conexión |
+| `JvmHeapHigh` | Heap y GC; ¿fuga o carga puntual? |
+| `TomcatThreadsHigh` | Hilos ocupados; requests lentos bloqueando el pool |
+
+- Estado, silencios e historial: <http://localhost:9093>.
+- Entregas recibidas en dev: `make obs-logs`.
+- Las reglas se validan con `make obs-test-rules`.
+
 ### Parar / recrear
 
 ```bash

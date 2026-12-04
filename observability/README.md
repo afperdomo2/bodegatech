@@ -75,6 +75,35 @@ curl -s --get --data-urlencode 'query={app="bodegatech"} |= "prueba-logs"' \
   'http://localhost:3100/loki/api/v1/query_range' | jq '.data.result[].values'
 ```
 
+## Alertas
+
+Prometheus evalúa estas reglas (`prometheus/alerts.yml`) y las envía a Alertmanager:
+
+| Alerta | Condición | `for` |
+|---|---|---|
+| `BackendDown` | `up == 0` | 1m |
+| `HighErrorRate` | más del 5 % de 5xx, con tráfico mínimo | 5m |
+| `HighLatency` | p95 > 500 ms | 10m |
+| `DbPoolExhausted` | conexiones pendientes > 0 | 2m |
+| `JvmHeapHigh` | heap > 90 % del máximo | 10m |
+| `TomcatThreadsHigh` | hilos de Tomcat > 90 % | 5m |
+
+Las de Tomcat necesitan `server.tomcat.mbeanregistry.enabled: true` (ya está en
+`application.yml`); sin ello Micrometer solo publica sesiones.
+
+```bash
+make obs-test-rules     # promtool: sintaxis + casos con series inventadas
+```
+
+Para verlas:
+
+- **Alertmanager:** <http://localhost:9093> (activas, silencios, historial).
+- **Sink de pruebas:** `make obs-logs` imprime el webhook recibido.
+- **Prometheus:** <http://localhost:9090/alerts>.
+
+En local el receptor sigue siendo el sink: no envía email ni Slack. La sonda externa
+(host caído) se decide al desplegar; ver ADR-0028.
+
 ## Comprobar que scrapea y recibe logs
 
 ```bash

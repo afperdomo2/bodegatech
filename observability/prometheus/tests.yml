@@ -1,0 +1,122 @@
+rule_files:
+  - alerts.yml
+
+evaluation_interval: 1m
+
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'up{job="bodegatech"}'
+        values: '0x5'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: BackendDown
+        exp_alerts:
+          - exp_labels:
+              job: bodegatech
+              severity: critical
+            exp_annotations:
+              summary: "Backend caído o inaccesible"
+              description: "Prometheus no puede scrapear el backend desde hace 1 minuto."
+              runbook_url: "https://github.com/afperdomo2/bodegatech/blob/main/RUNBOOK.md#alertas"
+
+  - interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_count{job="bodegatech",status="500"}'
+        values: '0+10x30'
+      - series: 'http_server_requests_seconds_count{job="bodegatech",status="200"}'
+        values: '0+90x30'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: HighErrorRate
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+            exp_annotations:
+              summary: "Tasa de 5xx por encima del 5 %"
+              description: "Más del 5 % de las peticiones responde 5xx durante 5 minutos."
+              runbook_url: "https://github.com/afperdomo2/bodegatech/blob/main/RUNBOOK.md#alertas"
+
+  - interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_count{job="bodegatech",status="500"}'
+        values: '0+1x30'
+      - series: 'http_server_requests_seconds_count{job="bodegatech",status="200"}'
+        values: '0+99x30'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: HighErrorRate
+        exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_bucket{job="bodegatech",le="0.1"}'
+        values: '0+0x30'
+      - series: 'http_server_requests_seconds_bucket{job="bodegatech",le="0.5"}'
+        values: '0+0x30'
+      - series: 'http_server_requests_seconds_bucket{job="bodegatech",le="1"}'
+        values: '0+100x30'
+      - series: 'http_server_requests_seconds_bucket{job="bodegatech",le="+Inf"}'
+        values: '0+100x30'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: HighLatency
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: "Latencia p95 por encima de 500 ms"
+              description: "El percentil 95 de latencia supera 500 ms durante 10 minutos."
+              runbook_url: "https://github.com/afperdomo2/bodegatech/blob/main/RUNBOOK.md#alertas"
+
+  - interval: 1m
+    input_series:
+      - series: 'hikaricp_connections_pending{job="bodegatech",pool="HikariPool-1"}'
+        values: '0 0 0 2 2 2 2 2'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: DbPoolExhausted
+        exp_alerts:
+          - exp_labels:
+              job: bodegatech
+              pool: HikariPool-1
+              severity: critical
+            exp_annotations:
+              summary: "Pool de conexiones agotado"
+              description: "Hay peticiones esperando una conexión libre del pool de PostgreSQL."
+              runbook_url: "https://github.com/afperdomo2/bodegatech/blob/main/RUNBOOK.md#alertas"
+
+  - interval: 1m
+    input_series:
+      - series: 'jvm_memory_used_bytes{job="bodegatech",area="heap",id="G1 Old Gen"}'
+        values: '950x20'
+      - series: 'jvm_memory_max_bytes{job="bodegatech",area="heap",id="G1 Old Gen"}'
+        values: '1000x20'
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: JvmHeapHigh
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: "Heap de la JVM por encima del 90 %"
+              description: "El heap usado supera el 90 % de su máximo durante 10 minutos."
+              runbook_url: "https://github.com/afperdomo2/bodegatech/blob/main/RUNBOOK.md#alertas"
+
+  - interval: 1m
+    input_series:
+      - series: 'tomcat_threads_busy_threads{job="bodegatech"}'
+        values: '95x20'
+      - series: 'tomcat_threads_config_max_threads{job="bodegatech"}'
+        values: '100x20'
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: TomcatThreadsHigh
+        exp_alerts:
+          - exp_labels:
+              job: bodegatech
+              severity: warning
+            exp_annotations:
+              summary: "Hilos de Tomcat por encima del 90 %"
+              description: "Más del 90 % de los hilos del pool de Tomcat están ocupados."
+              runbook_url: "https://github.com/afperdomo2/bodegatech/blob/main/RUNBOOK.md#alertas"

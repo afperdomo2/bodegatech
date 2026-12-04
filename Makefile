@@ -56,7 +56,7 @@ CLOUDFLARED_URL ?= https://github.com/cloudflare/cloudflared/releases/$(if $(fil
 	tf-fmt tf-fmt-check tf-validate tf-bootstrap tf-init tf-init-reconfigure tf-plan tf-apply tf-output tf-destroy \
 	aws-doctor \
 	tunnel-install tunnel \
-	backend-obs obs-up obs-down obs-reset obs-logs logs-backend \
+	backend-obs obs-up obs-down obs-reset obs-logs logs-backend obs-test-rules \
 	adr \
 	build clean
 
@@ -287,6 +287,14 @@ obs-logs: ## Sigue los logs del stack de observabilidad
 logs-backend: ## Sigue el archivo JSON de logs que consume Alloy
 	@test -f logs/bodegatech.json || { echo "No existe logs/bodegatech.json; arranca el backend primero." >&2; exit 1; }
 	@tail -f logs/bodegatech.json | jq -R 'fromjson? // .'
+
+obs-test-rules: ## Valida y prueba las reglas de Prometheus con promtool
+	@docker run --rm --entrypoint promtool \
+		-v $(CURDIR)/observability/prometheus:/etc/prometheus:ro \
+		prom/prometheus:v3.16.0 check rules /etc/prometheus/alerts.yml
+	@docker run --rm --entrypoint promtool \
+		-v $(CURDIR)/observability/prometheus:/etc/prometheus:ro \
+		prom/prometheus:v3.16.0 test rules /etc/prometheus/tests.yml
 
 ##@ Documentación
 

@@ -44,6 +44,7 @@ ADR.
 | [0026](0026-stack-local-de-observabilidad-con-prometheus-alertmanager-y-grafana.md) | Stack local de observabilidad en un Compose independiente | Aceptada | 2026-12-03 |
 | [0027](0027-logs-estructurados-y-envio-local-con-alloy-y-loki.md) | Logs JSON y envío local con Alloy y Loki | Aceptada | 2026-12-03 |
 | [0028](0028-persistencia-de-sesiones-de-tomcat-en-desarrollo.md) | Persistencia de sesiones de Tomcat solo en `dev` | Aceptada | 2026-12-04 |
+| [0029](0029-alertas-de-sintomas-y-sonda-externa-diferida.md) | Alertas de síntomas en Prometheus y sonda externa diferida | Aceptada | 2026-12-04 |
 
 > Las seis primeras decisiones se tomaron antes de crear este registro y se reconstruyeron a
 > posteriori; por eso todas llevan la misma fecha. A partir de ahora cada ADR se escribe cuando se

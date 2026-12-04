@@ -36,6 +36,10 @@ server:
   port: 8080
   # Cierra el puerto y deja terminar las peticiones en curso antes de salir.
   shutdown: graceful
+  tomcat:
+    mbeanregistry:
+      # Sin los MBeans, Micrometer solo publica sesiones y no los hilos del pool.
+      enabled: true
   servlet:
     session:
       timeout: ${SESSION_TIMEOUT:8h}
