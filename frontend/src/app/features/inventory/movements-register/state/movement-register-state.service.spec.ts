@@ -74,9 +74,9 @@ describe('MovementRegisterStateService', () => {
 
     state.loadFormOptions();
 
-    expect(warehouseService.getAll).toHaveBeenCalledWith(1, 200, true);
-    expect(productService.getAll).toHaveBeenCalledWith(1, 200, true);
-    expect(supplierService.getAll).toHaveBeenCalledWith(1, 200, true);
+    expect(warehouseService.getAll).toHaveBeenCalledWith(1, 100, true);
+    expect(productService.getAll).toHaveBeenCalledWith(1, 100, true);
+    expect(supplierService.getAll).toHaveBeenCalledWith(1, 100, true);
 
     expect(state.warehouses()).toEqual([
       { value: 'wh-1', label: 'Bodega principal', sublabels: ['BOD-01', 'Sede norte'] },

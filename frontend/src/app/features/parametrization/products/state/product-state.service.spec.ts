@@ -117,9 +117,9 @@ describe('ProductStateService', () => {
 
     state.loadFormDependencies();
 
-    expect(categoryService.getAll).toHaveBeenCalledWith(1, 1000, true);
-    expect(unitService.getAll).toHaveBeenCalledWith(1, 1000, true);
-    expect(supplierService.getAll).toHaveBeenCalledWith(1, 1000, true);
+    expect(categoryService.getAll).toHaveBeenCalledWith(1, 100, true);
+    expect(unitService.getAll).toHaveBeenCalledWith(1, 100, true);
+    expect(supplierService.getAll).toHaveBeenCalledWith(1, 100, true);
     expect(state.categories()).toEqual([category()]);
     expect(state.units()).toEqual([unit()]);
     expect(state.suppliers()).toEqual([supplier()]);

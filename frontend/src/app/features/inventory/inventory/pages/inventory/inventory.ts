@@ -177,7 +177,7 @@ export class InventoryComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.warehouseService.getAll(1, 200).subscribe({
+    this.warehouseService.getAll(1, 100).subscribe({
       next: (response) => this.warehouses.set(response.data.items),
     });
   }
