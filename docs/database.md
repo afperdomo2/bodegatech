@@ -106,8 +106,15 @@ Lectura rápida:
 | `inventory_movements` | `type`, `warehouse_id`, `supplier_id`, `reference_document`, `observations` | `warehouse_id` obligatorio (sin cascade); `supplier_id` opcional con **SET NULL** |
 | `movement_details` | `movement_id`, `product_id`, `quantity`, `previous_stock`, `current_stock` | FK al movimiento con **ON DELETE CASCADE**; FK a producto **sin** cascade; sin UNIQUE `(movement_id, product_id)` |
 
+### 🔁 Infraestructura
+
+| Tabla | Columnas relevantes | Restricciones |
+|-------|--------------------|---------------|
+| `idempotency_keys` | `user_id`, `method`, `path`, `idempotency_key`, `request_hash`, `status`, `response_code`, `response_body`, `created_at`, `expires_at` | PK `(user_id, method, path, idempotency_key)`; FK a `users` con **ON DELETE CASCADE**; `status` en (`PROCESSING`, `COMPLETED`, `FAILED`); `response_body` JSONB; índice por `expires_at` |
+
 > **Convención de auditoría:** todas las tablas anteriores llevan `created_at`, `updated_at` y
-> `version`, salvo `product_images` (solo `created_at`).
+> `version`, salvo `product_images` (solo `created_at`) e `idempotency_keys` (solo `created_at` y
+> `expires_at`: es estado efímero de infraestructura, no un agregado de negocio).
 
 ---
 
@@ -264,6 +271,8 @@ Además de la PK, cuentan los índices implícitos de cada UNIQUE. Eso deja **7 
 | `V20261130001` | `create_users_and_remember_me.sql` | `users` + `persistent_logins` |
 | `V20261130002` | `user_roles_soft_delete_and_last_login.sql` | `user_roles`, `last_login_at`, `deleted_at` |
 | `V20261201001` | `add_idx_inventory_movements_created_at.sql` | Índice `created_at` para el resumen del dashboard |
+| `V20261202001` | `add_supervisor_and_consultor_roles.sql` | Roles `SUPERVISOR` y `CONSULTOR` |
+| `V20261204001` | `create_idempotency_keys.sql` | `idempotency_keys` (ADR-0033) |
 
 Orden de aplicación: el de los `include` en `db.changelog-master.yaml`, que es cronológico.
 Nunca se modifica un archivo ya aplicado (ver

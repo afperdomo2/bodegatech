@@ -42,6 +42,42 @@ callback interno también usan `ProblemDetail`.
 - El resto de `/api/**` exige sesión: `401` `ProblemDetail` sin ella.
 - Usuario sin permisos o CSRF inválido → `403` `ProblemDetail`.
 
+## Idempotencia en POST
+
+Los `POST` de escritura pueden reintentarse sin duplicar el efecto. El cliente envía
+`Idempotency-Key` con un identificador de **la intención**, no de la petición: si la
+respuesta se pierde y se reintenta, se reutiliza la misma clave.
+
+| | |
+|---|---|
+| Cabecera | `Idempotency-Key` |
+| Formato | `[A-Za-z0-9._-]{1,64}` (la SPA usa UUID v4) |
+| Obligatoria en | `POST /api/movements` |
+| Sin cabecera o formato inválido | `400` `problem+json` con `errors["Idempotency-Key"]` |
+
+| Situación | Respuesta |
+|---|---|
+| Clave nueva | Ejecuta y devuelve el status real (`201`) |
+| Reintento: misma clave y mismo cuerpo, ya completada | **Mismo status y body** de la primera vez + `Idempotency-Replayed: true` |
+| Misma clave con **otro cuerpo** | `409` (`type: conflict`, detalle "La clave ya se usó con un cuerpo distinto") |
+| Misma clave mientras la original sigue ejecutándose | `409` (`type: conflict`, detalle "Hay otra petición idéntica en curso") |
+
+La ventana es de **24 h** para respuestas completadas; una ejecución en curso se
+considera abandonada a los 5 min. La clave se guarda por usuario, método y ruta: la
+misma clave en otro endpoint no devuelve la respuesta equivocada.
+
+### Cómo adoptarlo en un formulario nuevo
+
+1. Backend: añadir la ruta a `IdempotencyFilter.REQUIRED_PATHS` (una línea).
+2. Controlador: recibir `@RequestHeader(IdempotencyKeys.HEADER)` y llamar
+   `IdempotencyKeys.requireValid(...)` al inicio.
+3. Frontend: generar `crypto.randomUUID()` en el state service al primer envío,
+   conservarla mientras el cuerpo no cambie, limpiarla tras un `2xx` y pasarla al
+   `ApiService.post(endpoint, body, { 'Idempotency-Key': key })`.
+
+No hay variable de entorno ni interruptor: el mecanismo siempre está activo. Ver
+[ADR-0033](adr/0033-idempotencia-en-post-con-tabla-de-claves.md).
+
 ## Roles
 
 Los roles son `ADMIN`, `SUPERVISOR`, `OPERADOR` y `CONSULTOR`. Cada endpoint declara sus

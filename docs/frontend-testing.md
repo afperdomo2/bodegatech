@@ -6,21 +6,21 @@
 >
 > **Backend:** ver [`docs/testing.md`](testing.md).
 
-Última actualización: **2026-12-02**
+Última actualización: **2026-12-04**
 
 ## 1. Estado actual
 
 | Métrica | Valor |
 |---|---|
 | Archivos de test | 104 |
-| Tests definidos | 638 |
-| Tests ejecutados | 638 |
+| Tests definidos | 644 |
+| Tests ejecutados | 644 |
 | Tests omitidos | 0 |
 | Fallos | 0 |
-| Cobertura de líneas | 87.9% (4398/5003) |
-| Cobertura de ramas | 81.97% (3057/3729) |
-| Cobertura de statements | 87.0% (5456/6271) |
-| Cobertura de funciones | 82.52% (1181/1431) |
+| Cobertura de líneas | 87.93% (4410/5015) |
+| Cobertura de ramas | 82.02% (3067/3739) |
+| Cobertura de statements | 87.03% (5469/6284) |
+| Cobertura de funciones | 82.55% (1183/1433) |
 | Umbral | 85% líneas / 75% ramas (+ 80 statements / 75 funciones) |
 
 Verificado con `pnpm test:coverage` (Vitest 4.1.5, v8).
@@ -32,9 +32,9 @@ Sobre **todo** `src/**` la cobertura se mantiene por encima del umbral configura
 
 | Capa | Archivos | Tests | Dónde |
 |---|---:|---:|---|
-| Servicios HTTP | 12 | 75 | `core/services/*.spec.ts` |
+| Servicios HTTP | 12 | 77 | `core/services/*.spec.ts` |
 | Auth y seguridad | 6 | 28 | `core/auth/*.spec.ts`, `core/auth/permissions.spec.ts`, `features/auth/components/auth-shell` |
-| State services | 11 | 91 | `features/**/state/*.spec.ts` |
+| State services | 11 | 95 | `features/**/state/*.spec.ts` |
 | Servicios de UI | 2 | 16 | `shared/services/{modal,toast}.service.spec.ts` |
 | Utilidades, constantes e interceptor | 4 | 38 | `core/utils`, `core/constants`, `core/interceptors` |
 | Configuración runtime | 1 | 4 | `core/config/*.spec.ts` |
@@ -42,7 +42,7 @@ Sobre **todo** `src/**` la cobertura se mantiene por encima del umbral configura
 | Forms y modales de feature | 23 | 111 | `features/**/components/*.spec.ts` |
 | Páginas smart | 14 | 143 | `features/**/pages/*.spec.ts` |
 | Rutas y root | 9 | 22 | `app.routes`, `app`, `features/**/*.routes.spec.ts` |
-| **Total** | **104** | **638** | |
+| **Total** | **104** | **644** | |
 
 ### Definición de terminado (DoD)
 
@@ -56,18 +56,18 @@ Sobre **todo** `src/**` la cobertura se mantiene por encima del umbral configura
 
 ## 2. Inventario de suites
 
-### Servicios HTTP (12 archivos, 75 tests)
+### Servicios HTTP (12 archivos, 77 tests)
 
 | Archivo | Tests | Qué cubre |
 |---|---:|---|
-| `core/services/api.spec.ts` | 7 | URL base en los 5 verbos, body, propagación de errores |
+| `core/services/api.spec.ts` | 8 | URL base en los 5 verbos, body, cabeceras opcionales y propagación de errores |
 | `core/services/product.service.spec.ts` | 8 | Listado con defaults y `isActive`, stats, detalle, CRUD |
 | `core/services/unit.service.spec.ts` | 10 | Filtros (`isActive`/`isBase`/`type`), base units, CRUD, `related` |
 | `core/services/category.service.spec.ts` | 8 | Listado, stats, detalle, CRUD |
 | `core/services/supplier.service.spec.ts` | 8 | Listado, stats, detalle, CRUD |
 | `core/services/warehouse.service.spec.ts` | 8 | Listado, stats, detalle, CRUD |
 | `core/services/inventory.service.spec.ts` | 6 | Filtros por bodega/producto/stock bajo, stats, detalle |
-| `core/services/movement.service.spec.ts` | 4 | Listado paginado, create, detalle |
+| `core/services/movement.service.spec.ts` | 5 | Listado paginado, create con y sin `Idempotency-Key`, detalle |
 | `core/services/product-image.service.spec.ts` | 6 | Presigned, PUT a S3, confirm, set-main, delete |
 | `core/services/user.service.spec.ts` | 6 | Listado, stats, detalle y CRUD |
 | `core/services/dashboard.service.spec.ts` | 2 | Resumen con 7 días por defecto y días explícitos |
@@ -84,7 +84,7 @@ Sobre **todo** `src/**` la cobertura se mantiene por encima del umbral configura
 | `core/auth/role.guard.spec.ts` | 3 | Roles permitidos, denegación y redirección |
 | `features/auth/components/auth-shell/auth-shell.spec.ts` | 1 | Marca, título, subtítulo y contenido proyectado |
 
-### State services y servicios de UI (13 archivos, 107 tests)
+### State services y servicios de UI (13 archivos, 111 tests)
 
 | Archivo | Tests | Qué cubre |
 |---|---:|---|
@@ -93,7 +93,7 @@ Sobre **todo** `src/**` la cobertura se mantiene por encima del umbral configura
 | `warehouses/state/warehouse-state.service.spec.ts` | 10 | Listado, stats, CRUD, errores |
 | `categories/state/category-state.service.spec.ts` | 10 | Idem |
 | `suppliers/state/supplier-state.service.spec.ts` | 9 | Idem |
-| `movements-register/state/*.spec.ts` | 9 | Opciones del formulario, `createMovement`, errores |
+| `movements-register/state/*.spec.ts` | 13 | Opciones del formulario, `createMovement`, errores y ciclo de vida de la clave de idempotencia |
 | `inventory/state/inventory-state.service.spec.ts` | 7 | Filtros, paginación, detalle |
 | `movements/state/movement-state.service.spec.ts` | 6 | Filtros, detalle |
 | `admin/users/state/user-state.service.spec.ts` | 5 | Listado, errores, CRUD y detalle |
@@ -175,7 +175,7 @@ Sobre **todo** `src/**` la cobertura se mantiene por encima del umbral configura
 
 | Grupo | Líneas | Ramas | Archivos |
 |---|---:|---:|---:|
-| `core/services` | 99.2% | 94.6% | 12 |
+| `core/services` | 99.2% | 94.8% | 12 |
 | `core/auth` | 97.6% | 91.3% | 5 |
 | `core/utils` | 100% | 100% | 2 |
 | `core/constants` | 100% | 92.3% | 3 |
@@ -184,7 +184,7 @@ Sobre **todo** `src/**` la cobertura se mantiene por encima del umbral configura
 | `core/components` | 100% | 100% | 1 |
 | `shared/services` | 100% | 100% | 2 |
 | `shared/components` | 92.4% | 90.7% | 18 |
-| `features/state` | 96.5% | 89.4% | 11 |
+| `features/state` | 96.5% | 89.6% | 11 |
 | `features/components` | 90.1% | 80.9% | 25 |
 | `features/pages` | 74.7% | 72.4% | 14 |
 | `features/routes` | 86.7% | n/a | 8 |

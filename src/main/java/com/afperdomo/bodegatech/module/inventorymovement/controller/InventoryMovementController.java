@@ -5,6 +5,7 @@ import com.afperdomo.bodegatech.module.inventorymovement.dto.request.CreateMovem
 import com.afperdomo.bodegatech.module.inventorymovement.dto.response.InventoryMovementDto;
 import com.afperdomo.bodegatech.module.inventorymovement.dto.response.InventoryMovementSummaryDto;
 import com.afperdomo.bodegatech.module.inventorymovement.service.InventoryMovementService;
+import com.afperdomo.bodegatech.common.idempotency.IdempotencyKeys;
 import com.afperdomo.bodegatech.common.response.ApiResponse;
 import com.afperdomo.bodegatech.common.response.PagedResponse;
 import com.afperdomo.bodegatech.common.util.Pagination;
@@ -85,17 +86,20 @@ public class InventoryMovementController {
     @PostMapping
     @PreAuthorize("hasAnyRole('ADMIN','SUPERVISOR','OPERADOR')")
     @ApiAccess(roles = {UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.OPERADOR})
-    @Operation(summary = "Crear movimiento", description = "Crea un nuevo movimiento de inventario con sus detalles y actualiza el stock en inventory. OPERADOR solo puede registrar entradas, salidas y traslados; los ajustes quedan para ADMIN y SUPERVISOR.")
+    @Operation(summary = "Crear movimiento", description = "Crea un nuevo movimiento de inventario con sus detalles y actualiza el stock en inventory. Requiere la cabecera `Idempotency-Key`: reintentar con la misma clave y el mismo cuerpo devuelve el movimiento ya creado sin volver a mover stock. OPERADOR solo puede registrar entradas, salidas y traslados; los ajustes quedan para ADMIN y SUPERVISOR.")
     @ApiResponses(value = {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Movimiento creado exitosamente"),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Datos inválidos"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Datos inválidos o cabecera Idempotency-Key ausente o mal formada"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Bodega, producto o proveedor no encontrado"),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Stock insuficiente para el movimiento"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Stock insuficiente, clave reutilizada con otro cuerpo u operación idéntica en curso"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "500", description = "Error interno del servidor")
     })
     public ResponseEntity<ApiResponse<InventoryMovementDto>> createMovement(
+            @Parameter(description = "Clave de idempotencia: 1-64 caracteres [A-Za-z0-9._-]. Reintentar con la misma clave y cuerpo no duplica el movimiento", required = true, example = "3f1a2b4c-5d6e-4f70-8a91-b2c3d4e5f607")
+            @RequestHeader(name = IdempotencyKeys.HEADER, required = false) String idempotencyKey,
             @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Datos del movimiento a crear", required = true)
             @Valid @RequestBody CreateMovementRequest request) {
+        IdempotencyKeys.requireValid(idempotencyKey);
         InventoryMovementDto result = movementService.createMovement(request);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success("Movimiento de inventario creado exitosamente", result));

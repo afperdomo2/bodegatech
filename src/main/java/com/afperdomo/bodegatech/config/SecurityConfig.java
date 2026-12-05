@@ -1,6 +1,10 @@
 package com.afperdomo.bodegatech.config;
 
+import com.afperdomo.bodegatech.common.idempotency.IdempotencyFilter;
+import com.afperdomo.bodegatech.common.idempotency.IdempotencyKeyRepository;
+import com.afperdomo.bodegatech.module.user.repository.UserRepository;
 import jakarta.servlet.DispatcherType;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -20,6 +24,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.authentication.logout.CompositeLogoutHandler;
 import org.springframework.security.web.authentication.logout.CookieClearingLogoutHandler;
 import org.springframework.security.web.authentication.logout.LogoutHandler;
@@ -37,9 +42,11 @@ import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.session.HttpSessionEventPublisher;
 import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.servlet.HandlerExceptionResolver;
 import tools.jackson.databind.ObjectMapper;
 
 import javax.sql.DataSource;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 
@@ -136,6 +143,10 @@ public class SecurityConfig {
             RateLimitProperties rateLimitProperties,
             ClientIpResolver clientIpResolver,
             ObjectMapper objectMapper,
+            IdempotencyKeyRepository idempotencyKeyRepository,
+            UserRepository userRepository,
+            @Qualifier("handlerExceptionResolver") HandlerExceptionResolver handlerExceptionResolver,
+            Clock clock,
             @Value("${app.security.csrf-cookie-domain:}") String csrfCookieDomain) throws Exception {
 
         CookieCsrfTokenRepository csrfTokenRepository = CookieCsrfTokenRepository.withHttpOnlyFalse();
@@ -152,6 +163,11 @@ public class SecurityConfig {
                 .addFilterBefore(
                         new RateLimitFilter(rateLimitProperties, clientIpResolver, objectMapper),
                         UsernamePasswordAuthenticationFilter.class)
+                // Después de autorizar: el filtro necesita el usuario autenticado y la CSRF ya validada.
+                .addFilterAfter(
+                        new IdempotencyFilter(idempotencyKeyRepository, userRepository,
+                                handlerExceptionResolver, clock),
+                        AuthorizationFilter.class)
                 .csrf(csrf -> csrf
                         .spa()
                         .csrfTokenRepository(csrfTokenRepository)

@@ -13,17 +13,17 @@
 
 | Métrica | Valor |
 |---|---|
-| Archivos de test | 75 |
-| Tests definidos | 576 |
-| Tests ejecutados | 576 |
+| Archivos de test | 80 |
+| Tests definidos | 608 |
+| Tests ejecutados | 608 |
 | Tests omitidos | 0 |
 | Fallos | 0 |
-| Tests unitarios | 398 |
-| Tests de contrato HTTP | 86 |
-| Tests de integración | 91 |
+| Tests unitarios | 420 |
+| Tests de contrato HTTP | 88 |
+| Tests de integración | 99 |
 | Smoke | 1 |
-| Cobertura de líneas (JaCoCo) | 96.1% |
-| Cobertura de ramas (JaCoCo) | 85.8% |
+| Cobertura de líneas (JaCoCo) | 95.9% |
+| Cobertura de ramas (JaCoCo) | 85.6% |
 
 Verificado con `./gradlew test jacocoTestReport jacocoTestCoverageVerification` (Docker en ejecución).
 Duración aproximada: **85 s** incluyendo el reporte y la verificación de cobertura.
@@ -32,15 +32,15 @@ Duración aproximada: **85 s** incluyendo el reporte y la verificación de cober
 
 | Técnica | Tests | Dónde |
 |---|---|---|
-| Unitarios sin Mockito | 158 | SKU, paginación, ordenamiento, errores, límite de body, API key, entry points, rate limiting, Swagger, mappers y correlación |
-| Unitarios con Mockito | 240 | Servicios, controladores, auth, usuarios e imágenes |
-| Contrato HTTP (`@WebMvcTest`) | 86 | Todos los controladores, incluidos auth, usuarios y límite de body |
-| Integración con Testcontainers | 91 | Repositorios, Specifications, Actuator, seguridad, rate limiting, autorización y seed |
+| Unitarios sin Mockito | 162 | SKU, paginación, ordenamiento, errores, límite de body, API key, entry points, rate limiting, Swagger, mappers, idempotencia y correlación |
+| Unitarios con Mockito | 258 | Servicios, controladores, auth, usuarios, imágenes y filtro de idempotencia |
+| Contrato HTTP (`@WebMvcTest`) | 88 | Todos los controladores, incluidos auth, usuarios, límite de body y cabecera `Idempotency-Key` |
+| Integración con Testcontainers | 99 | Repositorios, Specifications, Actuator, seguridad, rate limiting, autorización, idempotencia y seed |
 | Smoke | 1 | Arranque del contexto completo |
 
 ## 2. Inventario de suites
 
-### Unitarios (379)
+### Unitarios (420)
 
 | Archivo | Tests | Qué cubre |
 |---|---|---|
@@ -52,6 +52,9 @@ Duración aproximada: **85 s** incluyendo el reporte y la verificación de cober
 | `common/specification/TextSearchTest` | 3 | Patrón `LIKE` nulo, vacío y normalizado |
 | `common/logging/LevelColorConverterTest` | 7 | Nivel → ANSI y respeto de `ansi.enabled` |
 | `common/observability/RequestIdFilterTest` | 5 | Genera o reutiliza el id, valida la cabecera y limpia el MDC |
+| `common/idempotency/IdempotencyKeysTest` | 4 | Formato de `Idempotency-Key` y huella SHA-256 de método, ruta y cuerpo |
+| `common/idempotency/IdempotencyFilterTest` | 17 | Reserva, replay, 409 por cuerpo distinto o ejecución en curso, liberación en 4xx, `FAILED` en 5xx, carrera y cuerpo vacío |
+| `common/idempotency/IdempotencyCleanupJobTest` | 1 | Purga de claves vencidas con reloj inyectado |
 | `common/observability/BusinessMetricsTest` | 4 | Contador por tipo, gauges desde repositorios y fallo de BD |
 | `common/exception/GlobalExceptionHandlerTest` | 37 | `ProblemDetail`, traducción de tipos, parámetros inválidos, 405/415/413, ramas de SpringDoc, errores de auth y 404 de ruta inexistente |
 | `config/ApiKeyInterceptorTest` | 8 | Header `X-Internal-Api-Key`, 403 `ProblemDetail`, comparación en tiempo constante y clave vacía al arrancar |
@@ -85,7 +88,7 @@ Duración aproximada: **85 s** incluyendo el reporte y la verificación de cober
 | `module/inventorymovement/mapper/InventoryMovementMapperTest` | 7 | Resumen, detalles, URLs y nulls |
 | `module/product/mapper/ProductMapperTest` | 8 | Relaciones, imágenes READY, URLs y nulls |
 
-### Contrato HTTP (85)
+### Contrato HTTP (88)
 
 | Archivo | Tests | Qué cubre |
 |---|---|---|
@@ -97,7 +100,7 @@ Duración aproximada: **85 s** incluyendo el reporte y la verificación de cober
 | `module/warehouse/WarehouseApiContractTest` | 4 | list/create/get y código duplicado |
 | `module/unit/MeasurementUnitApiContractTest` | 4 | list/create/get/related |
 | `module/inventory/InventoryApiContractTest` | 4 | list con filtros, get y 404 |
-| `module/inventorymovement/InventoryMovementApiContractTest` | 4 | create, get y stock insuficiente |
+| `module/inventorymovement/InventoryMovementApiContractTest` | 6 | create (con y sin `Idempotency-Key`), get y stock insuficiente |
 | `module/product/ProductImageApiContractTest` | 5 | presigned, confirm, set-main, get y delete |
 | `common/observability/DemoErrorApiContractTest` | 1 | Endpoint de demo: 500 `ProblemDetail` en dev |
 | `module/auth/AuthApiContractTest` | 16 | Registro, login, `/me`, perfil, contraseña, logout, 400, 401, 403, 405, 409, 415 y 429 |
@@ -105,7 +108,7 @@ Duración aproximada: **85 s** incluyendo el reporte y la verificación de cober
 | `module/dashboard/DashboardApiContractTest` | 3 | Envelope, 400 de `days` fuera de rango y 500 `ProblemDetail` |
 | `module/report/ReportApiContractTest` | 3 | Envelope, 400 de `days` fuera de rango y 500 `ProblemDetail` |
 
-### Integración (90)
+### Integración (99)
 
 | Archivo | Tests | Qué cubre |
 |---|---|---|
@@ -118,6 +121,8 @@ Duración aproximada: **85 s** incluyendo el reporte y la verificación de cober
 | `module/inventorymovement/InventoryMovementRepositoryTest` | 2 | Movimientos con bodega, proveedor y conteo; detalle con productos, sin N+1 |
 | `module/inventorymovement/InventoryMovementSpecificationsTest` | 5 | Filtros por documento, observaciones, bodega, proveedor y búsqueda vacía |
 | `common/observability/ActuatorHealthIntegrationTest` | 7 | Health, liveness, readiness, Swagger, Prometheus y puerto de management |
+| `common/idempotency/IdempotencyKeyRepositoryTest` | 5 | Clave compuesta, JSONB, rechazo de duplicado, misma clave en otra ruta y purga por `expires_at` |
+| `common/idempotency/IdempotencyIntegrationTest` | 3 | Replay sin duplicar movimiento ni stock, cuerpo distinto → 409 y cabecera ausente → 400 |
 | `module/auth/AuthSecurityIntegrationTest` | 7 | 401, registro/login, `/me`, perfil, contraseña propia, logout y CSRF |
 | `module/auth/RateLimitIntegrationTest` | 1 | Ráfaga de login desde una IP: 429 del filtro real, `Retry-After` y cabecera CORS conservada |
 | `module/user/UserSecurityIntegrationTest` | 5 | ADMIN/OPERADOR, creación y revocación de sesión |
@@ -160,11 +165,11 @@ Duración aproximada: **85 s** incluyendo el reporte y la verificación de cober
 
 | Contador | Cobertura |
 |---|---|
-| Líneas | 96.1% (2123/2209) |
-| Ramas | 85.8% (627/731) |
-| Instrucciones | 96.5% (9649/9997) |
-| Métodos | 93.9% (491/523) |
-| Clases | 100% (99/99) |
+| Líneas | 95.9% (2264/2361) |
+| Ramas | 85.6% (665/777) |
+| Instrucciones | 96.1% (10197/10607) |
+| Métodos | 93.2% (517/555) |
+| Clases | 100% (106/106) |
 
 El reporte excluye `**/*MapperImpl*.class` (código generado por MapStruct). Los
 mappers con lógica propia (`ProductMapper`, `InventoryMapper`,
@@ -247,7 +252,7 @@ make test                  # backend + frontend
 > separar por tipo usa **el sufijo**, no el paquete: `module.product.*` mezcla
 > unitarios, contrato y repositorio.
 
-### Unitarios — 391 tests, sin Docker
+### Unitarios — 413 tests, sin Docker
 
 ```bash
 ./gradlew test \
@@ -256,12 +261,13 @@ make test                  # backend + frontend
   --tests "*MapperTest" \
   --tests "com.afperdomo.bodegatech.common.util.*" \
   --tests "com.afperdomo.bodegatech.common.exception.*" \
+  --tests "com.afperdomo.bodegatech.common.idempotency.*" \
   --tests "com.afperdomo.bodegatech.config.*"
 ```
 
 `*ServiceTest` también incluye `ProductImageServiceTest`.
 
-### Contrato HTTP — 86 tests, sin Docker
+### Contrato HTTP — 88 tests, sin Docker
 
 ```bash
 ./gradlew test \
@@ -269,7 +275,7 @@ make test                  # backend + frontend
   --tests "*SecurityTest"
 ```
 
-### Repositorios y Specifications — 59 tests, con Docker
+### Repositorios y Specifications — 64 tests, con Docker
 
 ```bash
 ./gradlew test \
@@ -277,7 +283,7 @@ make test                  # backend + frontend
   --tests "*SpecificationsTest"
 ```
 
-### Integración (Actuator, seguridad, rate limiting, autorización y seed) — 32 tests, con Docker
+### Integración (Actuator, seguridad, rate limiting, autorización, idempotencia y seed) — 35 tests, con Docker
 
 ```bash
 ./gradlew test --tests "*IntegrationTest"
@@ -289,7 +295,7 @@ make test                  # backend + frontend
 ./gradlew test --tests "*ApplicationTests"
 ```
 
-### Suite completa — 576 tests, con Docker
+### Suite completa — 608 tests, con Docker
 
 ```bash
 ./gradlew test

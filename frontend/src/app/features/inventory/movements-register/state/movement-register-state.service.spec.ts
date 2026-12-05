@@ -155,12 +155,59 @@ describe('MovementRegisterStateService', () => {
 
     state.createMovement(createRequest);
 
-    expect(movementService.create).toHaveBeenCalledWith(createRequest);
+    expect(movementService.create).toHaveBeenCalledWith(createRequest, expect.any(String));
     expect(state.operationSuccess()).toBe(1);
     expect(state.isSubmitting()).toBe(false);
     expect(state.fieldErrors()).toEqual({});
     expect(state.generalError()).toBeNull();
     expect(state.hasError()).toBe(false);
+  });
+
+  it('createMovement reutiliza la clave de idempotencia al reintentar el mismo cuerpo', () => {
+    movementService.create.mockReturnValue(
+      throwError(() => appError({ status: 0, message: 'Sin conexión' })),
+    );
+    state.createMovement(createRequest);
+
+    movementService.create.mockReturnValue(of(ok(movement())));
+    state.createMovement(createRequest);
+
+    const firstKey = movementService.create.mock.calls[0][1];
+    const secondKey = movementService.create.mock.calls[1][1];
+    expect(secondKey).toBe(firstKey);
+  });
+
+  it('createMovement genera una clave nueva cuando cambia el cuerpo', () => {
+    movementService.create.mockReturnValue(of(ok(movement())));
+    state.createMovement(createRequest);
+    state.createMovement({ ...createRequest, details: [{ productId: 'prod-1', quantity: 3 }] });
+
+    const firstKey = movementService.create.mock.calls[0][1];
+    const secondKey = movementService.create.mock.calls[1][1];
+    expect(secondKey).not.toBe(firstKey);
+  });
+
+  it('createMovement genera una clave nueva tras un envío correcto', () => {
+    movementService.create.mockReturnValue(of(ok(movement())));
+    state.createMovement(createRequest);
+    state.createMovement(createRequest);
+
+    const firstKey = movementService.create.mock.calls[0][1];
+    const secondKey = movementService.create.mock.calls[1][1];
+    expect(secondKey).not.toBe(firstKey);
+  });
+
+  it('createMovement ignora un segundo envío mientras hay uno en vuelo', () => {
+    const request$ = new Subject<unknown>();
+    movementService.create.mockReturnValue(request$);
+
+    state.createMovement(createRequest);
+    state.createMovement(createRequest);
+
+    expect(movementService.create).toHaveBeenCalledTimes(1);
+
+    request$.next(ok(movement()));
+    request$.complete();
   });
 
   it('createMovement marca isSubmitting mientras la petición está en vuelo', () => {

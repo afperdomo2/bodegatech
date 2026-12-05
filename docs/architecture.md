@@ -174,6 +174,7 @@ Los DTOs nunca exponen entidades. `ProductDetail` (`GET /api/products/{id}`) inc
 | `util/S3PresignedUrlGenerator` | Firma de URLs de subida | Expiración configurable (`app.aws.s3.*`) |
 | `logging/LevelColorConverter` | Color ANSI por nivel para el patrón de consola de `dev` | Registrado como `%levelColor` en `logback-spring.xml`; respeta `spring.output.ansi.enabled` |
 | `observability/RequestIdFilter` | `requestId` por petición en el MDC y en `X-Request-Id` | Todas las líneas de una petición comparten id; es correlación, no idempotencia |
+| `idempotency/IdempotencyFilter` | Reserva y repetición de respuestas de POST con `Idempotency-Key` | Reintentar no duplica el efecto; estado en `idempotency_keys` (ADR-0033) |
 
 Mapeo excepción → respuesta (`GlobalExceptionHandler`):
 
@@ -468,6 +469,7 @@ Detalles que el diagrama no muestra:
 | IAM | `s3:PutObject`, `s3:GetObject`, `s3:DeleteObject` sobre `/products/*`; la Lambda además `GetObject`/`PutObject` sobre el mismo prefijo |
 | CORS | `app.cors.*` (`CORS_ALLOWED_ORIGINS`, métodos, headers, credenciales, `max-age`) |
 | Rate limiting | `RateLimitFilter` limita por IP login/registro (429 + `Retry-After`); `LoginThrottleService` limita los fallos por cuenta. Ambos en memoria, por instancia. Ver [ADR-0032](adr/0032-rate-limiting-y-proteccion-de-fuerza-bruta.md) |
+| Idempotencia | `IdempotencyFilter` exige `Idempotency-Key` en `POST /api/movements` y repite la respuesta guardada en `idempotency_keys`; reintentar no duplica el efecto. Ver [ADR-0033](adr/0033-idempotencia-en-post-con-tabla-de-claves.md) |
 | Errores | `ProblemDetail` sin stacktrace ni detalles internos; 500 con mensaje genérico |
 
 La API key es un secreto compartido: sirve para callbacks máquina→máquina, **no** sustituye a

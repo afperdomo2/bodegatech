@@ -117,6 +117,7 @@ class EndpointAuthorizationIntegrationTest extends AbstractPostgresIntegrationSu
         mockMvc.perform(post("/api/movements")
                         .session(session)
                         .with(csrf())
+                        .header("Idempotency-Key", UUID.randomUUID().toString())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -135,6 +136,7 @@ class EndpointAuthorizationIntegrationTest extends AbstractPostgresIntegrationSu
         mockMvc.perform(post("/api/movements")
                         .session(session)
                         .with(csrf())
+                        .header("Idempotency-Key", UUID.randomUUID().toString())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {

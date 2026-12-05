@@ -14,8 +14,12 @@ import type { SortDirection } from '../utils/query-params.utils';
 export class MovementService {
   private api = inject(ApiService);
 
-  create(request: CreateMovementRequest) {
-    return this.api.post<ApiResponse<InventoryMovementDto>>('/movements', request);
+  create(request: CreateMovementRequest, idempotencyKey?: string) {
+    return this.api.post<ApiResponse<InventoryMovementDto>>(
+      '/movements',
+      request,
+      idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+    );
   }
 
   getAll(

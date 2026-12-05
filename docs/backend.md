@@ -202,6 +202,12 @@ Si hay diferencia de nombres entre entidad y DTO (ej: `isBase` → `isBaseUnit`)
   y revoca las demás sesiones y remember-me mediante `SessionRevocationService`.
 - **Protección:** todo `/api/**` exige sesión salvo login/registro y el callback de Lambda,
   que sigue protegido por `X-Internal-Api-Key`.
+- **Idempotencia:** `IdempotencyFilter` (al final de la cadena de seguridad) exige
+  `Idempotency-Key` en `POST /api/movements` y guarda la respuesta en `idempotency_keys`
+  para repetirla sin volver a ejecutar el efecto. Estados `PROCESSING`/`COMPLETED`/`FAILED`,
+  24 h de ventana y purga diaria con `IdempotencyCleanupJob`. Ver
+  [`api-conventions.md`](api-conventions.md) → **Idempotencia en POST** y
+  [ADR-0033](adr/0033-idempotencia-en-post-con-tabla-de-claves.md).
 - **Rate limiting:** `RateLimitFilter` limita por IP `POST /api/auth/login` y
   `POST /api/auth/register` (`RATE_LIMIT_*`); `LoginThrottleService` cuenta los fallos por
   cuenta (`APP_AUTH_MAX_FAILED_ATTEMPTS` / `APP_AUTH_LOCKOUT_MINUTES`). Ambos responden
