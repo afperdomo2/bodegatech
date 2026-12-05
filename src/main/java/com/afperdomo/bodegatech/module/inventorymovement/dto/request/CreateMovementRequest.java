@@ -2,6 +2,7 @@ package com.afperdomo.bodegatech.module.inventorymovement.dto.request;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -43,10 +44,12 @@ public class CreateMovementRequest {
     @Schema(description = "Número de documento de referencia (factura, remisión, etc.)", example = "FAC-00123")
     private String referenceDocument;
 
+    @Size(max = 2000, message = "Las observaciones no pueden superar los 2000 caracteres")
     @Schema(description = "Observaciones adicionales", example = "Entrada de mercancía según factura FAC-00123")
     private String observations;
 
     @NotEmpty(message = "Debe incluir al menos un detalle")
+    @Size(max = 100, message = "Un movimiento no puede tener más de 100 detalles")
     @Valid
     @Schema(description = "Lista de detalles del movimiento")
     private List<MovementDetailRequest> details;
@@ -64,6 +67,7 @@ public class CreateMovementRequest {
 
         @NotNull(message = "La cantidad es obligatoria")
         @Positive(message = "La cantidad debe ser mayor a cero")
+        @Digits(integer = 15, fraction = 4, message = "La cantidad admite máximo 15 enteros y 4 decimales")
         @Schema(description = "Cantidad del producto", example = "50.0000")
         private java.math.BigDecimal quantity;
     }

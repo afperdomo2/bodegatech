@@ -18,6 +18,7 @@ import java.util.UUID;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -138,5 +139,22 @@ class ProductImageApiContractTest {
                 .andExpect(content().string(""));
 
         verify(productImageService).deleteImage(productId, imageId);
+    }
+
+    @Test
+    void generatePresignedUrlsWithTooLongFileNameReturnsBadRequest() throws Exception {
+        UUID productId = UUID.randomUUID();
+        String body = """
+                {"fileNames": ["%s.jpg"]}
+                """.formatted("a".repeat(256));
+
+        mockMvc.perform(post(BASE_PATH + "/presigned", productId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errors").exists());
+
+        verify(productImageService, never()).generatePresignedUrls(any(), anyList());
     }
 }

@@ -155,14 +155,21 @@ Query params estándar, iguales en todos los listados:
 | `size` | Entero entre 1 y 100. |
 | `sortBy` | Uno de los campos permitidos del recurso. |
 | `direction` | `ASC`/`DESC`, sin distinguir mayúsculas. |
+| `q` | Texto de búsqueda libre, máximo 200 caracteres. |
 
 Un valor fuera de esas reglas responde **400** con `errors.<param>`. `sortBy`
 nunca cae en un campo por defecto: un valor desconocido es 400.
 `direction` acepta `asc` y `ASC`; `sideways` es 400.
 
+Un campo JSON que no existe en el DTO también es **400**: el body se valida
+contra el contrato (`fail-on-unknown-properties`) y el error aparece en
+`errors.<campo>`. Los campos de texto respetan el límite de su columna y de su
+regla de negocio; un valor demasiado largo es 400, no un 500 de base de datos.
+
 Filtros comunes: `isActive` (tri-estado: `true`/`false`/omitido), `q` (búsqueda
-libre), `warehouseId`, `productId`, `lowStock`, `role`, `type`, `isBase` y
-`deleted`. Los filtros no aplicables a un recurso simplemente no existen.
+libre, máximo 200 caracteres), `warehouseId`, `productId`, `lowStock`, `role`,
+`type`, `isBase` y `deleted`. Los filtros no aplicables a un recurso simplemente
+no existen.
 
 Los listados con filtro de estado exponen `GET /api/{recurso}/stats`, que devuelve
 `ApiResponse<StatusStatsDto>` con `total`, `active` e `inactive`. Inventario usa

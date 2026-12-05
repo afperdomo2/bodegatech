@@ -16,6 +16,7 @@ import lombok.NoArgsConstructor;
 public class ChangePasswordRequest {
 
     @NotBlank(message = "La contraseña actual es obligatoria")
+    @Size(max = 72, message = "La contraseña no puede superar los 72 caracteres")
     @Schema(description = "Contraseña vigente del usuario", example = "MiClaveActual123!")
     private String currentPassword;
 

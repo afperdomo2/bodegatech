@@ -470,6 +470,8 @@ Detalles que el diagrama no muestra:
 | CORS | `app.cors.*` (`CORS_ALLOWED_ORIGINS`, métodos, headers, credenciales, `max-age`) |
 | Rate limiting | `RateLimitFilter` limita por IP login/registro (429 + `Retry-After`); `LoginThrottleService` limita los fallos por cuenta. Ambos en memoria, por instancia. Ver [ADR-0032](adr/0032-rate-limiting-y-proteccion-de-fuerza-bruta.md) |
 | Idempotencia | `IdempotencyFilter` exige `Idempotency-Key` en `POST /api/movements` y repite la respuesta guardada en `idempotency_keys`; reintentar no duplica el efecto. Ver [ADR-0033](adr/0033-idempotencia-en-post-con-tabla-de-claves.md) |
+| Validación de entrada | Bean Validation con longitudes alineadas a la columna, topes de listas y precisión decimal; `q` ≤ 200 caracteres y campos JSON desconocidos rechazados (400 con `errors.<campo>`). Ver [ADR-0034](adr/0034-validacion-estricta-de-entrada-y-denegacion-por-defecto.md) |
+| Rutas por defecto | `anyRequest().denyAll()`; solo se sirve la lista blanca explícita (login/registro, callback, Actuator de management, Swagger y el demo de `dev`). Ver [ADR-0034](adr/0034-validacion-estricta-de-entrada-y-denegacion-por-defecto.md) |
 | Errores | `ProblemDetail` sin stacktrace ni detalles internos; 500 con mensaje genérico |
 
 La API key es un secreto compartido: sirve para callbacks máquina→máquina, **no** sustituye a

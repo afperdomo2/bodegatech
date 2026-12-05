@@ -192,15 +192,20 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/login", "/api/auth/register").permitAll()
                         .requestMatchers("/api/product-images/*/processed").permitAll()
                         .requestMatchers(
-                                "/actuator/health/**",
+                                // Actuator vive en el puerto de management (127.0.0.1); en el
+                                // puerto de la API estas rutas no existen y responden 404.
+                                "/actuator/**",
                                 "/docs/**",
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",
                                 "/v3/api-docs/**",
-                                "/webjars/**")
+                                "/webjars/**",
+                                // Solo existe con el perfil dev; en el resto de perfiles la ruta no existe.
+                                "/demo/**")
                         .permitAll()
                         .requestMatchers("/api/**").authenticated()
-                        .anyRequest().permitAll())
+                        // Deny by default: lo que no está en la lista blanca no se sirve.
+                        .anyRequest().denyAll())
                 .exceptionHandling(exception -> exception
                         .authenticationEntryPoint(authenticationEntryPoint)
                         .accessDeniedHandler(accessDeniedHandler))

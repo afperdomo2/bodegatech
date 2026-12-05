@@ -145,6 +145,13 @@ Reglas del proyecto:
 - `BusinessException` ya está manejada en `GlobalExceptionHandler` y devuelve HTTP 409.
 - `InvalidRequestException` se usa para validaciones cruzadas y parámetros de consulta;
   `GlobalExceptionHandler` la traduce a 400 con `errors.<campo>`.
+- **Todo campo de texto nuevo lleva `@Size`** alineado con su columna
+  (`VARCHAR(n)`) o con un límite de negocio si la columna es `TEXT`. Las listas
+  de entrada llevan `@Size(max = ...)`. Sin ese límite, un exceso llega a
+  PostgreSQL y se convierte en un 500 en lugar de un 400.
+- **Campos JSON desconocidos:** `spring.jackson.deserialization.fail-on-unknown-properties`
+  está activo. Un campo que no existe en el DTO es 400 con `errors.<campo>`; un
+  typo no pasa en silencio.
 
 ## Patrón Mapper MapStruct
 
@@ -178,11 +185,12 @@ Si hay diferencia de nombres entre entidad y DTO (ej: `isBase` → `isBaseUnit`)
   no se recorta en silencio.
 - Si el listado tiene filtro de estado, exponer `GET /api/{recurso}/stats` que devuelva `ApiResponse<StatusStatsDto>` (`total`, `active`, `inactive`).
 - Inventario usa `GET /api/inventories/stats?warehouseId=...` con `InventoryStatsDto` (`total`, `lowStock`).
-- **Búsqueda de texto (`q`):** parámetro opcional. Se normaliza con
+- **Búsqueda de texto (`q`):** parámetro opcional, máximo **200 caracteres**. Se normaliza con
   `common/specification/TextSearch.pattern` (`%termino%` en minúsculas) y se aplica con
-  Specifications (`matchesSearch`) o JPQL; un `q` vacío no filtra. Expuesto en
-  `/api/products` (nombre, SKU, barcode), `/api/inventories` (producto) y
-  `/api/movements` (referencia, observaciones, bodega, proveedor).
+  Specifications (`matchesSearch`) o JPQL; un `q` vacío no filtra y uno demasiado
+  largo es 400 con `errors.q`. Expuesto en `/api/products` (nombre, SKU, barcode),
+  `/api/inventories` (producto) y `/api/movements` (referencia, observaciones,
+  bodega, proveedor).
 - Agregar test de `getStats` en el `*ServiceTest` correspondiente.
 
 ## Autenticación y seguridad
@@ -201,7 +209,10 @@ Si hay diferencia de nombres entre entidad y DTO (ej: `isBase` → `isBaseUnit`)
 - **Cambio de contraseña:** verifica la contraseña actual, conserva la sesión que lo solicita
   y revoca las demás sesiones y remember-me mediante `SessionRevocationService`.
 - **Protección:** todo `/api/**` exige sesión salvo login/registro y el callback de Lambda,
-  que sigue protegido por `X-Internal-Api-Key`.
+  que sigue protegido por `X-Internal-Api-Key`. La cadena de seguridad es
+  **deny-by-default**: solo se sirve lo que está en la lista blanca (`/error`,
+  login/registro, callback, `/actuator/**`, Swagger y `/demo/**` de dev); el resto
+  responde 403.
 - **Idempotencia:** `IdempotencyFilter` (al final de la cadena de seguridad) exige
   `Idempotency-Key` en `POST /api/movements` y guarda la respuesta en `idempotency_keys`
   para repetirla sin volver a ejecutar el efecto. Estados `PROCESSING`/`COMPLETED`/`FAILED`,

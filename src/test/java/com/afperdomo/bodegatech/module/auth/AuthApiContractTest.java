@@ -284,4 +284,21 @@ class AuthApiContractTest {
                 .andExpect(jsonPath("$.type").value("https://bodegatech.com/errors/conflict"))
                 .andExpect(jsonPath("$.detail").value("La contraseña actual no es correcta"));
     }
+
+    @Test
+    void changePasswordReturnsValidationProblemWhenCurrentPasswordIsTooLong() throws Exception {
+        Authentication authentication = UsernamePasswordAuthenticationToken
+                .authenticated("ana@example.com", null, List.of());
+        String body = """
+                {"currentPassword":"%s","newPassword":"Nueva123!"}
+                """.formatted("a".repeat(73));
+
+        mockMvc.perform(patch(BASE_PATH + "/password")
+                        .principal(authentication)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errors.currentPassword").exists());
+    }
 }

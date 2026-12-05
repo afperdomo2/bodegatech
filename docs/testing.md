@@ -14,33 +14,33 @@
 | Métrica | Valor |
 |---|---|
 | Archivos de test | 80 |
-| Tests definidos | 608 |
-| Tests ejecutados | 608 |
+| Tests definidos | 619 |
+| Tests ejecutados | 619 |
 | Tests omitidos | 0 |
 | Fallos | 0 |
-| Tests unitarios | 420 |
-| Tests de contrato HTTP | 88 |
-| Tests de integración | 99 |
+| Tests unitarios | 421 |
+| Tests de contrato HTTP | 97 |
+| Tests de integración | 100 |
 | Smoke | 1 |
 | Cobertura de líneas (JaCoCo) | 95.9% |
-| Cobertura de ramas (JaCoCo) | 85.6% |
+| Cobertura de ramas (JaCoCo) | 85.7% |
 
 Verificado con `./gradlew test jacocoTestReport jacocoTestCoverageVerification` (Docker en ejecución).
-Duración aproximada: **85 s** incluyendo el reporte y la verificación de cobertura.
+Duración aproximada: **80 s** incluyendo el reporte y la verificación de cobertura.
 
 ### Distribución por técnica
 
 | Técnica | Tests | Dónde |
 |---|---|---|
-| Unitarios sin Mockito | 162 | SKU, paginación, ordenamiento, errores, límite de body, API key, entry points, rate limiting, Swagger, mappers, idempotencia y correlación |
+| Unitarios sin Mockito | 163 | SKU, paginación, ordenamiento, errores, límite de body, API key, entry points, rate limiting, Swagger, mappers, búsqueda, idempotencia y correlación |
 | Unitarios con Mockito | 258 | Servicios, controladores, auth, usuarios, imágenes y filtro de idempotencia |
-| Contrato HTTP (`@WebMvcTest`) | 88 | Todos los controladores, incluidos auth, usuarios, límite de body y cabecera `Idempotency-Key` |
-| Integración con Testcontainers | 99 | Repositorios, Specifications, Actuator, seguridad, rate limiting, autorización, idempotencia y seed |
+| Contrato HTTP (`@WebMvcTest`) | 97 | Todos los controladores, incluidos auth, usuarios, límite de body, validación de longitudes y cabecera `Idempotency-Key` |
+| Integración con Testcontainers | 100 | Repositorios, Specifications, Actuator, seguridad, rate limiting, autorización, idempotencia y seed |
 | Smoke | 1 | Arranque del contexto completo |
 
 ## 2. Inventario de suites
 
-### Unitarios (420)
+### Unitarios (421)
 
 | Archivo | Tests | Qué cubre |
 |---|---|---|
@@ -49,7 +49,7 @@ Duración aproximada: **85 s** incluyendo el reporte y la verificación de cober
 | `common/util/SortingTest` | 3 | Whitelist de `sortBy`, desempate `createdAt` y rechazo de campos inválidos |
 | `common/util/S3PresignedUrlGeneratorTest` | 6 | `fileKey`, extensión, expiración, DTO |
 | `common/util/TrendCalculatorTest` | 4 | Variación porcentual con base cero y nulls |
-| `common/specification/TextSearchTest` | 3 | Patrón `LIKE` nulo, vacío y normalizado |
+| `common/specification/TextSearchTest` | 4 | Patrón `LIKE` nulo, vacío, normalizado y rechazo de `q` > 200 caracteres |
 | `common/logging/LevelColorConverterTest` | 7 | Nivel → ANSI y respeto de `ansi.enabled` |
 | `common/observability/RequestIdFilterTest` | 5 | Genera o reutiliza el id, valida la cabecera y limpia el MDC |
 | `common/idempotency/IdempotencyKeysTest` | 4 | Formato de `Idempotency-Key` y huella SHA-256 de método, ruta y cuerpo |
@@ -88,27 +88,27 @@ Duración aproximada: **85 s** incluyendo el reporte y la verificación de cober
 | `module/inventorymovement/mapper/InventoryMovementMapperTest` | 7 | Resumen, detalles, URLs y nulls |
 | `module/product/mapper/ProductMapperTest` | 8 | Relaciones, imágenes READY, URLs y nulls |
 
-### Contrato HTTP (88)
+### Contrato HTTP (97)
 
 | Archivo | Tests | Qué cubre |
 |---|---|---|
 | `config/RequestBodyLimitApiContractTest` | 1 | Body > 1 MB responde 413 `payload-too-large` con filtros reales |
-| `module/product/ProductApiContractTest` | 16 | Envelope, 201/204, 400 con `errors`, paginación y ordenamiento estrictos, `direction` sin distinguir mayúsculas, 404, JSON inválido, get/update/stats |
-| `module/category/CategoryApiContractTest` | 9 | 409 duplicado, 409 en uso, 404 y caminos de éxito (list/get/create/update/delete/stats) |
+| `module/product/ProductApiContractTest` | 19 | Envelope, 201/204, 400 con `errors`, paginación y ordenamiento estrictos, `direction` sin distinguir mayúsculas, longitudes máximas, campo desconocido, 404, JSON inválido, get/update/stats |
+| `module/category/CategoryApiContractTest` | 10 | 409 duplicado, 409 en uso, 404, nombre demasiado largo y caminos de éxito (list/get/create/update/delete/stats) |
 | `module/product/InternalEndpointSecurityTest` | 3 | 403 sin/con API key errónea, 204 con la correcta |
-| `module/supplier/SupplierApiContractTest` | 4 | list/create/get y NIT duplicado |
-| `module/warehouse/WarehouseApiContractTest` | 4 | list/create/get y código duplicado |
+| `module/supplier/SupplierApiContractTest` | 5 | list/create/get, NIT duplicado y teléfono demasiado largo |
+| `module/warehouse/WarehouseApiContractTest` | 5 | list/create/get, código duplicado y código con formato inválido |
 | `module/unit/MeasurementUnitApiContractTest` | 4 | list/create/get/related |
 | `module/inventory/InventoryApiContractTest` | 4 | list con filtros, get y 404 |
-| `module/inventorymovement/InventoryMovementApiContractTest` | 6 | create (con y sin `Idempotency-Key`), get y stock insuficiente |
-| `module/product/ProductImageApiContractTest` | 5 | presigned, confirm, set-main, get y delete |
+| `module/inventorymovement/InventoryMovementApiContractTest` | 7 | create (con y sin `Idempotency-Key`), observaciones demasiado largas, get y stock insuficiente |
+| `module/product/ProductImageApiContractTest` | 6 | presigned, confirm, set-main, get, delete y nombre de archivo demasiado largo |
 | `common/observability/DemoErrorApiContractTest` | 1 | Endpoint de demo: 500 `ProblemDetail` en dev |
-| `module/auth/AuthApiContractTest` | 16 | Registro, login, `/me`, perfil, contraseña, logout, 400, 401, 403, 405, 409, 415 y 429 |
+| `module/auth/AuthApiContractTest` | 17 | Registro, login, `/me`, perfil, contraseña (incluida longitud máxima), logout, 400, 401, 403, 405, 409, 415 y 429 |
 | `module/user/UserApiContractTest` | 9 | Listado, stats, detalle, CRUD y errores |
 | `module/dashboard/DashboardApiContractTest` | 3 | Envelope, 400 de `days` fuera de rango y 500 `ProblemDetail` |
 | `module/report/ReportApiContractTest` | 3 | Envelope, 400 de `days` fuera de rango y 500 `ProblemDetail` |
 
-### Integración (99)
+### Integración (100)
 
 | Archivo | Tests | Qué cubre |
 |---|---|---|
@@ -126,7 +126,7 @@ Duración aproximada: **85 s** incluyendo el reporte y la verificación de cober
 | `module/auth/AuthSecurityIntegrationTest` | 7 | 401, registro/login, `/me`, perfil, contraseña propia, logout y CSRF |
 | `module/auth/RateLimitIntegrationTest` | 1 | Ráfaga de login desde una IP: 429 del filtro real, `Retry-After` y cabecera CORS conservada |
 | `module/user/UserSecurityIntegrationTest` | 5 | ADMIN/OPERADOR, creación y revocación de sesión |
-| `config/EndpointAuthorizationIntegrationTest` | 10 | Matriz de los 4 roles: lectura, escritura, reportes, ajustes y valor oculto |
+| `config/EndpointAuthorizationIntegrationTest` | 11 | Matriz de los 4 roles: lectura, escritura, reportes, ajustes, valor oculto y ruta desconocida denegada por defecto |
 | `config/openapi/OpenApiDocumentationIntegrationTest` | 1 | Leyenda, iconos y roles en el `/docs` real |
 | `module/user/UserSpecificationsTest` | 1 | Filtros por rol, estado, búsqueda y eliminados |
 | `module/user/UserRepositoryTest` | 2 | Búsqueda por email case-insensitive y rol |
@@ -165,9 +165,9 @@ Duración aproximada: **85 s** incluyendo el reporte y la verificación de cober
 
 | Contador | Cobertura |
 |---|---|
-| Líneas | 95.9% (2264/2361) |
-| Ramas | 85.6% (665/777) |
-| Instrucciones | 96.1% (10197/10607) |
+| Líneas | 95.9% (2268/2365) |
+| Ramas | 85.7% (669/781) |
+| Instrucciones | 96.1% (10224/10634) |
 | Métodos | 93.2% (517/555) |
 | Clases | 100% (106/106) |
 
@@ -252,7 +252,7 @@ make test                  # backend + frontend
 > separar por tipo usa **el sufijo**, no el paquete: `module.product.*` mezcla
 > unitarios, contrato y repositorio.
 
-### Unitarios — 413 tests, sin Docker
+### Unitarios — 421 tests, sin Docker
 
 ```bash
 ./gradlew test \
@@ -267,7 +267,7 @@ make test                  # backend + frontend
 
 `*ServiceTest` también incluye `ProductImageServiceTest`.
 
-### Contrato HTTP — 88 tests, sin Docker
+### Contrato HTTP — 97 tests, sin Docker
 
 ```bash
 ./gradlew test \
@@ -283,7 +283,7 @@ make test                  # backend + frontend
   --tests "*SpecificationsTest"
 ```
 
-### Integración (Actuator, seguridad, rate limiting, autorización, idempotencia y seed) — 35 tests, con Docker
+### Integración (Actuator, seguridad, rate limiting, autorización, idempotencia y seed) — 36 tests, con Docker
 
 ```bash
 ./gradlew test --tests "*IntegrationTest"
@@ -295,7 +295,7 @@ make test                  # backend + frontend
 ./gradlew test --tests "*ApplicationTests"
 ```
 
-### Suite completa — 608 tests, con Docker
+### Suite completa — 619 tests, con Docker
 
 ```bash
 ./gradlew test
@@ -391,7 +391,6 @@ Antes de crear la suite, revisa la **Matriz de decisión**.
   `jacocoTestCoverageVerification` y aplica **solo al backend**. El frontend
   tiene su propio umbral en `docs/frontend-testing.md`, fijado sobre las
   métricas de `@vitest/coverage-v8`.
-- `docs/api-conventions.md` sigue desactualizado en errores y paginación.
 - N+1 en listados: `GET /api/products` corregido con `@EntityGraph` (categoría y
   unidad) y cubierto por tests que cuentan sentencias vía
   `hibernate.generate_statistics` (solo perfil `test`). Siguen pendientes

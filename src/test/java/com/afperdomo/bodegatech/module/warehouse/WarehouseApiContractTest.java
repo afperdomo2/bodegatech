@@ -18,6 +18,8 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -128,5 +130,23 @@ class WarehouseApiContractTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.id").value(warehouseId.toString()))
                 .andExpect(jsonPath("$.data.code").value("BDG-001"));
+    }
+
+    @Test
+    void createWarehouseWithInvalidCodeReturnsBadRequest() throws Exception {
+        mockMvc.perform(post(BASE_PATH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "name": "Bodega Principal",
+                                  "code": "BDG 001",
+                                  "description": "Bodega principal"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errors.code").exists());
+
+        verify(warehouseService, never()).createWarehouse(any());
     }
 }

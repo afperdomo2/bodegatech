@@ -17,6 +17,11 @@ spring:
       # conexión del pool indefinidamente. No afecta a Liquibase.
       jakarta.persistence.query.timeout: 5000
     open-in-view: false
+  jackson:
+    deserialization:
+      # Un campo que no existe en el DTO es un error del cliente, no ruido que
+      # se pueda ignorar: un typo no debe pasar en silencio.
+      fail-on-unknown-properties: true
   datasource:
     driver-class-name: org.postgresql.Driver
     hikari:

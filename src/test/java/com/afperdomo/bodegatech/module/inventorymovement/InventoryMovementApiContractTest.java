@@ -175,4 +175,26 @@ class InventoryMovementApiContractTest {
 
         verify(movementService).findAll(any(), eq("fac-001"));
     }
+
+    @Test
+    void createMovementWithTooLongObservationsReturnsBadRequest() throws Exception {
+        String body = """
+                {
+                  "type": "PURCHASE_ENTRY",
+                  "warehouseId": "%s",
+                  "observations": "%s",
+                  "details": [{"productId": "%s", "quantity": 1}]
+                }
+                """.formatted(UUID.randomUUID(), "o".repeat(2001), UUID.randomUUID());
+
+        mockMvc.perform(post(BASE_PATH)
+                        .header("Idempotency-Key", "test-key")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errors.observations").exists());
+
+        verify(movementService, never()).createMovement(any());
+    }
 }

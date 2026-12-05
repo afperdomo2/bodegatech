@@ -235,6 +235,14 @@ class EndpointAuthorizationIntegrationTest extends AbstractPostgresIntegrationSu
                 .andExpect(status().isCreated());
     }
 
+    @Test
+    void unknownRouteIsDeniedByDefault() throws Exception {
+        MockHttpSession session = login(admin.getEmail());
+
+        mockMvc.perform(get("/ruta-inexistente").session(session))
+                .andExpect(status().isForbidden());
+    }
+
     private User saveUser(String name, String email, UserRole role) {
         return userRepository.saveAndFlush(User.builder()
                 .name(name)

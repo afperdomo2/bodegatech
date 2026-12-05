@@ -3,6 +3,7 @@ package com.afperdomo.bodegatech.module.product.dto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -23,6 +24,7 @@ import java.util.List;
 public class ConfirmImagesRequest {
 
     @NotEmpty(message = "La lista de imágenes no puede estar vacía")
+    @Size(max = 20, message = "No se pueden confirmar más de 20 imágenes a la vez")
     @Valid
     @Schema(description = "Lista de items (fileKey + imageId) de archivos subidos a S3")
     private List<ConfirmImageItem> items;

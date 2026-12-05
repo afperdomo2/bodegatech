@@ -1,6 +1,7 @@
 package com.afperdomo.bodegatech.common.exception;
 
 import tools.jackson.databind.exc.InvalidFormatException;
+import tools.jackson.databind.exc.UnrecognizedPropertyException;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
@@ -402,7 +403,10 @@ public class GlobalExceptionHandler {
         Map<String, String> errors = new LinkedHashMap<>();
         Throwable causa = ex.getCause();
 
-        if (causa instanceof InvalidFormatException invalidFormat) {
+        if (causa instanceof UnrecognizedPropertyException unknownProperty) {
+            errors.put(unknownProperty.getPropertyName(),
+                    "Campo desconocido. No forma parte del contrato de la solicitud");
+        } else if (causa instanceof InvalidFormatException invalidFormat) {
             Object valorInvalido = invalidFormat.getValue();
             String tipoEsperado = traducirTipo(invalidFormat.getTargetType());
             String mensaje = "Valor '" + valorInvalido + "' inválido. " + tipoEsperado;

@@ -1,6 +1,7 @@
 package com.afperdomo.bodegatech.module.product.dto;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -15,8 +16,10 @@ import lombok.NoArgsConstructor;
 public class ProcessedImageRequest {
 
     @NotBlank(message = "thumbnailKey es requerido")
+    @Size(max = 512, message = "thumbnailKey no puede superar los 512 caracteres")
     private String thumbnailKey;
 
     @NotBlank(message = "mediumKey es requerido")
+    @Size(max = 512, message = "mediumKey no puede superar los 512 caracteres")
     private String mediumKey;
 }
