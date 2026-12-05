@@ -174,6 +174,8 @@ make logs-backend     # sigue logs/bodegatech.json
 - Email de la alerta (dev): <http://localhost:8025> (Mailpit).
 - Entregas recibidas en dev: `make obs-logs`.
 - `BackendDown` inhibe latencia, 5xx, hilos e imágenes atascadas para evitar ruido.
+- Para probar la tasa de 5xx sin romper nada: `make demo-errors` (endpoint `GET /demo/error`,
+  solo `dev`). El panel se pone al 100 %; la alerta necesita 5 min de tráfico.
 - Las reglas se validan con `make obs-test-rules`.
 
 ### Parar / recrear

@@ -13,17 +13,17 @@
 
 | Métrica | Valor |
 |---|---|
-| Archivos de test | 68 |
-| Tests definidos | 543 |
-| Tests ejecutados | 543 |
+| Archivos de test | 69 |
+| Tests definidos | 545 |
+| Tests ejecutados | 545 |
 | Tests omitidos | 0 |
 | Fallos | 0 |
-| Tests unitarios | 369 |
-| Tests de contrato HTTP | 83 |
+| Tests unitarios | 370 |
+| Tests de contrato HTTP | 84 |
 | Tests de integración | 90 |
 | Smoke | 1 |
 | Cobertura de líneas (JaCoCo) | 96.0% |
-| Cobertura de ramas (JaCoCo) | 85.4% |
+| Cobertura de ramas (JaCoCo) | 85.5% |
 
 Verificado con `./gradlew test jacocoTestReport jacocoTestCoverageVerification` (Docker en ejecución).
 Duración aproximada: **78 s** incluyendo el reporte y la verificación de cobertura.
@@ -33,14 +33,14 @@ Duración aproximada: **78 s** incluyendo el reporte y la verificación de cober
 | Técnica | Tests | Dónde |
 |---|---|---|
 | Unitarios sin Mockito | 132 | SKU, paginación, ordenamiento, errores, API key, entry points, Swagger, mappers y correlación |
-| Unitarios con Mockito | 237 | Servicios, controladores, auth, usuarios e imágenes |
-| Contrato HTTP (`@WebMvcTest`) | 83 | Todos los controladores, incluidos auth y usuarios |
+| Unitarios con Mockito | 238 | Servicios, controladores, auth, usuarios e imágenes |
+| Contrato HTTP (`@WebMvcTest`) | 84 | Todos los controladores, incluidos auth y usuarios |
 | Integración con Testcontainers | 90 | Repositorios, Specifications, Actuator, seguridad, autorización y seed |
 | Smoke | 1 | Arranque del contexto completo |
 
 ## 2. Inventario de suites
 
-### Unitarios (369)
+### Unitarios (370)
 
 | Archivo | Tests | Qué cubre |
 |---|---|---|
@@ -52,7 +52,7 @@ Duración aproximada: **78 s** incluyendo el reporte y la verificación de cober
 | `common/specification/TextSearchTest` | 3 | Patrón `LIKE` nulo, vacío y normalizado |
 | `common/logging/LevelColorConverterTest` | 7 | Nivel → ANSI y respeto de `ansi.enabled` |
 | `common/observability/RequestIdFilterTest` | 5 | Genera o reutiliza el id, valida la cabecera y limpia el MDC |
-| `common/observability/BusinessMetricsTest` | 3 | Contador por tipo, gauges desde repositorios y fallo de BD |
+| `common/observability/BusinessMetricsTest` | 4 | Contador por tipo, gauges desde repositorios y fallo de BD |
 | `common/exception/GlobalExceptionHandlerTest` | 35 | `ProblemDetail`, traducción de tipos, parámetros inválidos, 405/415, ramas de SpringDoc, errores de auth y 404 de ruta inexistente |
 | `config/ApiKeyInterceptorTest` | 8 | Header `X-Internal-Api-Key`, 403 `ProblemDetail`, comparación en tiempo constante y clave vacía al arrancar |
 | `config/AwsS3ConfigTest` | 4 | Proveedor estático con claves y cadena por defecto de AWS sin ellas |
@@ -81,7 +81,7 @@ Duración aproximada: **78 s** incluyendo el reporte y la verificación de cober
 | `module/inventorymovement/mapper/InventoryMovementMapperTest` | 7 | Resumen, detalles, URLs y nulls |
 | `module/product/mapper/ProductMapperTest` | 8 | Relaciones, imágenes READY, URLs y nulls |
 
-### Contrato HTTP (83)
+### Contrato HTTP (84)
 
 | Archivo | Tests | Qué cubre |
 |---|---|---|
@@ -94,6 +94,7 @@ Duración aproximada: **78 s** incluyendo el reporte y la verificación de cober
 | `module/inventory/InventoryApiContractTest` | 4 | list con filtros, get y 404 |
 | `module/inventorymovement/InventoryMovementApiContractTest` | 4 | create, get y stock insuficiente |
 | `module/product/ProductImageApiContractTest` | 5 | presigned, confirm, set-main, get y delete |
+| `common/observability/DemoErrorApiContractTest` | 1 | Endpoint de demo: 500 `ProblemDetail` en dev |
 | `module/auth/AuthApiContractTest` | 15 | Registro, login, `/me`, perfil, contraseña, logout, 400, 401, 403, 405, 409 y 415 |
 | `module/user/UserApiContractTest` | 9 | Listado, stats, detalle, CRUD y errores |
 | `module/dashboard/DashboardApiContractTest` | 3 | Envelope, 400 de `days` fuera de rango y 500 `ProblemDetail` |
@@ -254,7 +255,7 @@ make test                  # backend + frontend
 
 `*ServiceTest` también incluye `ProductImageServiceTest`.
 
-### Contrato HTTP — 83 tests, sin Docker
+### Contrato HTTP — 84 tests, sin Docker
 
 ```bash
 ./gradlew test \
@@ -282,7 +283,7 @@ make test                  # backend + frontend
 ./gradlew test --tests "*ApplicationTests"
 ```
 
-### Suite completa — 543 tests, con Docker
+### Suite completa — 545 tests, con Docker
 
 ```bash
 ./gradlew test

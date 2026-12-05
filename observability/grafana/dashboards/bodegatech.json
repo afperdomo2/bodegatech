@@ -61,7 +61,7 @@
         {
           "refId": "A",
           "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "sum(rate(http_server_requests_seconds_count{job=\"bodegatech\",status=~\"5..\"}[5m])) / clamp_min(sum(rate(http_server_requests_seconds_count{job=\"bodegatech\"}[5m])), 1e-9)",
+          "expr": "(sum(rate(http_server_requests_seconds_count{job=\"bodegatech\",status=~\"5..\"}[5m])) or vector(0)) / clamp_min(sum(rate(http_server_requests_seconds_count{job=\"bodegatech\"}[5m])), 1e-9)",
           "instant": true,
           "legendFormat": "5xx"
         }
@@ -190,6 +190,12 @@
           "datasource": { "type": "prometheus", "uid": "prometheus" },
           "expr": "hikaricp_connections_pending{job=\"bodegatech\"}",
           "legendFormat": "pending"
+        },
+        {
+          "refId": "C",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "rate(hikaricp_connections_acquire_seconds_count{job=\"bodegatech\"}[5m])",
+          "legendFormat": "acquires/s"
         }
       ],
       "fieldConfig": {

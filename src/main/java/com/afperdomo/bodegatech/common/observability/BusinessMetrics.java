@@ -48,6 +48,12 @@ public class BusinessMetrics {
         Gauge.builder(PROCESSING_IMAGES, processingImages, AtomicLong::doubleValue)
                 .description("Imágenes de producto en estado PROCESSING")
                 .register(registry);
+
+        // Se registran en 0 para que el panel muestre las seis líneas desde el arranque,
+        // aunque todavía no se haya creado ningún movimiento.
+        for (MovementType type : MovementType.values()) {
+            registry.counter(MOVEMENTS, "type", type.name());
+        }
     }
 
     /**

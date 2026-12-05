@@ -56,7 +56,7 @@ CLOUDFLARED_URL ?= https://github.com/cloudflare/cloudflared/releases/$(if $(fil
 	tf-fmt tf-fmt-check tf-validate tf-bootstrap tf-init tf-init-reconfigure tf-plan tf-apply tf-output tf-destroy \
 	aws-doctor \
 	tunnel-install tunnel \
-	backend-obs obs-up obs-down obs-reset obs-logs logs-backend obs-test-rules \
+	backend-obs obs-up obs-down obs-reset obs-logs logs-backend obs-test-rules demo-errors \
 	adr \
 	build clean
 
@@ -288,6 +288,11 @@ obs-logs: ## Sigue los logs del stack de observabilidad
 logs-backend: ## Sigue el archivo JSON de logs que consume Alloy
 	@test -f logs/bodegatech.json || { echo "No existe logs/bodegatech.json; arranca el backend primero." >&2; exit 1; }
 	@tail -f logs/bodegatech.json | jq -R 'fromjson? // .'
+
+demo-errors: ## Genera 500s de prueba para ver la tasa de 5xx (solo dev)
+	@curl -fsS -m 2 http://localhost:8080/docs >/dev/null || { echo "El backend no responde en :8080" >&2; exit 1; }
+	@for i in $$(seq 1 60); do curl -s -o /dev/null http://localhost:8080/demo/error; done
+	@echo "60 errores 500 generados; espera ~20 s al siguiente scrape."
 
 obs-test-rules: ## Valida y prueba las reglas de Prometheus con promtool
 	@docker run --rm --entrypoint promtool \

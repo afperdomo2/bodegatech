@@ -39,6 +39,13 @@ class BusinessMetricsTest {
     }
 
     @Test
+    void registersMovementCountersAtZero() {
+        for (MovementType type : MovementType.values()) {
+            assertThat(counter(type.name())).isZero();
+        }
+    }
+
+    @Test
     void movementCreatedIncrementsCounterPerType() {
         metrics.movementCreated(MovementType.SALE_EXIT);
         metrics.movementCreated(MovementType.SALE_EXIT);

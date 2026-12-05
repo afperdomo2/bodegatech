@@ -575,7 +575,8 @@ Alertmanager:
 Loki, Alloy y Grafana. Scrapea `:8081` (el backend debe arrancar con
 `MANAGEMENT_ADDRESS=0.0.0.0`), envía `logs/bodegatech.json` a Loki, provisiona un dashboard de
 siete paneles y dispara `BackendDown` (`up == 0`). Es solo de desarrollo: no se despliega con la
-app. Ver [`observability/README.md`](../observability/README.md).
+app. En `dev` existe `GET /demo/error` para generar un 500 y probar la tasa de 5xx. Ver
+[`observability/README.md`](../observability/README.md).
 
 ### 📈 CloudWatch y alertas
 

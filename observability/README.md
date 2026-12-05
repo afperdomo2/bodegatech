@@ -115,6 +115,19 @@ Si `BackendDown` está activo, Alertmanager silencia `HighLatency`, `HighErrorRa
 `TomcatThreadsHigh` e `ImagesProcessingStuck`: son síntomas del mismo problema. Se configura en
 `inhibit_rules` y evita la tormenta de alertas.
 
+### Generar un 500 de prueba
+
+En `dev` existe `GET /demo/error`, que lanza una excepción controlada para ver la tasa de 5xx
+sin romper nada:
+
+```bash
+make demo-errors      # 60 peticiones a /demo/error
+# espera ~20 s al siguiente scrape
+```
+
+El panel **Tasa de 5xx** pasa a 100 %. Para que dispare `HighErrorRate` hay que mantener el
+tráfico 5 minutos (la regla exige 5 % durante 5m). El endpoint solo existe con el perfil `dev`.
+
 ## Comprobar que scrapea y recibe logs
 
 ```bash
