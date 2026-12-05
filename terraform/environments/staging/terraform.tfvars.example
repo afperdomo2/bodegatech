@@ -1,0 +1,29 @@
+# STAGING · copia a terraform.tfvars (gitignored); no reutilices valores de dev ni prod.
+# terraform init -> terraform plan -out=staging.tfplan -> revisar -> apply.
+
+# [obligatoria] URL pública HTTPS del backend; SIN /api al final (la Lambda lo añade).
+# Placeholder hasta desplegar el ALB de staging: con esta URL el callback fallará.
+backend_api_url = "https://api.staging.example.com"
+
+# [obligatoria] Secreto propio de staging, distinto de dev y prod.
+# Debe coincidir con API_KEY del backend de staging; guárdalo en un gestor de secretos.
+internal_api_key = "REEMPLAZAR_POR_SECRETO_DE_STAGING"
+
+# [obligatoria] Orígenes del navegador para CORS de S3 (exactos, sin "/" final).
+allowed_origins = ["https://app.staging.example.com"]
+
+# Región fija del proyecto; debe coincidir con backend.tf.
+region = "us-east-2"
+
+# Calidad WebP 1-100.
+webp_quality = 80
+
+# Emails que reciben las alarmas (dato personal: NO versionar, va en terraform.tfvars).
+# Se deja vacío hasta la fase de hosting para no generar ruido sin tráfico real.
+alarm_emails = []
+
+# Retención de logs en CloudWatch (días).
+log_retention_days = 14
+
+# org_name = "afperdomocorp"    # bucket: {org}-{project}-staging-uploads
+# project_name = "bodegatech"

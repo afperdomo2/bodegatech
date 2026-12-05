@@ -60,6 +60,23 @@ El perfil `dev` usa `db/changelog-dev.yaml` (maestro + seed). Para recargarlos d
 incluye el seed, así que `test` y `prod` nunca reciben datos de ejemplo. Detalle en
 [ADR-0035](../adr/0035-datos-semilla-solo-en-desarrollo.md).
 
+## Entornos de infraestructura
+
+La infraestructura AWS vive en `terraform/environments/{dev,staging,prod}`, con un state por
+entorno (`dev/`, `staging/`, `prod/terraform.tfstate`). `staging` solo tiene el stack de
+procesamiento de imágenes: el hosting de la aplicación (ECS Fargate + ALB) todavía no está
+desplegado.
+
+```bash
+make tf-init-staging
+make tf-plan-staging && make tf-apply-staging   # requiere terraform.tfvars
+make tf-output-staging
+```
+
+Guía completa, variables y diferencias entre entornos:
+[`../../terraform/README.md`](../../terraform/README.md). Decisión:
+[ADR-0036](../adr/0036-entorno-staging-con-state-separado.md).
+
 ## Build de producción
 
 ### Backend

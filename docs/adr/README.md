@@ -52,6 +52,7 @@ ADR.
 | [0033](0033-idempotencia-en-post-con-tabla-de-claves.md) | Idempotencia en POST con tabla de claves y cabecera `Idempotency-Key` | Aceptada | 2026-12-04 |
 | [0034](0034-validacion-estricta-de-entrada-y-denegacion-por-defecto.md) | Validación estricta de entrada (longitudes, listas, `q` y campos desconocidos) y deny-by-default | Aceptada | 2026-12-04 |
 | [0035](0035-datos-semilla-solo-en-desarrollo.md) | Datos semilla solo en el entorno de desarrollo (renumerado desde 0015) | Aceptada | 2026-12-01 |
+| [0036](0036-entorno-staging-con-state-separado.md) | Entorno staging con state separado y sin hosting todavía | Aceptada | 2026-12-05 |
 
 > Las seis primeras decisiones se tomaron antes de crear este registro y se reconstruyeron a
 > posteriori; por eso todas llevan la misma fecha. A partir de ahora cada ADR se escribe cuando se

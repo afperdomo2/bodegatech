@@ -77,6 +77,7 @@ terraform/
 ├── modules/image-processing/        # Infraestructura reutilizable (S3, SQS, Lambda, IAM, CloudWatch)
 └── environments/
     ├── dev/                         # Variables y state de desarrollo
+    ├── staging/                     # Variables y state de preproducción
     └── prod/                        # Variables y state de producción
 ```
 
@@ -99,18 +100,18 @@ cd terraform/environments/dev
 cp terraform.tfvars.example terraform.tfvars
 ```
 
-| Variable | dev | prod | Descripción |
-|---|---|---|---|
-| `backend_api_url` | Obligatoria | Obligatoria | URL base del backend Spring Boot |
-| `internal_api_key` | Obligatoria (sensitive) | Obligatoria (sensitive) | Header `X-Internal-Api-Key` |
-| `allowed_origins` | `["http://localhost:4200"]` | Obligatoria | Orígenes CORS del bucket |
-| `region` | `us-east-2` | `us-east-2` | Región AWS |
-| `org_name` / `project_name` | `afperdomocorp` / `bodegatech` | igual | Nombres base de los recursos |
-| `webp_quality` | `80` | `80` | Calidad WebP (1-100) |
-| `alarm_emails` | `[]` | `[]` | Emails que reciben las alarmas; el módulo crea el topic SNS |
-| `log_retention_days` | `14` | `30` | Retención de logs CloudWatch |
+| Variable | dev | staging | prod | Descripción |
+|---|---|---|---|---|
+| `backend_api_url` | Obligatoria | Obligatoria (placeholder hasta desplegar el ALB) | Obligatoria | URL base del backend Spring Boot |
+| `internal_api_key` | Obligatoria (sensitive) | Obligatoria (sensitive) | Obligatoria (sensitive) | Header `X-Internal-Api-Key` |
+| `allowed_origins` | `["http://localhost:4200"]` | Obligatoria | Obligatoria | Orígenes CORS del bucket |
+| `region` | `us-east-2` | `us-east-2` | `us-east-2` | Región AWS |
+| `org_name` / `project_name` | `afperdomocorp` / `bodegatech` | igual | igual | Nombres base de los recursos |
+| `webp_quality` | `80` | `80` | `80` | Calidad WebP (1-100) |
+| `alarm_emails` | `[]` | `[]` hasta la fase de hosting | `[]` | Emails que reciben las alarmas; el módulo crea el topic SNS |
+| `log_retention_days` | `14` | `14` | `30` | Retención de logs CloudWatch |
 
-`force_destroy` no se expone por entorno: el módulo recibe `true` en dev y `false` en prod.
+`force_destroy` no se expone por entorno: el módulo recibe `true` en dev y `false` en staging y prod.
 
 ### State remoto
 
@@ -119,12 +120,14 @@ Los entornos usan backend S3 con locking nativo (`use_lockfile = true`):
 | Entorno | Key |
 |---|---|
 | dev | `dev/terraform.tfstate` |
+| staging | `staging/terraform.tfstate` |
 | prod | `prod/terraform.tfstate` |
 
 El bucket se crea una sola vez con `bootstrap/state`. Si cambias el nombre del bucket, actualízalo en:
 
 - `bootstrap/state/terraform.tfvars`
 - `environments/dev/backend.tf`
+- `environments/staging/backend.tf`
 - `environments/prod/backend.tf`
 
 ## 🚀 Deployment
@@ -157,7 +160,23 @@ terraform apply dev.tfplan
 
 > Si ya existen recursos creados con la configuración anterior, no ejecutes `apply` directamente: primero impórtalos con `terraform import` (o recrea el entorno dev).
 
-### 3. Desplegar producción
+### 3. Desplegar staging
+
+```bash
+cd terraform/environments/staging
+cp terraform.tfvars.example terraform.tfvars
+# Completar backend_api_url e internal_api_key (propios de staging)
+terraform init
+terraform validate
+terraform plan -out=staging.tfplan
+terraform apply staging.tfplan
+```
+
+> Staging todavía no tiene backend desplegado: el `backend_api_url` es un placeholder y los
+> callbacks de la Lambda fallarán hasta la fase de hosting (ECS Fargate + ALB). No subas imágenes
+> a staging hasta entonces.
+
+### 4. Desplegar producción
 
 ```bash
 cd terraform/environments/prod
@@ -170,10 +189,10 @@ terraform plan -out=prod.tfplan
 terraform apply prod.tfplan
 ```
 
-### 4. Obtener outputs
+### 5. Obtener outputs
 
 ```bash
-cd terraform/environments/dev   # o prod
+cd terraform/environments/dev   # o staging / prod
 terraform output
 ```
 
@@ -377,5 +396,5 @@ en [`../docs/operations/configuration.md`](../docs/operations/configuration.md).
 
 ---
 
-**Última actualización**: Mayo 2024
+**Última actualización**: Diciembre 2026
 **Mantenedor**: BodegaTech Team

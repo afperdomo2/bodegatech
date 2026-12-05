@@ -37,6 +37,8 @@ FRONTEND_IMAGE ?= bodegatech-frontend:$(IMAGE_TAG)
 
 TF_BOOTSTRAP := terraform/bootstrap/state
 TF_DEV := terraform/environments/dev
+TF_STAGING := terraform/environments/staging
+TF_PROD := terraform/environments/prod
 
 CLOUDFLARED ?= $(HOME)/bin/cloudflared
 # "latest" descarga la última release; fija una versión (p. ej. 2026.1.0) para builds reproducibles.
@@ -54,6 +56,8 @@ CLOUDFLARED_URL ?= https://github.com/cloudflare/cloudflared/releases/$(if $(fil
 	e2e-up e2e-down e2e-reset test-e2e \
 	image-backend image-frontend images \
 	tf-fmt tf-fmt-check tf-validate tf-bootstrap tf-init tf-init-reconfigure tf-plan tf-apply tf-output tf-destroy \
+	tf-init-staging tf-init-reconfigure-staging tf-validate-staging tf-plan-staging tf-apply-staging tf-output-staging tf-destroy-staging \
+	tf-init-prod tf-init-reconfigure-prod tf-validate-prod tf-plan-prod tf-apply-prod tf-output-prod tf-destroy-prod \
 	aws-doctor \
 	tunnel-install tunnel \
 	backend-obs obs-up obs-down obs-reset obs-logs logs-backend obs-test-rules demo-errors \
@@ -207,7 +211,7 @@ image-frontend: ## Construye la imagen de la SPA con Nginx
 images: image-backend image-frontend ## Construye ambas imágenes
 	@echo "Imágenes: $(BACKEND_IMAGE) y $(FRONTEND_IMAGE)"
 
-##@ Terraform (AWS dev)
+##@ Terraform
 
 tf-fmt: ## Formatea todos los .tf y .tfvars
 	$(TF) fmt -recursive terraform
@@ -215,12 +219,11 @@ tf-fmt: ## Formatea todos los .tf y .tfvars
 tf-fmt-check: ## Comprueba el formato de Terraform sin escribir (CI)
 	$(TF) fmt -recursive -check -diff terraform
 
-tf-validate: tf-init ## Valida la config de dev (requiere init)
-	cd $(TF_DEV) && $(TF) validate
-
 tf-bootstrap: ## Crea el bucket S3 del state (una sola vez)
 	@test -f $(TF_BOOTSTRAP)/terraform.tfvars || cp $(TF_BOOTSTRAP)/terraform.tfvars.example $(TF_BOOTSTRAP)/terraform.tfvars
 	cd $(TF_BOOTSTRAP) && $(TF) init && $(TF) plan -out=state.tfplan && $(TF) apply state.tfplan
+
+##@ Terraform (dev)
 
 tf-init: ## Inicializa backend remoto y providers de dev
 	@test -f $(TF_DEV)/terraform.tfvars || cp $(TF_DEV)/terraform.tfvars.example $(TF_DEV)/terraform.tfvars
@@ -228,6 +231,9 @@ tf-init: ## Inicializa backend remoto y providers de dev
 
 tf-init-reconfigure: ## Re-inicializa dev tras cambiar backend.tf (no migra state)
 	cd $(TF_DEV) && $(TF) init -reconfigure
+
+tf-validate: tf-init ## Valida la config de dev (requiere init)
+	cd $(TF_DEV) && $(TF) validate
 
 tf-plan: ## Genera dev.tfplan (no aplica nada)
 	cd $(TF_DEV) && $(TF) plan -out=dev.tfplan
@@ -242,6 +248,62 @@ tf-output: ## Muestra bucket, colas y Lambda de dev
 tf-destroy: ## Destruye dev y descarta el plan (exige CONFIRM=dev)
 	@test "$(CONFIRM)" = "dev" || { echo 'Usa: make tf-destroy CONFIRM=dev' >&2; exit 1; }
 	cd $(TF_DEV) && $(TF) destroy && rm -f dev.tfplan
+
+##@ Terraform (staging)
+
+tf-init-staging: ## Inicializa backend remoto y providers de staging
+	@test -f $(TF_STAGING)/terraform.tfvars || cp $(TF_STAGING)/terraform.tfvars.example $(TF_STAGING)/terraform.tfvars
+	cd $(TF_STAGING) && $(TF) init
+
+tf-init-reconfigure-staging: ## Re-inicializa staging tras cambiar backend.tf (no migra state)
+	cd $(TF_STAGING) && $(TF) init -reconfigure
+
+tf-validate-staging: tf-init-staging ## Valida la config de staging (requiere init)
+	cd $(TF_STAGING) && $(TF) validate
+
+tf-plan-staging: ## Genera staging.tfplan (no aplica nada)
+	cd $(TF_STAGING) && $(TF) plan -out=staging.tfplan
+
+tf-apply-staging: ## Aplica staging.tfplan y lo elimina (requiere make tf-plan-staging)
+	@test -f $(TF_STAGING)/staging.tfplan || { echo 'Falta staging.tfplan: corre make tf-plan-staging' >&2; exit 1; }
+	cd $(TF_STAGING) && $(TF) apply staging.tfplan && rm -f staging.tfplan
+
+tf-output-staging: ## Muestra bucket, colas y Lambda de staging
+	cd $(TF_STAGING) && $(TF) output
+
+tf-destroy-staging: ## Destruye staging y descarta el plan (exige CONFIRM=staging)
+	@test "$(CONFIRM)" = "staging" || { echo 'Usa: make tf-destroy-staging CONFIRM=staging' >&2; exit 1; }
+	cd $(TF_STAGING) && $(TF) destroy && rm -f staging.tfplan
+
+##@ Terraform (prod)
+
+# ⚠️ Laboratorio: prod se opera desde local para montar y desmontar el entorno.
+# En un proyecto real, prod solo se aplica desde CI con aprobación y estos
+# comandos no existirían o serían break-glass (emergencia auditada).
+
+tf-init-prod: ## Inicializa backend remoto y providers de prod
+	@test -f $(TF_PROD)/terraform.tfvars || cp $(TF_PROD)/terraform.tfvars.example $(TF_PROD)/terraform.tfvars
+	cd $(TF_PROD) && $(TF) init
+
+tf-init-reconfigure-prod: ## Re-inicializa prod tras cambiar backend.tf (no migra state)
+	cd $(TF_PROD) && $(TF) init -reconfigure
+
+tf-validate-prod: tf-init-prod ## Valida la config de prod (requiere init)
+	cd $(TF_PROD) && $(TF) validate
+
+tf-plan-prod: ## Genera prod.tfplan (no aplica nada)
+	cd $(TF_PROD) && $(TF) plan -out=prod.tfplan
+
+tf-apply-prod: ## Aplica prod.tfplan y lo elimina (laboratorio; requiere make tf-plan-prod)
+	@test -f $(TF_PROD)/prod.tfplan || { echo 'Falta prod.tfplan: corre make tf-plan-prod' >&2; exit 1; }
+	cd $(TF_PROD) && $(TF) apply prod.tfplan && rm -f prod.tfplan
+
+tf-output-prod: ## Muestra bucket, colas y Lambda de prod
+	cd $(TF_PROD) && $(TF) output
+
+tf-destroy-prod: ## Destruye prod y descarta el plan (laboratorio; exige CONFIRM=prod)
+	@test "$(CONFIRM)" = "prod" || { echo 'Usa: make tf-destroy-prod CONFIRM=prod' >&2; exit 1; }
+	cd $(TF_PROD) && $(TF) destroy && rm -f prod.tfplan
 
 ##@ AWS (diagnóstico, solo dev)
 
