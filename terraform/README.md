@@ -345,6 +345,10 @@ aws logs filter-log-events \
 | `NODE_ENV` | Entorno (dev/staging/prod) | variable |
 | `WEBP_QUALITY` | Calidad WebP 1-100 | variable (defecto 80) |
 
+`internal_api_key` debe coincidir con `API_KEY` del backend y con la env `API_KEY` de la Lambda.
+`backend_api_url` es la URL pública del backend sin `/api`. El contrato completo de variables está
+en [`../docs/configuration.md`](../docs/configuration.md).
+
 ## 🔐 Seguridad
 
 - ✅ S3 bucket no permite acceso público de escritura (solo lectura en `/products/*`)

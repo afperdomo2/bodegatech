@@ -59,7 +59,7 @@ síntoma, luego el comando, luego cómo saber que quedó resuelto.
 | Lambda | — | `bodegatech-dev-product-image-processor` |
 | Logs Lambda | — | `/aws/lambda/bodegatech-dev-product-image-processor` |
 
-La región es **us-east-2** (`AWS_REGION` en `.env`). Los nombres salen de
+La región es **us-east-2** (default de `application.yml`; se puede sobreescribir con `AWS_REGION`). Los nombres salen de
 `cd terraform/environments/dev && terraform output`; si cambian, actualiza esta tabla.
 
 ### 🚫 No tocar sin pensar
@@ -105,7 +105,8 @@ La región es **us-east-2** (`AWS_REGION` en `.env`). Los nombres salen de
 ### Arrancar el entorno local
 
 ```bash
-cp .env.example .env          # solo la primera vez; completa API_KEY y credenciales AWS
+cp .env.example .env          # solo la primera vez; completa API_KEY (AWS es opcional)
+make env-check                # valida DB_* y API_KEY
 make up                       # PostgreSQL en Docker
 make backend                  # API en :8080 (perfil dev)
 make frontend                 # SPA en :4200 (otra terminal)
@@ -302,8 +303,9 @@ make backend
 |---|---|---|
 | `Connection refused` a `localhost:5432` | PostgreSQL apagado | `make up` |
 | `DB_NAME is required` o variables vacías | `.env` ausente o incompleto | `cp .env.example .env` y completar |
-| `API_KEY es obligatoria y no puede estar vacía` | `API_KEY=` vacía en el entorno | Definir un secreto real (no vacío) |
-| `Configuración de despliegue incompleta: define ...` | Falta `CORS_ALLOWED_ORIGINS`, `AWS_S3_BUCKET_NAME` o `AWS_S3_PUBLIC_URL` | Definir la variable con el valor del entorno |
+| `API_KEY es obligatoria y no puede estar vacía` | `API_KEY=` vacía en el entorno | Definir un secreto real (no vacío) y `make env-check` |
+| `Configuración de despliegue incompleta: define ...` | Falta una obligatoria de prod/staging (`DB_URL`, `DB_USER`, `DB_PASSWORD`, `API_KEY`, `REMEMBER_ME_KEY`, `CORS_ALLOWED_ORIGINS` o `AWS_S3_*`) | Definir la variable con el valor del entorno; ver `docs/configuration.md` |
+| `Configuración de despliegue insegura: ... conserva un valor de desarrollo` | Se desplegó con `API_KEY` o `REMEMBER_ME_KEY` de `.env` | Usar el secreto real del entorno; nunca `dev-only-*` |
 | `url attribute is not specified` o `claims to not accept jdbcUrl, ${DB_URL}` | Arranque sin perfil (JAR sin `SPRING_PROFILES_ACTIVE`) | `SPRING_PROFILES_ACTIVE=prod` (o `staging`); en local `make backend` |
 | `Schema-validation: missing table/column` | Entidad sin migración | Crear changeset nuevo; no usar `ddl-auto: update` |
 | `Validation Failed: ... checksum` | Se editó un changeset ya aplicado | Revertir la edición y añadir un changeset nuevo |
@@ -525,8 +527,8 @@ comprobar que `RATE_LIMIT_CLIENT_IP_HEADER` está configurado. Sin él, todos lo
 clientes del túnel comparten la IP del proxy y el límite se agota entre todos.
 
 ```bash
-# En prod/staging (Cloudflare): debe ser CF-Connecting-IP
-grep RATE_LIMIT_CLIENT_IP_HEADER .env   # solo dev
+# En prod/staging (Cloudflare): debe ser CF-Connecting-IP.
+# En local el default es vacío; si lo defines, va en .env.
 ```
 
 **3. Alivio inmediato.** Esperar los segundos de `Retry-After` (el bloqueo por cuenta

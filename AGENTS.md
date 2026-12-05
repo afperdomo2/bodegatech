@@ -78,6 +78,10 @@ make hooks                          # instala .githooks (gitleaks + lint/formato
 - **Arquitectura general, estructura de carpetas, perfiles de Spring:**
   leer `docs/architecture.md` antes de crear módulos, paquetes o perfiles nuevos.
 
+- **Variables de entorno, defaults y secretos:**
+  leer `docs/configuration.md` antes de añadir o cambiar configuración. Es el catálogo canónico;
+  `docs/deployment.md` cubre el despliegue.
+
 - **Decisiones de arquitectura (ADR):**
   leer `docs/adr/README.md` y los ADRs que toquen el área antes de cambiar algo ya decidido.
   Cuando un ADR y otra fuente discrepan sobre el *porqué*, manda el ADR.
@@ -191,9 +195,10 @@ Solo si cumple **al menos una**:
 
 | Elemento | Qué debe quedar |
 |---|---|
-| `.env.example` (solo dev) | Variable, valor de ejemplo y comentario de para qué sirve |
+| `.env.example` (solo dev) | Variable, valor de ejemplo y comentario de grupo; el detalle vive en `configuration.md` |
 | `application*.yml` | Consumo real; default explícito `${VAR:default}` si es opcional |
-| `docs/deployment.md` | Fila en la tabla de perfiles: obligatoria/default, descripción y si es secreta |
+| `docs/configuration.md` | Fila en el catálogo: perfil, obligatoria/default, descripción y si es secreta |
+| `docs/deployment.md` | Solo si cambia el despliegue; el catálogo completo vive en `configuration.md` |
 | `compose*.yml` / `Dockerfile` / Terraform / CI | Solo si el despliegue la necesita |
 | Tests | Valor de test o `@SpringBootTest(properties = "...")`; nunca leer `.env` |
 | Código | Referencia real: si nadie la lee, no se declara |
@@ -202,7 +207,7 @@ Solo si cumple **al menos una**:
 
 - **Nada de variables huérfanas:** si se declara y no se consume, se elimina. Auditar con el comando de abajo.
 - **Una sola fuente de verdad por perfil:** no duplicar la misma clave con defaults distintos entre `application.yml` y `application-{perfil}.yml`.
-- **Secretos:** vacíos en `.env.example`, marcados como secretos en `docs/deployment.md`; nunca con valor real ni en logs.
+- **Secretos:** vacíos en `.env.example`, marcados como secretos en `docs/configuration.md`; nunca con valor real ni en logs.
 - **Obligatoria = falla al arrancar:** si la app no funciona sin ella, `${VAR}` sin default (como `API_KEY`); si puede funcionar, `${VAR:default}`.
 - **Frontend:** la SPA no lee variables de Spring; usa `config.json` (`API_URL`, `REGISTRATION_ENABLED`). No añadir variables de backend al frontend.
 - **No renombrar en silencio:** cambiar el nombre o el default es breaking; se documenta en el plan y, si aplica, en un ADR.
@@ -252,7 +257,7 @@ done
 15. **ESLint del frontend:** `@typescript-eslint/no-explicit-any` y `consistent-type-imports` son `error`; `pnpm build` corre lint antes del build.
 16. **Módulo nuevo sin tests o `docs/testing.md` desactualizado.** Todo módulo nuevo actualiza el inventario, los totales y la cobertura de `docs/testing.md`. Ver **Tests obligatorios por cambio**.
 17. **La imagen se ve en la vista previa pero desaparece al volver al producto.** La SPA pinta el `preview` local; el producto solo muestra imágenes `READY`, y eso depende del callback de la Lambda. Si el callback no llega, la fila se queda en `PROCESSING`. Casi siempre es el túnel de Cloudflare caído o con una URL vieja: `make tunnel`, pegar la URL en `terraform/environments/dev/terraform.tfvars` (`backend_api_url`, **sin** `/api`), correr `make tf-plan && make tf-apply` y comprobar con `make aws-doctor`. Detalle y playbook: RUNBOOK §3.5.
-18. **Variable de entorno sin anunciar, sin justificar o huérfana.** Toda variable nueva, cambiada o eliminada se marca con `🔑 ENV` al inicio del plan/resumen, se justifica con **Variables de entorno — rigor obligatorio** y se sincroniza en `.env.example`, `application*.yml` y `docs/deployment.md`. La marca aparece **solo si el cambio toca variables de entorno**; no se emite en cambios que no las tocan. Si el valor puede ser constante, columna de BD o derivarse de otra variable, no es variable de entorno.
+18. **Variable de entorno sin anunciar, sin justificar o huérfana.** Toda variable nueva, cambiada o eliminada se marca con `🔑 ENV` al inicio del plan/resumen, se justifica con **Variables de entorno — rigor obligatorio** y se sincroniza en `.env.example`, `application*.yml` y `docs/configuration.md`. La marca aparece **solo si el cambio toca variables de entorno**; no se emite en cambios que no las tocan. Si el valor puede ser constante, columna de BD o derivarse de otra variable, no es variable de entorno.
 
 ## Planes y resúmenes de cambios
 

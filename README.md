@@ -151,9 +151,13 @@ Entorno local completo en cuatro pasos, más un quinto opcional para AWS. Todos 
 git clone https://github.com/afperdomo2/bodegatech.git
 cd bodegatech
 cp .env.example .env
+# Editar API_KEY: es obligatoria y la app no arranca si está vacía.
+make env-check
 ```
 
-Editar `.env` al menos con `API_KEY` (obligatoria). Las credenciales AWS solo son necesarias para probar S3 de verdad; para arrancar la aplicación pueden quedar vacías.
+El template solo lista lo que suele cambiar en local; el resto tiene default en
+`application.yml`. Las credenciales AWS solo son necesarias para probar S3 de verdad. El contrato
+completo está en [`docs/configuration.md`](docs/configuration.md).
 
 ### 2. Levantar PostgreSQL
 
@@ -236,6 +240,7 @@ Completar `terraform.tfvars` (por ejemplo `internal_api_key`, `backend_api_url`)
 | Síntoma | Causa probable / solución |
 |---|---|
 | `docker compose` pide `DB_NAME` | Falta el `.env`: ejecutar `cp .env.example .env` |
+| `API_KEY es obligatoria y no puede estar vacía` | `.env` recién copiado: completar `API_KEY` y ejecutar `make env-check` |
 | `bootRun` no conecta a PostgreSQL | Docker detenido o puerto `5432` ocupado |
 | Los tests fallan con error de conexión | Testcontainers necesita Docker corriendo |
 | `500` en endpoints con `@RequestParam`/`@PathVariable` | Compilación sin `-parameters`: usar `./gradlew bootRun`, no el compilador del IDE |
@@ -261,9 +266,7 @@ Staging usa las mismas variables obligatorias que producción y el mismo changel
 
 En desarrollo, `application-dev.yml` importa el `.env` de la raíz (`spring.config.import`) y Docker Compose lo usa para interpolar `compose.dev.yml`. En producción Spring Boot no lee `.env`: usa las variables del entorno. El archivo está en `.gitignore`; la plantilla versionada es [`.env.example`](.env.example). Las variables reales del sistema operativo tienen prioridad sobre el `.env`.
 
-En producción son obligatorias `DB_URL`, `DB_USER`, `DB_PASSWORD`, `API_KEY` y `REMEMBER_ME_KEY`. `API_KEY` no puede estar vacía: la aplicación no arranca. `SERVER_PORT` (8080) y `MANAGEMENT_PORT` (8081) tienen valor por defecto; en prod CORS debe apuntar al dominio real. Las variables `AWS_*` solo son necesarias si se usan claves estáticas: si faltan, el SDK usa el rol IAM o el perfil de AWS del entorno. La lista completa está en `src/main/resources/application.yml` y `application-prod.yml`, y el flujo de despliegue en [`docs/deployment.md`](docs/deployment.md).
-
-En producción `CORS_ALLOWED_ORIGINS`, `AWS_S3_BUCKET_NAME` y `AWS_S3_PUBLIC_URL` son obligatorias: la aplicación falla al arrancar si faltan. Lo mismo aplica a staging. El pool de conexiones se ajusta con `DB_POOL_SIZE`, `DB_POOL_MIN_IDLE` y `DB_POOL_TIMEOUT`.
+En producción son obligatorias `SPRING_PROFILES_ACTIVE`, `DB_URL`, `DB_USER`, `DB_PASSWORD`, `API_KEY`, `REMEMBER_ME_KEY`, `CORS_ALLOWED_ORIGINS`, `AWS_S3_BUCKET_NAME` y `AWS_S3_PUBLIC_URL`. La aplicación falla al arrancar si falta cualquiera o si `API_KEY`/`REMEMBER_ME_KEY` conservan un placeholder `dev-only-*`. Los defaults, secretos y diferencias entre perfiles están en [`docs/configuration.md`](docs/configuration.md); el flujo de despliegue, en [`docs/deployment.md`](docs/deployment.md).
 
 Las imágenes Docker (`Dockerfile` y `frontend/Dockerfile`) no hornean el entorno: se construyen una vez y cambian de staging a producción solo con variables. Ver [`docs/deployment.md`](docs/deployment.md#imágenes-de-contenedor).
 
@@ -353,7 +356,7 @@ Las imágenes de producto se guardan en **Amazon S3**. El backend genera **presi
    (`PATCH /api/product-images/{id}/processed`). El cliente confirma la subida en el backend
    para registrar la imagen.
 
-La configuración vive en `application.yml` bajo `app.aws.*` y se alimenta de `.env` en desarrollo. Las variables son `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_S3_BUCKET_NAME`, `AWS_S3_PUBLIC_URL` y `AWS_S3_PRESIGNED_EXPIRATION` (15 minutos por defecto); los valores de ejemplo están en [`.env.example`](.env.example). El acceso IAM se limita a `s3:PutObject`, `s3:GetObject` y `s3:DeleteObject` sobre `/products/*`. Las credenciales **nunca** se versionan ni se hardcodean.
+La configuración vive en `application.yml` bajo `app.aws.*` y se alimenta de `.env` en desarrollo. Las variables son `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_S3_BUCKET_NAME`, `AWS_S3_PUBLIC_URL` y `AWS_S3_PRESIGNED_EXPIRATION` (15 minutos por defecto); el catálogo está en [`docs/configuration.md`](docs/configuration.md) y los valores de ejemplo en [`.env.example`](.env.example). El acceso IAM se limita a `s3:PutObject`, `s3:GetObject` y `s3:DeleteObject` sobre `/products/*`. Las credenciales **nunca** se versionan ni se hardcodean.
 
 ---
 
@@ -441,7 +444,8 @@ El inventario por suite, las convenciones, la cobertura y la deuda conocida est�
 | [`docs/testing.md`](docs/testing.md) | Inventario de suites, convenciones, cobertura y deuda conocida |
 | [`docs/frontend.md`](docs/frontend.md) | Angular, signals, Tailwind, testing y skills |
 | [`docs/api-conventions.md`](docs/api-conventions.md) | Convenciones REST (en errores y paginación manda el código actual) |
-| [`docs/deployment.md`](docs/deployment.md) | Build, Docker, variables de producción y CI |
+| [`docs/configuration.md`](docs/configuration.md) | Catálogo de variables, defaults, secretos y perfiles |
+| [`docs/deployment.md`](docs/deployment.md) | Build, Docker, despliegue y CI |
 | [`terraform/README.md`](terraform/README.md) | Infraestructura AWS en detalle |
 | [`AGENTS.md`](AGENTS.md) | Reglas de trabajo para agentes y contexto del proyecto |
 

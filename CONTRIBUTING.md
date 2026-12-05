@@ -26,7 +26,8 @@ Gracias por el interés. Esta guía es para **personas**. Si eres un agente de I
 ```bash
 git clone https://github.com/afperdomo2/bodegatech.git
 cd bodegatech
-cp .env.example .env          # completa API_KEY y credenciales AWS si vas a usar S3
+cp .env.example .env          # completa API_KEY; AWS es opcional (docs/configuration.md)
+make env-check                # valida el contrato local antes de arrancar
 make setup                    # .env + dependencias del frontend + PostgreSQL
 make backend                  # API en http://localhost:8080
 make frontend                 # SPA en http://localhost:4200 (otra terminal)

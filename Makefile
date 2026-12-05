@@ -46,7 +46,7 @@ CF_ARCH ?= $(if $(filter aarch64 arm64,$(HOST_ARCH)),arm64,amd64)
 CLOUDFLARED_URL ?= https://github.com/cloudflare/cloudflared/releases/$(if $(filter latest,$(CLOUDFLARED_VERSION)),latest/download,download/$(CLOUDFLARED_VERSION))/cloudflared-linux-$(CF_ARCH)
 
 .PHONY: help \
-	setup env hooks \
+	setup env env-check env-check-template hooks \
 	up down reset seed logs db-logs psql \
 	backend build-backend health \
 	install install-frontend frontend build-frontend config-frontend lint format format-check lint-fix \
@@ -71,7 +71,7 @@ help: ## Lista los comandos disponibles
 ##@ Primeros pasos
 
 setup: env install up hooks ## Primera vez: .env, dependencias, PostgreSQL y hooks
-	@echo "Listo. Completa API_KEY en .env y arranca con: make backend / make frontend"
+	@echo "Listo. Completa API_KEY en .env y ejecuta: make env-check && make backend"
 
 env: ## Crea .env desde .env.example si no existe
 	@if [ ! -f .env ]; then \
@@ -79,6 +79,12 @@ env: ## Crea .env desde .env.example si no existe
 		cp .env.example .env; \
 		echo "Creado .env desde .env.example"; \
 	fi
+
+env-check: ## Valida .env y las variables obligatorias del perfil (PROFILE=dev)
+	./scripts/check-env.sh
+
+env-check-template: ## Valida .env.example y docs/configuration.md contra application*.yml
+	./scripts/check-env.sh --template
 
 hooks: ## Instala los git hooks del repo (core.hooksPath)
 	git config core.hooksPath .githooks

@@ -148,48 +148,28 @@ Los perfiles `prod` y `staging` usan el mismo changelog maestro (sin datos de ej
 variables obligatorias. La única diferencia es el nivel de logs: `root: WARN` en `prod` y
 `root: INFO` en `staging`. `APP_AUTH_REGISTRATION_ENABLED` es `false` por defecto en ambos.
 
-El perfil `prod` usa `ddl-auto: validate` (Hibernate solo valida, no modifica). Liquibase gestiona el esquema. Requiere estas variables:
+El contrato completo —defaults, secretos, diferencias `dev`/`prod` y variables de plataforma— está
+en [`configuration.md`](configuration.md). Aquí solo queda el mínimo para desplegar.
 
-| Variable | Obligatoria / default | Descripción |
-|----------|----------------------|-------------|
-| `DB_URL` | Obligatoria | JDBC URL de PostgreSQL |
-| `DB_USER` | Obligatoria | Usuario de la BD |
-| `DB_PASSWORD` | Obligatoria / secreta | Contraseña de la BD |
-| `SERVER_PORT` | `8080` | Puerto del servidor |
-| `MANAGEMENT_PORT` | `8081` | Puerto de Actuator (health y métricas). Interno: no publicar |
-| `MANAGEMENT_ADDRESS` | `127.0.0.1` | Interfaz de Actuator; el `Dockerfile` la fija en `0.0.0.0` sin mapear el puerto |
-| `API_KEY` | Obligatoria, no vacía / secreta | Secreto para callbacks internos de Lambda. La app no arranca si está vacía |
-| `REMEMBER_ME_KEY` | Obligatoria / secreta | Firma los tokens de remember-me. Sin default en prod |
-| `REMEMBER_ME_VALIDITY_DAYS` | `30` | Días de validez del token persistente |
-| `REMEMBER_ME_SECURE_COOKIE` | `true` | Cookie remember-me con `Secure` |
-| `REMEMBER_ME_COOKIE_NAME` | `BODEGATECH_REMEMBER_ME` | Nombre de la cookie persistente |
-| `SESSION_TIMEOUT` | `8h` | Inactividad máxima de la sesión |
-| `SESSION_COOKIE_NAME` | `BODEGATECH_SESSION` | Nombre de la cookie de sesión |
-| `SESSION_COOKIE_SECURE` | `true` | Cookie de sesión con `Secure` (requiere HTTPS) |
-| `SESSION_COOKIE_SAME_SITE` | `lax` | `none` solo si frontend y API están en sitios distintos |
-| `CSRF_COOKIE_DOMAIN` | Vacío | `.bodegatech.com` si la SPA y la API están en subdominios distintos |
-| `SERVER_SERVLET_SESSION_COOKIE_DOMAIN` | Vacío | Dominio opcional de la cookie de sesión |
-| `APP_AUTH_REGISTRATION_ENABLED` | `false` | Registro público deshabilitado en prod |
-| `APP_AUTH_MAX_FAILED_ATTEMPTS` | `5` | Intentos fallidos por cuenta antes de exigir una espera (`429`) |
-| `APP_AUTH_LOCKOUT_MINUTES` | `15` | Ventana en minutos del contador de fallos por cuenta |
-| `APP_ADMIN_BOOTSTRAP_ENABLED` | `false` | `true` solo durante la creación inicial del admin |
-| `APP_ADMIN_NAME` | `Administrador` | Nombre del admin inicial |
-| `APP_ADMIN_EMAIL` | Solo si bootstrap | Email del admin inicial |
-| `APP_ADMIN_PASSWORD` | Solo si bootstrap / secreta | Contraseña del admin inicial; retirar tras el primer arranque |
-| `CORS_ALLOWED_ORIGINS` | Obligatoria | Origen(es) permitidos; en prod usar el dominio real. La app no arranca si falta |
-| `CORS_ALLOWED_METHODS` | `GET,POST,PUT,DELETE,PATCH,OPTIONS` | Métodos permitidos |
-| `CORS_ALLOWED_HEADERS` | `*` | Headers permitidos (`X-XSRF-TOKEN` debe estar cubierto) |
-| `CORS_ALLOW_CREDENTIALS` | `true` | Necesario para cookies |
-| `CORS_MAX_AGE` | `3600` | Caché del preflight |
-| `RATE_LIMIT_ENABLED` | `true` | Límite por IP en login/registro; `false` lo desactiva sin recompilar (requiere reiniciar) |
-| `RATE_LIMIT_LOGIN_PER_MINUTE` | `10` | Peticiones por minuto y por IP en `POST /api/auth/login` |
-| `RATE_LIMIT_REGISTER_PER_MINUTE` | `5` | Peticiones por minuto y por IP en `POST /api/auth/register` |
-| `RATE_LIMIT_CLIENT_IP_HEADER` | Vacío | Header del proxy con la IP real; en prod/staging con Cloudflare, `CF-Connecting-IP` |
-| `AWS_S3_BUCKET_NAME` | Obligatoria | Bucket de imágenes. Sin default en prod |
-| `AWS_S3_PUBLIC_URL` | Obligatoria | URL pública/CDN de las imágenes. Sin default en prod |
-| `DB_POOL_SIZE` | `10` | Conexiones máximas del pool Hikari |
-| `DB_POOL_MIN_IDLE` | `5` | Conexiones mínimas inactivas del pool |
-| `DB_POOL_TIMEOUT` | `30000` | Timeout para obtener conexión, en milisegundos |
+El perfil `prod` usa `ddl-auto: validate` (Hibernate solo valida, no modifica). Liquibase gestiona
+el esquema. Son obligatorias:
+
+- `SPRING_PROFILES_ACTIVE` (`prod` o `staging`).
+- `DB_URL`, `DB_USER` y `DB_PASSWORD`.
+- `API_KEY` y `REMEMBER_ME_KEY`.
+- `CORS_ALLOWED_ORIGINS`.
+- `AWS_S3_BUCKET_NAME` y `AWS_S3_PUBLIC_URL`.
+
+`API_KEY`, `REMEMBER_ME_KEY`, `DB_PASSWORD` y `APP_ADMIN_PASSWORD` son secretos. `API_KEY` no puede
+estar vacía: la app no arranca. `DeploymentConfigValidator` aborta el arranque si falta cualquiera de
+las obligatorias y rechaza los placeholders de desarrollo (`dev-only-*`) en `API_KEY` y
+`REMEMBER_ME_KEY`.
+
+El resto tienen default y solo se definen si se quiere cambiar el comportamiento: `SERVER_PORT`
+(`8080`), `MANAGEMENT_PORT` (`8081`), `MANAGEMENT_ADDRESS` (`127.0.0.1`), `SESSION_*`,
+`REMEMBER_ME_*` (salvo la clave), `CORS_ALLOWED_METHODS`, `CORS_ALLOWED_HEADERS`,
+`CORS_ALLOW_CREDENTIALS`, `CORS_MAX_AGE`, `RATE_LIMIT_*`, `APP_AUTH_*`, `DB_POOL_*` y
+`AWS_REGION`/`AWS_S3_PRESIGNED_EXPIRATION`.
 
 Activar perfil: `SPRING_PROFILES_ACTIVE=prod java -jar bodegatech.jar` (o
 `--spring.profiles.active=prod`). En staging, `SPRING_PROFILES_ACTIVE=staging` con las mismas

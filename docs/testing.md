@@ -7,32 +7,32 @@
 > **Frontend:** la suite de Vitest y su cobertura se documentan en
 > [`docs/frontend-testing.md`](frontend-testing.md).
 
-Última actualización: **2026-12-04**
+Última actualización: **2026-12-05**
 
 ## 1. Estado actual
 
 | Métrica | Valor |
 |---|---|
 | Archivos de test | 80 |
-| Tests definidos | 619 |
-| Tests ejecutados | 619 |
+| Tests definidos | 638 |
+| Tests ejecutados | 638 |
 | Tests omitidos | 0 |
 | Fallos | 0 |
-| Tests unitarios | 421 |
+| Tests unitarios | 440 |
 | Tests de contrato HTTP | 97 |
 | Tests de integración | 100 |
 | Smoke | 1 |
 | Cobertura de líneas (JaCoCo) | 95.9% |
-| Cobertura de ramas (JaCoCo) | 85.7% |
+| Cobertura de ramas (JaCoCo) | 85.6% |
 
 Verificado con `./gradlew test jacocoTestReport jacocoTestCoverageVerification` (Docker en ejecución).
-Duración aproximada: **80 s** incluyendo el reporte y la verificación de cobertura.
+Duración aproximada: **110 s** incluyendo el reporte y la verificación de cobertura.
 
 ### Distribución por técnica
 
 | Técnica | Tests | Dónde |
 |---|---|---|
-| Unitarios sin Mockito | 163 | SKU, paginación, ordenamiento, errores, límite de body, API key, entry points, rate limiting, Swagger, mappers, búsqueda, idempotencia y correlación |
+| Unitarios sin Mockito | 182 | SKU, paginación, ordenamiento, errores, límite de body, API key, entry points, rate limiting, Swagger, mappers, búsqueda, idempotencia, correlación y contrato de despliegue |
 | Unitarios con Mockito | 258 | Servicios, controladores, auth, usuarios, imágenes y filtro de idempotencia |
 | Contrato HTTP (`@WebMvcTest`) | 97 | Todos los controladores, incluidos auth, usuarios, límite de body, validación de longitudes y cabecera `Idempotency-Key` |
 | Integración con Testcontainers | 100 | Repositorios, Specifications, Actuator, seguridad, rate limiting, autorización, idempotencia y seed |
@@ -40,7 +40,7 @@ Duración aproximada: **80 s** incluyendo el reporte y la verificación de cober
 
 ## 2. Inventario de suites
 
-### Unitarios (421)
+### Unitarios (440)
 
 | Archivo | Tests | Qué cubre |
 |---|---|---|
@@ -62,7 +62,7 @@ Duración aproximada: **80 s** incluyendo el reporte y la verificación de cober
 | `config/RateLimitFilterTest` | 7 | Permite hasta el límite, responde 429 con `Retry-After` y `ProblemDetail`, separa IP/ruta, ignora preflight y se desactiva por configuración |
 | `config/ClientIpResolverTest` | 5 | Header configurado, lista de valores, ausente, vacío y fallback a la IP del socket |
 | `config/AwsS3ConfigTest` | 5 | Proveedor estático con claves, cadena por defecto de AWS sin ellas y timeouts explícitos del cliente |
-| `config/DeploymentConfigValidatorTest` | 10 | CORS y bucket/URL de S3 obligatorios y no vacíos en `prod` y `staging` |
+| `config/DeploymentConfigValidatorTest` | 29 | CORS, S3, base de datos, `API_KEY` y `REMEMBER_ME_KEY` obligatorios y no vacíos en `prod`/`staging`; rechazo de placeholders `dev-only-*` y de placeholders sin resolver |
 | `config/AdminBootstrapTest` | 4 | Creación idempotente del admin, credenciales faltantes y conflicto |
 | `config/CustomUserDetailsServiceTest` | 3 | Carga por email, rol y cuenta desactivada |
 | `config/RestAuthenticationEntryPointTest` | 1 | 401 `ProblemDetail` |
@@ -165,10 +165,10 @@ Duración aproximada: **80 s** incluyendo el reporte y la verificación de cober
 
 | Contador | Cobertura |
 |---|---|
-| Líneas | 95.9% (2268/2365) |
-| Ramas | 85.7% (669/781) |
-| Instrucciones | 96.1% (10224/10634) |
-| Métodos | 93.2% (517/555) |
+| Líneas | 95.9% (2281/2378) |
+| Ramas | 85.6% (679/793) |
+| Instrucciones | 96.2% (10280/10690) |
+| Métodos | 93.2% (518/556) |
 | Clases | 100% (106/106) |
 
 El reporte excluye `**/*MapperImpl*.class` (código generado por MapStruct). Los
@@ -252,7 +252,7 @@ make test                  # backend + frontend
 > separar por tipo usa **el sufijo**, no el paquete: `module.product.*` mezcla
 > unitarios, contrato y repositorio.
 
-### Unitarios — 421 tests, sin Docker
+### Unitarios — 440 tests, sin Docker
 
 ```bash
 ./gradlew test \
@@ -295,7 +295,7 @@ make test                  # backend + frontend
 ./gradlew test --tests "*ApplicationTests"
 ```
 
-### Suite completa — 619 tests, con Docker
+### Suite completa — 638 tests, con Docker
 
 ```bash
 ./gradlew test

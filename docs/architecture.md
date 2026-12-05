@@ -344,9 +344,11 @@ Las variables del sistema operativo ganan sobre el `.env`. En `staging` y `prod`
 `DB_URL`, `DB_USER`, `DB_PASSWORD`, `API_KEY` (no vacía) y `REMEMBER_ME_KEY` (sin valor por
 defecto: la app no arranca si falta). El artefacto no activa ningún perfil: si
 `SPRING_PROFILES_ACTIVE` no está definido, arranca sin perfil y falla al configurar el datasource.
+El catálogo completo está en [`configuration.md`](configuration.md).
 
 `DeploymentConfigValidator` se activa en ambos perfiles desplegados y aborta el arranque si faltan
-`CORS_ALLOWED_ORIGINS`, `AWS_S3_BUCKET_NAME` o `AWS_S3_PUBLIC_URL`.
+`DB_URL`, `DB_USER`, `DB_PASSWORD`, `API_KEY`, `REMEMBER_ME_KEY`, `CORS_ALLOWED_ORIGINS`,
+`AWS_S3_BUCKET_NAME` o `AWS_S3_PUBLIC_URL`. También rechaza los placeholders `dev-only-*`.
 
 Las imágenes de contenedor (ADR-0023) tampoco hornean el perfil: el mismo artefacto sirve para
 `staging` y `prod` cambiando solo las variables. Ver
@@ -741,7 +743,7 @@ Cada decisión, con su contexto, alternativas y consecuencias, vive como **ADR**
 | Un error de negocio nuevo | Excepción en `common/exception/` que extienda `BusinessException` (ya responde 409); si necesita `type` propio, añadir su `@ExceptionHandler` |
 | Una página nueva en la SPA | `features/{feature}/pages/{page}` + ruta lazy + `StateService` si hay datos |
 | Un componente reutilizable | `shared/components/bt-*` y consumirlo desde `features/` |
-| Variables de entorno nuevas | `application.yml` + `.env.example` + (si es secreto) `docs/deployment.md` |
+| Variables de entorno nuevas | `application.yml` + [`configuration.md`](configuration.md) + `.env.example` solo si se toca en local + validación si es obligatoria |
 | Un recurso AWS | `terraform/modules/image-processing` si es del dominio de imágenes; si no, módulo nuevo |
 
 Comandos seguros (siempre desde `frontend/` para la SPA):
@@ -781,6 +783,7 @@ pnpm ng generate service core/services/{service}
 | [`backend.md`](backend.md) | Spring Boot, JPA, servicios, controladores, índices |
 | [`frontend.md`](frontend.md) | Angular, signals, Tailwind, testing y skills |
 | [`api-conventions.md`](api-conventions.md) | Convenciones REST (desactualizado en errores y paginación) |
-| [`deployment.md`](deployment.md) | Build, Docker, variables de producción y CI |
+| [`configuration.md`](configuration.md) | Catálogo de variables, defaults, secretos y perfiles |
+| [`deployment.md`](deployment.md) | Build, Docker, despliegue y CI |
 | [`../terraform/README.md`](../terraform/README.md) | Infraestructura AWS en detalle |
 | [`../AGENTS.md`](../AGENTS.md) | Reglas de trabajo para colaboradores y agentes |
