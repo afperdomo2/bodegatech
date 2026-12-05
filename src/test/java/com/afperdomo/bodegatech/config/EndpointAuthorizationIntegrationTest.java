@@ -22,6 +22,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -56,6 +57,13 @@ class EndpointAuthorizationIntegrationTest extends AbstractPostgresIntegrationSu
                 UserRole.OPERADOR);
         consultant = saveUser("Consultor Authz", "authz-consultor-" + suffix + "@example.com",
                 UserRole.CONSULTOR);
+    }
+
+    @Test
+    void healthzIsPublic() throws Exception {
+        mockMvc.perform(get("/healthz"))
+                .andExpect(status().isOk())
+                .andExpect(content().string("ok"));
     }
 
     @Test

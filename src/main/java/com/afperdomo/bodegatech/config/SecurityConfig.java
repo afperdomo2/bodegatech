@@ -195,6 +195,7 @@ public class SecurityConfig {
                                 // Actuator vive en el puerto de management (127.0.0.1); en el
                                 // puerto de la API estas rutas no existen y responden 404.
                                 "/actuator/**",
+                                "/healthz",
                                 "/docs/**",
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",

@@ -84,6 +84,30 @@ notifican el resultado.
   `observability/` y no forman parte del runtime de la app; su diagrama está en
   [🩺 Observabilidad](#-observabilidad).
 
+### 🌐 Arquitectura por entorno
+
+**Desarrollo:** SPA, API y PostgreSQL en local; el stack de observabilidad corre en Docker y
+AWS solo interviene en el flujo de imágenes. Terraform gestiona la infraestructura desde fuera.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/architecture-dev-dark.png">
+  <img alt="Arquitectura de desarrollo: navegador, SPA Angular, backend Spring Boot, PostgreSQL y el stack Docker de observabilidad en local; S3, SQS, Lambda, CloudWatch y SNS en AWS; Terraform y su state S3 aparte" src="images/architecture-dev.png">
+</picture>
+
+**Staging y producción:** mismo diseño para los dos entornos. Cloudflare resuelve el dominio,
+el ALB termina TLS con ACM y reparte `/*` a la SPA y `/api/*` a la API en Fargate; RDS queda en
+subredes privadas y el stack de imágenes sigue en S3/SQS/Lambda. No hay monitorización
+desplegada todavía; solo CloudWatch para logs y alarmas. `prod` se desplegará replicando el
+módulo de staging.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/architecture-environments-dark.png">
+  <img alt="Arquitectura de staging y producción: Cloudflare DNS, ALB con ACM, SPA y API en ECS Fargate, RDS PostgreSQL privado, S3, SQS, Lambda, ECR, Secrets Manager, CloudWatch y SNS; Terraform con state en S3" src="images/architecture-environments.png">
+</picture>
+
+> Los diagramas se generan con la skill `stack-diagram` desde [`images/src/`](images/src): para
+> cambiarlos, editar el HTML correspondiente y volver a renderizar.
+
 | Servicio | URL local |
 |----------|-----------|
 | SPA | <http://localhost:4200> |
@@ -462,7 +486,8 @@ distintos.
 </picture>
 
 El bucket se crea una sola vez con `terraform/bootstrap/state`; los entornos de
-`terraform/environments/{dev,prod}` lo usan como backend (`dev/…`, `prod/…`). Es infraestructura
+`terraform/environments/{dev,staging,prod}` lo usan como backend (`dev/…`, `staging/…`,
+`prod/…`). Es infraestructura
 de la infraestructura: no participa en ninguna petición de la aplicación y se consulta solo
 durante `terraform init/plan/apply`.
 
@@ -475,6 +500,7 @@ durante `terraform init/plan/apply`.
 | `GET /actuator/health` | Salud agregada | `200 {"status":"UP"}` / `503 DOWN` |
 | `GET /actuator/health/liveness` | El proceso está vivo | `200 UP` / `503 DOWN` |
 | `GET /actuator/health/readiness` | Puede recibir tráfico (proceso + PostgreSQL) | `200 UP` / `503 DOWN` |
+| `GET /healthz` (puerto `8080`) | Health check del ALB; no consulta la BD | `200 ok` |
 
 - Se exponen `health`, `metrics` y `prometheus`; `env`, `beans`, `configprops` y el resto están
   deshabilitados.

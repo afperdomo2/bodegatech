@@ -15,20 +15,20 @@
 
 | Métrica | Valor |
 |---|---|
-| Archivos de test | 80 |
-| Tests definidos | 638 |
-| Tests ejecutados | 638 |
+| Archivos de test | 81 |
+| Tests definidos | 640 |
+| Tests ejecutados | 640 |
 | Tests omitidos | 0 |
 | Fallos | 0 |
 | Tests unitarios | 440 |
-| Tests de contrato HTTP | 97 |
-| Tests de integración | 100 |
+| Tests de contrato HTTP | 98 |
+| Tests de integración | 101 |
 | Smoke | 1 |
 | Cobertura de líneas (JaCoCo) | 95.9% |
 | Cobertura de ramas (JaCoCo) | 85.6% |
 
 Verificado con `./gradlew test jacocoTestReport jacocoTestCoverageVerification` (Docker en ejecución).
-Duración aproximada: **110 s** incluyendo el reporte y la verificación de cobertura.
+Duración aproximada: **90 s** incluyendo el reporte y la verificación de cobertura.
 
 ### Distribución por técnica
 
@@ -36,8 +36,8 @@ Duración aproximada: **110 s** incluyendo el reporte y la verificación de cobe
 |---|---|---|
 | Unitarios sin Mockito | 182 | SKU, paginación, ordenamiento, errores, límite de body, API key, entry points, rate limiting, Swagger, mappers, búsqueda, idempotencia, correlación y contrato de despliegue |
 | Unitarios con Mockito | 258 | Servicios, controladores, auth, usuarios, imágenes y filtro de idempotencia |
-| Contrato HTTP (`@WebMvcTest`) | 97 | Todos los controladores, incluidos auth, usuarios, límite de body, validación de longitudes y cabecera `Idempotency-Key` |
-| Integración con Testcontainers | 100 | Repositorios, Specifications, Actuator, seguridad, rate limiting, autorización, idempotencia y seed |
+| Contrato HTTP (`@WebMvcTest`) | 98 | Todos los controladores, incluidos auth, usuarios, límite de body, validación de longitudes y cabecera `Idempotency-Key` |
+| Integración con Testcontainers | 101 | Repositorios, Specifications, Actuator, seguridad, rate limiting, autorización, idempotencia y seed |
 | Smoke | 1 | Arranque del contexto completo |
 
 ## 2. Inventario de suites
@@ -90,10 +90,11 @@ Duración aproximada: **110 s** incluyendo el reporte y la verificación de cobe
 | `module/inventorymovement/mapper/InventoryMovementMapperTest` | 7 | Resumen, detalles, URLs y nulls |
 | `module/product/mapper/ProductMapperTest` | 8 | Relaciones, imágenes READY, URLs y nulls |
 
-### Contrato HTTP (97)
+### Contrato HTTP (98)
 
 | Archivo | Tests | Qué cubre |
 |---|---|---|
+| `common/health/HealthApiContractTest` | 1 | `/healthz` responde 200 `text/plain` para el ALB |
 | `config/RequestBodyLimitApiContractTest` | 1 | Body > 1 MB responde 413 `payload-too-large` con filtros reales |
 | `module/product/ProductApiContractTest` | 19 | Envelope, 201/204, 400 con `errors`, paginación y ordenamiento estrictos, `direction` sin distinguir mayúsculas, longitudes máximas, campo desconocido, 404, JSON inválido, get/update/stats |
 | `module/category/CategoryApiContractTest` | 10 | 409 duplicado, 409 en uso, 404, nombre demasiado largo y caminos de éxito (list/get/create/update/delete/stats) |
@@ -110,7 +111,7 @@ Duración aproximada: **110 s** incluyendo el reporte y la verificación de cobe
 | `module/dashboard/DashboardApiContractTest` | 3 | Envelope, 400 de `days` fuera de rango y 500 `ProblemDetail` |
 | `module/report/ReportApiContractTest` | 3 | Envelope, 400 de `days` fuera de rango y 500 `ProblemDetail` |
 
-### Integración (100)
+### Integración (101)
 
 | Archivo | Tests | Qué cubre |
 |---|---|---|
@@ -128,7 +129,7 @@ Duración aproximada: **110 s** incluyendo el reporte y la verificación de cobe
 | `module/auth/AuthSecurityIntegrationTest` | 7 | 401, registro/login, `/me`, perfil, contraseña propia, logout y CSRF |
 | `module/auth/RateLimitIntegrationTest` | 1 | Ráfaga de login desde una IP: 429 del filtro real, `Retry-After` y cabecera CORS conservada |
 | `module/user/UserSecurityIntegrationTest` | 5 | ADMIN/OPERADOR, creación y revocación de sesión |
-| `config/EndpointAuthorizationIntegrationTest` | 11 | Matriz de los 4 roles: lectura, escritura, reportes, ajustes, valor oculto y ruta desconocida denegada por defecto |
+| `config/EndpointAuthorizationIntegrationTest` | 12 | Matriz de los 4 roles: lectura, escritura, reportes, ajustes, valor oculto, `/healthz` público y ruta desconocida denegada por defecto |
 | `config/openapi/OpenApiDocumentationIntegrationTest` | 1 | Leyenda, iconos y roles en el `/docs` real |
 | `module/user/UserSpecificationsTest` | 1 | Filtros por rol, estado, búsqueda y eliminados |
 | `module/user/UserRepositoryTest` | 2 | Búsqueda por email case-insensitive y rol |

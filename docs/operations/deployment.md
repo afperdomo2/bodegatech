@@ -63,9 +63,10 @@ incluye el seed, así que `test` y `prod` nunca reciben datos de ejemplo. Detall
 ## Entornos de infraestructura
 
 La infraestructura AWS vive en `terraform/environments/{dev,staging,prod}`, con un state por
-entorno (`dev/`, `staging/`, `prod/terraform.tfstate`). `staging` solo tiene el stack de
-procesamiento de imágenes: el hosting de la aplicación (ECS Fargate + ALB) todavía no está
-desplegado.
+entorno (`dev/`, `staging/`, `prod/terraform.tfstate`). `staging` compone el stack de imágenes
+más `network` y `app-hosting` (ECS Fargate, ALB, RDS, Secrets Manager y ECR): la SPA y la API
+se sirven en `https://<domain_name>`, con `/api/*` al backend y `/healthz` como health check
+del ALB. `prod` todavía no tiene hosting; replicará el mismo módulo.
 
 ```bash
 make tf-init-staging
@@ -73,9 +74,9 @@ make tf-plan-staging && make tf-apply-staging   # requiere terraform.tfvars
 make tf-output-staging
 ```
 
-Guía completa, variables y diferencias entre entornos:
-[`../../terraform/README.md`](../../terraform/README.md). Decisión:
-[ADR-0036](../adr/0036-entorno-staging-con-state-separado.md).
+Build, push a ECR y arranque de las tareas: [`../../terraform/README.md`](../../terraform/README.md).
+Decisiones: [ADR-0036](../adr/0036-entorno-staging-con-state-separado.md) (entorno) y
+[ADR-0037](../adr/0037-hosting-ecs-fargate.md) (hosting).
 
 ## Build de producción
 
@@ -240,9 +241,13 @@ El backend expone los probes estándar de Spring Boot Actuator en el **puerto de
 | `GET /actuator/health/readiness` | Listo para tráfico; incluye `readinessState` + `db` | `200` UP, `503` DOWN |
 | `GET /actuator/prometheus` | Métricas en formato Prometheus (scrape) | `200` texto |
 
+El ALB no usa Actuator (vive en `8081` y no se publica). Para el target group existe
+`GET /healthz` en el puerto `8080`: responde `200 ok` sin consultar la base de datos.
+
 ```bash
 curl -i http://localhost:8081/actuator/health
 curl -i http://localhost:8081/actuator/health/readiness
+curl -i http://localhost:8080/healthz
 ```
 
 Las métricas están en `curl -s http://localhost:8081/actuator/prometheus`. El *scrape* lo hará

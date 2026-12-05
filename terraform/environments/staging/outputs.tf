@@ -37,3 +37,39 @@ output "alarm_topic_arn" {
   value       = module.image_processing.alarm_topic_arn
   description = "ARN del topic SNS de alarmas (vacío si alarm_emails está vacío)"
 }
+
+output "spa_url" {
+  value       = module.app_hosting.spa_url
+  description = "URL pública de la SPA"
+}
+
+output "api_url" {
+  value       = module.app_hosting.api_url
+  description = "URL pública de la API"
+}
+
+output "alb_dns_name" {
+  value       = module.app_hosting.alb_dns_name
+  description = "DNS name del ALB (destino del CNAME de Cloudflare)"
+}
+
+output "ecr_api_repository_url" {
+  value       = module.app_hosting.ecr_api_repository_url
+  description = "Repositorio ECR del backend"
+}
+
+output "ecr_spa_repository_url" {
+  value       = module.app_hosting.ecr_spa_repository_url
+  description = "Repositorio ECR de la SPA"
+}
+
+output "rds_address" {
+  value       = module.app_hosting.rds_address
+  description = "Host de PostgreSQL"
+}
+
+output "admin_password" {
+  value       = module.app_hosting.admin_password
+  description = "Contraseña del admin inicial (solo si admin_bootstrap_enabled)"
+  sensitive   = true
+}
