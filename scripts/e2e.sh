@@ -66,6 +66,11 @@ mkdir -p "$(dirname "$LOG_FILE")"
   export APP_ADMIN_EMAIL="$E2E_ADMIN_EMAIL"
   export APP_ADMIN_PASSWORD="$E2E_ADMIN_PASSWORD"
   export APP_AUTH_REGISTRATION_ENABLED=true
+  # La suite E2E inicia sesión muchas veces desde la misma IP: límites holgados
+  # para que el rate limiting no convierta un fallo de test en un 429.
+  export RATE_LIMIT_LOGIN_PER_MINUTE=1000
+  export RATE_LIMIT_REGISTER_PER_MINUTE=1000
+  export APP_AUTH_MAX_FAILED_ATTEMPTS=1000
   export API_KEY="${API_KEY:-e2e-internal-api-key}"
   exec "$ROOT/gradlew" bootRun --no-daemon
 ) >"$LOG_FILE" 2>&1 &

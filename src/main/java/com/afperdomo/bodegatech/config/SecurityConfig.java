@@ -27,6 +27,7 @@ import org.springframework.security.web.authentication.logout.SecurityContextLog
 import org.springframework.security.web.authentication.rememberme.JdbcTokenRepositoryImpl;
 import org.springframework.security.web.authentication.rememberme.PersistentTokenRepository;
 import org.springframework.security.web.authentication.RememberMeServices;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.authentication.session.ChangeSessionIdAuthenticationStrategy;
 import org.springframework.security.web.authentication.session.CompositeSessionAuthenticationStrategy;
 import org.springframework.security.web.authentication.session.RegisterSessionAuthenticationStrategy;
@@ -36,6 +37,7 @@ import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.session.HttpSessionEventPublisher;
 import org.springframework.web.cors.CorsConfigurationSource;
+import tools.jackson.databind.ObjectMapper;
 
 import javax.sql.DataSource;
 import java.time.Duration;
@@ -131,6 +133,9 @@ public class SecurityConfig {
             SecurityContextRepository securityContextRepository,
             RememberMeServices rememberMeServices,
             SessionRegistry sessionRegistry,
+            RateLimitProperties rateLimitProperties,
+            ClientIpResolver clientIpResolver,
+            ObjectMapper objectMapper,
             @Value("${app.security.csrf-cookie-domain:}") String csrfCookieDomain) throws Exception {
 
         CookieCsrfTokenRepository csrfTokenRepository = CookieCsrfTokenRepository.withHttpOnlyFalse();
@@ -143,6 +148,10 @@ public class SecurityConfig {
 
         http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource))
+                // Después de CORS y antes de autenticar: el 429 conserva las cabeceras CORS.
+                .addFilterBefore(
+                        new RateLimitFilter(rateLimitProperties, clientIpResolver, objectMapper),
+                        UsernamePasswordAuthenticationFilter.class)
                 .csrf(csrf -> csrf
                         .spa()
                         .csrfTokenRepository(csrfTokenRepository)

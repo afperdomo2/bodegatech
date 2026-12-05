@@ -40,6 +40,7 @@ síntoma, luego el comando, luego cómo saber que quedó resuelto.
 | La imagen se queda en `PENDING` y nunca llega a `READY` | 3.5 |
 | Hay mensajes en la DLQ o suena la alarma | 3.6 |
 | El CI de GitHub está en rojo | 3.7 |
+| Usuarios reciben 429 en login o registro | 3.8 |
 | Necesito arrancar, parar o recrear el entorno | 2 |
 | No sé qué comando usar | 4 |
 
@@ -501,6 +502,56 @@ pnpm test
 
 ---
 
+### 3.8 Usuarios reciben 429 en login o registro
+
+**Síntoma:** `POST /api/auth/login` o `/register` responde `429` con `Retry-After`.
+**Impacto:** un usuario legítimo no puede entrar; un atacante está siendo frenado.
+
+**1. Distinguir la causa.** El campo `detail` lo dice:
+
+| `detail` | Causa | Dónde mirar |
+|---|---|---|
+| «Has hecho demasiados intentos…» | Límite por IP/ruta | `RateLimitFilter`; log `Límite de peticiones superado` |
+| «Demasiados intentos fallidos…» | Contador por cuenta | `LoginThrottleService`; log `Cuenta bloqueada temporalmente` |
+
+```bash
+curl -i -X POST http://localhost:8080/api/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"usuario@example.com","password":"..."}'
+```
+
+**2. Si es un falso positivo por IP compartida** (oficina, NAT o el propio túnel):
+comprobar que `RATE_LIMIT_CLIENT_IP_HEADER` está configurado. Sin él, todos los
+clientes del túnel comparten la IP del proxy y el límite se agota entre todos.
+
+```bash
+# En prod/staging (Cloudflare): debe ser CF-Connecting-IP
+grep RATE_LIMIT_CLIENT_IP_HEADER .env   # solo dev
+```
+
+**3. Alivio inmediato.** Esperar los segundos de `Retry-After` (el bloqueo por cuenta
+se recupera solo). Si el límite por IP bloquea a usuarios legítimos, subir
+`RATE_LIMIT_LOGIN_PER_MINUTE` o poner `RATE_LIMIT_ENABLED=false` y **reiniciar el
+proceso** (no hace falta reconstruir la imagen). Volver a activarlo cuando pase la
+causa.
+
+**4. Verificar.**
+
+```bash
+for i in $(seq 1 12); do
+  curl -s -o /dev/null -w "%{http_code}\n" -X POST http://localhost:8080/api/auth/login \
+    -H 'Content-Type: application/json' \
+    -d '{"email":"x@y.com","password":"mala"}'
+done
+# Esperado: diez 401 y luego 429. Tras esperar Retry-After, vuelve a 401.
+```
+
+> El estado del rate limiting vive en memoria: **reiniciar el backend borra los
+> contadores**. Es intencionado en el diseño actual de una instancia (ADR-0032); si
+> se escala horizontalmente, cada instancia cuenta por su cuenta.
+
+---
+
 ## 4. Comandos de rescate
 
 ```bash
@@ -606,3 +657,4 @@ Reglas:
 | 2026-11-30 | Redrive de DLQ, rotación de clave, restauración de backup | ⚠️ no ejecutado |
 | 2026-12-02 | Alarmas con `Maximum`/`Sum >= 1`, topic SNS y `set-alarm-state` | ✅ (plan validado; falto aplicar) |
 | 2026-12-04 | Grafana: plugin de Loki fijado a 13.2.6 y auto-update apagado; `ChunkLoadError` reproducido y resuelto | ✅ |
+| 2026-12-04 | Rate limiting: 5 fallos por cuenta → 429 (180 s) y 10 peticiones/min por IP → 429 con `Retry-After` y CORS | ✅ |

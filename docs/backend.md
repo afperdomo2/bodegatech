@@ -202,6 +202,10 @@ Si hay diferencia de nombres entre entidad y DTO (ej: `isBase` → `isBaseUnit`)
   y revoca las demás sesiones y remember-me mediante `SessionRevocationService`.
 - **Protección:** todo `/api/**` exige sesión salvo login/registro y el callback de Lambda,
   que sigue protegido por `X-Internal-Api-Key`.
+- **Rate limiting:** `RateLimitFilter` limita por IP `POST /api/auth/login` y
+  `POST /api/auth/register` (`RATE_LIMIT_*`); `LoginThrottleService` cuenta los fallos por
+  cuenta (`APP_AUTH_MAX_FAILED_ATTEMPTS` / `APP_AUTH_LOCKOUT_MINUTES`). Ambos responden
+  **429** con `Retry-After` y guardan el estado en memoria (una instancia). Ver ADR-0032.
 - **Roles y autorización:** `UserRole` (`ADMIN`, `SUPERVISOR`, `OPERADOR`, `CONSULTOR`) se
   guarda en la tabla `user_roles` (varios roles por usuario). `@EnableMethodSecurity` +
   `@PreAuthorize` protege **todos** los endpoints; el patrón es

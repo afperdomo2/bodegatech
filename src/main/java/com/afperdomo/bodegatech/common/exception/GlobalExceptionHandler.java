@@ -256,6 +256,30 @@ public class GlobalExceptionHandler {
     }
 
     // -------------------------------------------------------------------------
+    // 429 — Demasiados intentos de login fallidos
+    // -------------------------------------------------------------------------
+
+    @ExceptionHandler(AccountLockedException.class)
+    public ResponseEntity<ProblemDetail> handleAccountLocked(
+            AccountLockedException ex, HttpServletRequest request) {
+
+        ProblemDetail problem = buildProblem(
+                HttpStatus.TOO_MANY_REQUESTS,
+                "too-many-requests",
+                "Demasiadas solicitudes",
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+
+        log.warn("Cuenta bloqueada temporalmente en {}: reintento en {} s",
+                request.getRequestURI(), ex.getRetryAfterSeconds());
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, Long.toString(ex.getRetryAfterSeconds()))
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(problem);
+    }
+
+    // -------------------------------------------------------------------------
     // 403 — Cuenta desactivada
     // -------------------------------------------------------------------------
 

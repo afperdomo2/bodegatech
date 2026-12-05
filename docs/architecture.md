@@ -218,6 +218,7 @@ deja de funcionar.
 | `UserService` / `UserController` | Administración de usuarios, multi-rol, soft delete y revocación de sesiones |
 | `AwsS3Config` / `AwsProperties` | Cliente S3 (con timeouts explícitos) y propiedades `app.aws.*` (región, credenciales, bucket, public URL, expiración) |
 | `RequestBodyLimitFilter` | Rechaza cuerpos mayores de 1 MB con 413 `payload-too-large`; cubre `Content-Length` y `chunked` |
+| `RateLimitProperties` / `ClientIpResolver` / `RateLimitFilter` | Límite por IP en login/registro (`app.rate-limit.*`). El filtro se registra en la cadena de seguridad y responde 429 con `Retry-After`; ver [ADR-0032](adr/0032-rate-limiting-y-proteccion-de-fuerza-bruta.md) |
 
 ### 🛡 Límites y timeouts
 
@@ -239,6 +240,11 @@ El filtro corre antes de Spring Security, así que un login/registro con un cuer
 corta igual. `PayloadTooLargeException` se traduce a **413** con `type`
 `.../errors/payload-too-large`, incluso cuando Jackson la envuelve en
 `HttpMessageNotReadableException`.
+
+El **rate limiting** es la excepción a esa lista de constantes: sus umbrales
+(`RATE_LIMIT_*` y `APP_AUTH_*`) sí cambian por entorno y se configuran con variables
+de entorno. Aplica solo a login/registro y responde **429** con `Retry-After`; el
+detalle está en [ADR-0032](adr/0032-rate-limiting-y-proteccion-de-fuerza-bruta.md).
 
 ---
 
@@ -461,6 +467,7 @@ Detalles que el diagrama no muestra:
 | Credenciales AWS | `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` por entorno; nunca en el repo |
 | IAM | `s3:PutObject`, `s3:GetObject`, `s3:DeleteObject` sobre `/products/*`; la Lambda además `GetObject`/`PutObject` sobre el mismo prefijo |
 | CORS | `app.cors.*` (`CORS_ALLOWED_ORIGINS`, métodos, headers, credenciales, `max-age`) |
+| Rate limiting | `RateLimitFilter` limita por IP login/registro (429 + `Retry-After`); `LoginThrottleService` limita los fallos por cuenta. Ambos en memoria, por instancia. Ver [ADR-0032](adr/0032-rate-limiting-y-proteccion-de-fuerza-bruta.md) |
 | Errores | `ProblemDetail` sin stacktrace ni detalles internos; 500 con mensaje genérico |
 
 La API key es un secreto compartido: sirve para callbacks máquina→máquina, **no** sustituye a

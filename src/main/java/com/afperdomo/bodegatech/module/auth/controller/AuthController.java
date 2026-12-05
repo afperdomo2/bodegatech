@@ -46,7 +46,9 @@ public class AuthController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Cuenta creada"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Datos inválidos"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Registro deshabilitado"),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Email ya registrado")
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Email ya registrado"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "429",
+                    description = "Demasiadas peticiones desde la misma IP (cabecera Retry-After)")
     })
     public ResponseEntity<ApiResponse<AuthUserDto>> register(
             @Valid @RequestBody RegisterRequest request) {
@@ -66,7 +68,9 @@ public class AuthController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Sesión iniciada"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Datos inválidos"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Credenciales inválidas"),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Cuenta desactivada")
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Cuenta desactivada"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "429",
+                    description = "Demasiados intentos o peticiones (cabecera Retry-After)")
     })
     public ResponseEntity<ApiResponse<AuthUserDto>> login(
             @Valid @RequestBody LoginRequest request,

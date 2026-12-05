@@ -47,6 +47,7 @@ ADR.
 | [0029](0029-alertas-de-sintomas-y-sonda-externa-diferida.md) | Alertas de síntomas en Prometheus y sonda externa diferida | Aceptada | 2026-12-04 |
 | [0030](0030-receptor-de-alertas-local-con-mailpit-e-inhibiciones.md) | Receptor local con Mailpit e inhibiciones de síntomas | Aceptada | 2026-12-04 |
 | [0031](0031-limite-de-body-y-timeouts-de-peticion.md) | Límite de body (1 MB) y timeouts de conexión, query y S3 | Aceptada | 2026-12-04 |
+| [0032](0032-rate-limiting-y-proteccion-de-fuerza-bruta.md) | Rate limiting por IP y bloqueo temporal por cuenta en autenticación | Aceptada | 2026-12-04 |
 
 > Las seis primeras decisiones se tomaron antes de crear este registro y se reconstruyeron a
 > posteriori; por eso todas llevan la misma fecha. A partir de ahora cada ADR se escribe cuando se

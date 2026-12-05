@@ -170,6 +170,8 @@ El perfil `prod` usa `ddl-auto: validate` (Hibernate solo valida, no modifica). 
 | `CSRF_COOKIE_DOMAIN` | Vacío | `.bodegatech.com` si la SPA y la API están en subdominios distintos |
 | `SERVER_SERVLET_SESSION_COOKIE_DOMAIN` | Vacío | Dominio opcional de la cookie de sesión |
 | `APP_AUTH_REGISTRATION_ENABLED` | `false` | Registro público deshabilitado en prod |
+| `APP_AUTH_MAX_FAILED_ATTEMPTS` | `5` | Intentos fallidos por cuenta antes de exigir una espera (`429`) |
+| `APP_AUTH_LOCKOUT_MINUTES` | `15` | Ventana en minutos del contador de fallos por cuenta |
 | `APP_ADMIN_BOOTSTRAP_ENABLED` | `false` | `true` solo durante la creación inicial del admin |
 | `APP_ADMIN_NAME` | `Administrador` | Nombre del admin inicial |
 | `APP_ADMIN_EMAIL` | Solo si bootstrap | Email del admin inicial |
@@ -179,6 +181,10 @@ El perfil `prod` usa `ddl-auto: validate` (Hibernate solo valida, no modifica). 
 | `CORS_ALLOWED_HEADERS` | `*` | Headers permitidos (`X-XSRF-TOKEN` debe estar cubierto) |
 | `CORS_ALLOW_CREDENTIALS` | `true` | Necesario para cookies |
 | `CORS_MAX_AGE` | `3600` | Caché del preflight |
+| `RATE_LIMIT_ENABLED` | `true` | Límite por IP en login/registro; `false` lo desactiva sin recompilar (requiere reiniciar) |
+| `RATE_LIMIT_LOGIN_PER_MINUTE` | `10` | Peticiones por minuto y por IP en `POST /api/auth/login` |
+| `RATE_LIMIT_REGISTER_PER_MINUTE` | `5` | Peticiones por minuto y por IP en `POST /api/auth/register` |
+| `RATE_LIMIT_CLIENT_IP_HEADER` | Vacío | Header del proxy con la IP real; en prod/staging con Cloudflare, `CF-Connecting-IP` |
 | `AWS_S3_BUCKET_NAME` | Obligatoria | Bucket de imágenes. Sin default en prod |
 | `AWS_S3_PUBLIC_URL` | Obligatoria | URL pública/CDN de las imágenes. Sin default en prod |
 | `DB_POOL_SIZE` | `10` | Conexiones máximas del pool Hikari |
@@ -212,6 +218,11 @@ estándar). En AWS lo recomendado es no definir claves estáticas y dar permisos
 - La revocación de sesiones al desactivar un usuario usa `SessionRegistry`, que es por
   instancia. Con varias instancias, Spring Session JDBC/Redis es obligatorio para revocar
   en todas.
+- El **rate limiting** (`RATE_LIMIT_*`) y el contador de fallos por cuenta
+  (`APP_AUTH_*`) viven en memoria y son **por instancia** (ADR-0032). Sirven para el
+  despliegue actual de una instancia; si se escala horizontalmente, el estado debe
+  compartirse (Redis u otro almacén). Detrás del túnel, configurar
+  `RATE_LIMIT_CLIENT_IP_HEADER=CF-Connecting-IP` para contar por cliente y no por proxy.
 - El primer `ADMIN` se crea con `APP_ADMIN_BOOTSTRAP_ENABLED=true` y las variables
   `APP_ADMIN_*`; el bootstrap es idempotente y no actualiza la contraseña si el admin ya existe.
 

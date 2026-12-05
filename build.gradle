@@ -64,6 +64,10 @@ dependencies {
 	// Swagger / OpenAPI
 	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.0.3'
 
+	// Rate limiting por IP y contadores de login fallidos (en memoria)
+	implementation 'com.bucket4j:bucket4j_jdk17-core:8.23.0'
+	implementation 'com.github.ben-manes.caffeine:caffeine'
+
 	// Lombok
 	compileOnly 'org.projectlombok:lombok'
 	annotationProcessor 'org.projectlombok:lombok'

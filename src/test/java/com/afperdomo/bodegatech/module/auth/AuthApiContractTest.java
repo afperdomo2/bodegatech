@@ -1,5 +1,6 @@
 package com.afperdomo.bodegatech.module.auth;
 
+import com.afperdomo.bodegatech.common.exception.AccountLockedException;
 import com.afperdomo.bodegatech.common.exception.BusinessException;
 import com.afperdomo.bodegatech.common.exception.EmailAlreadyExistsException;
 import com.afperdomo.bodegatech.common.exception.RegistrationDisabledException;
@@ -159,6 +160,26 @@ class AuthApiContractTest {
                                 """))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.type").value("https://bodegatech.com/errors/invalid-credentials"));
+    }
+
+    @Test
+    void loginReturnsTooManyRequestsWhenTheAccountIsLocked() throws Exception {
+        when(authService.login(any(), any(), any()))
+                .thenThrow(new AccountLockedException(42));
+
+        mockMvc.perform(post(BASE_PATH + "/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"ana@example.com","password":"wrong"}
+                                """))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().string("Retry-After", "42"))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type")
+                        .value("https://bodegatech.com/errors/too-many-requests"))
+                .andExpect(jsonPath("$.title").value("Demasiadas solicitudes"))
+                .andExpect(jsonPath("$.detail").value(
+                        "Demasiados intentos fallidos. Inténtalo de nuevo en 42 segundos."));
     }
 
     @Test

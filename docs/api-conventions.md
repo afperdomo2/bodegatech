@@ -34,6 +34,7 @@ callback interno también usan `ProblemDetail`.
 
 - `POST /api/auth/register` → `201` + `ApiResponse<AuthUserDto>`.
 - `POST /api/auth/login` → `200` + `ApiResponse<AuthUserDto>` + cookie de sesión.
+  Tras varios fallos seguidos para una cuenta, responde `429` con `Retry-After`.
 - `GET /api/auth/me` → `200` + `ApiResponse<AuthUserDto>`; `401` sin sesión.
 - `PATCH /api/auth/me` → actualiza el nombre del usuario autenticado (email y roles son de solo lectura).
 - `PATCH /api/auth/password` → `204`; verifica `currentPassword`, guarda `newPassword` y revoca las demás sesiones y remember-me.
@@ -81,11 +82,17 @@ descripción con la línea `**Roles:** ...`. La matriz completa está en
 | Conflicto de negocio | 409 |
 | `Content-Type` no soportado | 415 |
 | Cuerpo de la petición mayor de 1 MB | 413 |
+| Demasiadas peticiones o intentos fallidos | 429 |
 | Error interno | 500 |
 
 Un parámetro inválido (`page=abc`, `size=0`, `direction=sideways`,
 `warehouseId=xyz`, `days=0` fuera de rango…) **siempre** responde 400; no se
 corrige en silencio.
+
+Los **429** de login y registro usan `type = too-many-requests`, incluyen la
+cabecera `Retry-After` (segundos) y se producen por dos motivos: límite de
+peticiones por IP o demasiados intentos fallidos en una cuenta. Ver
+[ADR-0032](adr/0032-rate-limiting-y-proteccion-de-fuerza-bruta.md).
 
 ## Paginación
 
