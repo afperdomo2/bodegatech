@@ -67,4 +67,4 @@ al arrancar; `prod` y `staging` mantienen las sesiones en memoria.»
 
 - [Spring Boot — Server properties (`server.servlet.session.persistent`, `store-dir`)](https://docs.spring.io/spring-boot/appendix/application-properties/index.html)
 - [Tomcat — StandardManager](https://tomcat.apache.org/tomcat-10.1-doc/config/manager.html)
-- [`docs/deployment.md`](../deployment.md) — sección «Sesión persistente (solo dev)»
+- [`docs/operations/deployment.md`](../operations/deployment.md) — sección «Sesión persistente (solo dev)»

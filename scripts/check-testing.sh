@@ -47,7 +47,7 @@ else
 fi
 
 echo
-echo "Inventario y hoja de ruta: $ROOT/docs/testing.md"
+echo "Inventario y hoja de ruta: $ROOT/docs/backend/testing.md"
 
 if [[ "$STRICT" == "--strict" && ${#missing_services[@]} -gt 0 ]]; then
   exit 1

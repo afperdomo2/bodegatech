@@ -1,5 +1,7 @@
 # Backend — BodegaTech
 
+> [← Documentación](../README.md) · [Frontend](../frontend/README.md) · [Operaciones](../operations/deployment.md)
+
 > **Skills requeridas para trabajo en Backend:**
 > Antes de generar código Java o Spring Boot, cargar con la herramienta `skill`:
 > - `java-springboot` — para servicios, controladores, entidades, configuración
@@ -96,7 +98,7 @@ Reglas del proyecto:
 - En `prod` y `staging`, `DeploymentConfigValidator` aborta el arranque si faltan
   `DB_URL`, `DB_USER`, `DB_PASSWORD`, `API_KEY`, `REMEMBER_ME_KEY`, `CORS_ALLOWED_ORIGINS`,
   `AWS_S3_BUCKET_NAME` o `AWS_S3_PUBLIC_URL`, y rechaza los placeholders `dev-only-*`
-  (ADR-0015, ADR-0016, ADR-0023). Catálogo completo: [`configuration.md`](configuration.md).
+  (ADR-0015, ADR-0016, ADR-0023). Catálogo completo: [`operations/configuration.md`](../operations/configuration.md).
 - El pool de conexiones se ajusta con `DB_POOL_SIZE`, `DB_POOL_MIN_IDLE` y `DB_POOL_TIMEOUT` (ms).
 - `AwsS3Config` usa credenciales estáticas solo si existen `AWS_ACCESS_KEY_ID` y
   `AWS_SECRET_ACCESS_KEY`; si no, `DefaultCredentialsProvider` (rol IAM, perfil local).
@@ -106,7 +108,7 @@ Reglas del proyecto:
   `RequestBodyLimitFilter` corta JSON > 1 MB con 413; Tomcat usa 20 s de
   `connection-timeout`, 15 s de keep-alive, 1000 conexiones y 100 en cola; las
   consultas JPA tienen 5 s y las llamadas a S3 10 s (5 s por intento). Ver
-  [`architecture.md`](architecture.md) → **Límites y timeouts**.
+  [`architecture.md`](../architecture.md) → **Límites y timeouts**.
 
 ## Convenciones de nombres
 
@@ -220,7 +222,7 @@ Si hay diferencia de nombres entre entidad y DTO (ej: `isBase` → `isBaseUnit`)
   para repetirla sin volver a ejecutar el efecto. Estados `PROCESSING`/`COMPLETED`/`FAILED`,
   24 h de ventana y purga diaria con `IdempotencyCleanupJob`. Ver
   [`api-conventions.md`](api-conventions.md) → **Idempotencia en POST** y
-  [ADR-0033](adr/0033-idempotencia-en-post-con-tabla-de-claves.md).
+  [ADR-0033](../adr/0033-idempotencia-en-post-con-tabla-de-claves.md).
 - **Rate limiting:** `RateLimitFilter` limita por IP `POST /api/auth/login` y
   `POST /api/auth/register` (`RATE_LIMIT_*`); `LoginThrottleService` cuenta los fallos por
   cuenta (`APP_AUTH_MAX_FAILED_ATTEMPTS` / `APP_AUTH_LOCKOUT_MINUTES`). Ambos responden
@@ -229,7 +231,7 @@ Si hay diferencia de nombres entre entidad y DTO (ej: `isBase` → `isBaseUnit`)
   guarda en la tabla `user_roles` (varios roles por usuario). `@EnableMethodSecurity` +
   `@PreAuthorize` protege **todos** los endpoints; el patrón es
   `hasAnyRole('ADMIN','SUPERVISOR')` o `hasRole('ADMIN')`. La matriz completa está en
-  [ADR-0020](adr/0020-modelo-de-cuatro-roles-y-autorizacion-por-endpoint.md).
+  [ADR-0020](../adr/0020-modelo-de-cuatro-roles-y-autorizacion-por-endpoint.md).
 - **Documentación de roles en Swagger:** cada endpoint lleva `@ApiAccess` (roles) junto a su
   `@PreAuthorize`. `ApiAccessOperationCustomizer` añade los iconos al final del `summary`, la
   línea `**Roles:** ...` al final de la `description` (sin reemplazarla), la extensión

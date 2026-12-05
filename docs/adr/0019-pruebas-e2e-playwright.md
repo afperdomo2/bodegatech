@@ -3,7 +3,7 @@
 - **Estado:** Aceptada
 - **Fecha:** 2026-12-02
 - **Decisores:** Equipo BodegaTech
-- **Relacionado:** ADR-0006 (Testcontainers), ADR-0010 (sesión `HttpOnly`), ADR-0015 (datos semilla solo en desarrollo), ADR-0017 (Codecov)
+- **Relacionado:** ADR-0006 (Testcontainers), ADR-0010 (sesión `HttpOnly`), ADR-0035 (datos semilla solo en desarrollo), ADR-0017 (Codecov)
 
 ## Contexto
 
@@ -13,7 +13,7 @@ que quedan sin verificar las costuras que más rompen en producción: la cookie 
 sesión `HttpOnly`, el token CSRF, CORS con credenciales, los guards al recargar y los
 contratos reales (`PagedResponse`, `ProblemDetail`).
 
-`docs/frontend-testing.md` registraba esta ausencia como deuda conocida. Se quiere
+`docs/frontend/testing.md` registraba esta ausencia como deuda conocida. Se quiere
 una suite pequeña, determinista y aislada de la base de desarrollo, sin tocar el flujo
 de AWS/S3 (presigned URLs, subida y borrado de imágenes), que requiere credenciales
 reales y no aporta valor al objetivo.
@@ -63,13 +63,13 @@ CI nightly/manual/label — no bloqueante en PRs.»
   - La sesión de Spring es en memoria: el `storageState` caduca si se reinicia el
     backend, por eso el setup se ejecuta en cada corrida.
 - **Neutras:**
-  - `docs/frontend-testing.md` pasa a documentar también la suite E2E.
+  - `docs/frontend/testing.md` pasa a documentar también la suite E2E.
   - `angular.json` lintea `e2e/**` y `playwright.config.ts`, así que `pnpm build`
     valida también la suite.
 
 ## Referencias
 
-- [`docs/frontend-testing.md`](../frontend-testing.md) — inventario, comandos y aislamiento.
+- [`docs/frontend/testing.md`](../frontend/testing.md) — inventario, comandos y aislamiento.
 - [`frontend/playwright.config.ts`](../../frontend/playwright.config.ts) — configuración.
 - [`scripts/e2e.sh`](../../scripts/e2e.sh) — orquestación local y CI.
 - [Playwright — Authentication](https://playwright.dev/docs/auth)

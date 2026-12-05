@@ -1,11 +1,13 @@
 # Testing del backend — estado y referencia
 
+> [← Documentación](../README.md) · [Backend](README.md)
+
 > Documento vivo. Es la fuente de verdad versionada del testing del backend:
 > inventario, convenciones, cobertura y deuda conocida. Los reportes de Gradle
 > viven en `build/` (ignorado por Git) y son efímeros.
 >
 > **Frontend:** la suite de Vitest y su cobertura se documentan en
-> [`docs/frontend-testing.md`](frontend-testing.md).
+> [`docs/frontend/testing.md`](../frontend/testing.md).
 
 Última actualización: **2026-12-05**
 
@@ -213,7 +215,7 @@ Un módulo, endpoint o corrección **no se considera terminado** si falta alguno
 - [ ] Endpoint nuevo o modificado → `*ApiContractTest` con `@WebMvcTest` (éxito + error principal).
 - [ ] `@Query`, repositorio o `Specification` nuevo → `*RepositoryTest` / `SpecificationsTest`.
 - [ ] Bug corregido → test de regresión que falle sin el arreglo.
-- [ ] `docs/testing.md` actualizado: inventario, totales y cobertura.
+- [ ] `docs/backend/testing.md` actualizado: inventario, totales y cobertura.
 - [ ] `./gradlew test` en verde (Docker para integración).
 
 ### Matriz de decisión
@@ -386,10 +388,10 @@ Antes de crear la suite, revisa la **Matriz de decisión**.
   y publica la cobertura en Codecov con OIDC (flag `backend`).
 - CI de frontend: `.github/workflows/frontend-ci.yml` ejecuta `pnpm test:coverage` (tests + umbral)
   y publica la cobertura en Codecov con OIDC (flag `frontend`). Los badges del README muestran la
-  rama `main`; ver [`adr/0017`](adr/0017-publicacion-de-cobertura-en-codecov.md).
+  rama `main`; ver [`adr/0017`](../adr/0017-publicacion-de-cobertura-en-codecov.md).
 - El umbral de cobertura (85% líneas / 75% ramas) se verifica con
   `jacocoTestCoverageVerification` y aplica **solo al backend**. El frontend
-  tiene su propio umbral en `docs/frontend-testing.md`, fijado sobre las
+  tiene su propio umbral en `docs/frontend/testing.md`, fijado sobre las
   métricas de `@vitest/coverage-v8`.
 - N+1 en listados: `GET /api/products` corregido con `@EntityGraph` (categoría y
   unidad) y cubierto por tests que cuentan sentencias vía

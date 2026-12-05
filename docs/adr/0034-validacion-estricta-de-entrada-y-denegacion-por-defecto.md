@@ -3,7 +3,7 @@
 - **Estado:** Aceptada
 - **Fecha:** 2026-12-04
 - **Decisores:** Equipo BodegaTech
-- **Relacionado:** ADR-0020 (autorización por endpoint), ADR-0031 (límite de body y timeouts), [`backend.md`](../backend.md), [`api-conventions.md`](../api-conventions.md)
+- **Relacionado:** ADR-0020 (autorización por endpoint), ADR-0031 (límite de body y timeouts), [`backend/README.md`](../backend/README.md), [`backend/api-conventions.md`](../backend/api-conventions.md)
 
 ## Contexto
 
@@ -68,6 +68,6 @@ Concretamente:
 
 ## Referencias
 
-- [`docs/backend.md`](../backend.md) → **Validaciones — Regla DTO vs Servicio**
-- [`docs/api-conventions.md`](../api-conventions.md) → **Paginación** y **Errores de validación**
-- [`docs/testing.md`](../testing.md) → suites de contrato que cubren longitudes y campos desconocidos
+- [`docs/backend/README.md`](../backend/README.md) → **Validaciones — Regla DTO vs Servicio**
+- [`docs/backend/api-conventions.md`](../backend/api-conventions.md) → **Paginación** y **Errores de validación**
+- [`docs/backend/testing.md`](../backend/testing.md) → suites de contrato que cubren longitudes y campos desconocidos

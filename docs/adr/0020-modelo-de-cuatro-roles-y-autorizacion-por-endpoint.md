@@ -98,8 +98,8 @@ documentación coincide con el `@PreAuthorize`.
 ## Referencias
 
 - [`docs/architecture.md`](../architecture.md)
-- [`docs/backend.md`](../backend.md)
-- [`docs/frontend.md`](../frontend.md)
-- [`docs/api-conventions.md`](../api-conventions.md)
+- [`docs/backend/README.md`](../backend/README.md)
+- [`docs/frontend/README.md`](../frontend/README.md)
+- [`docs/backend/api-conventions.md`](../backend/api-conventions.md)
 - [Spring Security — Method Security](https://docs.spring.io/spring-security/reference/servlet/authorization/method-security.html)
 - [SpringDoc — OperationCustomizer](https://springdoc.org/#how-can-i-customize-the-openapi-object)

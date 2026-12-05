@@ -1,10 +1,12 @@
 # Configuración y variables de entorno — BodegaTech
 
+> [← Documentación](../README.md) · [Deployment](deployment.md)
+
 > Fuente de verdad del contrato de configuración. El código y los perfiles de Spring
 > definen los valores por defecto; este documento explica qué cambia por entorno, qué es
 > obligatorio, qué es secreto y qué se toca solo en local.
 >
-> Para desplegar, ver [`deployment.md`](deployment.md). Para incidentes, [`../RUNBOOK.md`](../RUNBOOK.md).
+> Para desplegar, ver [`deployment.md`](deployment.md). Para incidentes, [`RUNBOOK.md`](../../RUNBOOK.md).
 
 ## Principios
 
@@ -160,7 +162,7 @@ usa el rol IAM de la instancia, tarea ECS/EKS o el perfil local.
 | `RATE_LIMIT_CLIENT_IP_HEADER` | Vacío | Header del proxy con la IP real; con Cloudflare, `CF-Connecting-IP` |
 
 El rate limiting y el contador de fallos viven en memoria y son **por instancia**
-([ADR-0032](adr/0032-rate-limiting-y-proteccion-de-fuerza-bruta.md)).
+([ADR-0032](../adr/0032-rate-limiting-y-proteccion-de-fuerza-bruta.md)).
 
 ## Bootstrap del primer ADMIN
 
@@ -210,7 +212,7 @@ No las lee Spring. La SPA carga `config.json` al arrancar.
 | `allowed_origins` | Terraform (CORS del bucket S3) | Origen de la SPA; no es el CORS del backend |
 | `AWS_S3_BUCKET_NAME` | Backend | Bucket creado por Terraform (`{org}-{project}-{env}-uploads`) |
 
-Detalle de despliegue: [`../terraform/README.md`](../terraform/README.md).
+Detalle de despliegue: [`terraform/README.md`](../../terraform/README.md).
 
 ## Añadir una variable nueva
 

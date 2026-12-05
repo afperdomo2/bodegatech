@@ -1,5 +1,7 @@
 # Frontend — BodegaTech UI
 
+> [← Documentación](../README.md) · [Backend](../backend/README.md) · [Operaciones](../operations/deployment.md)
+
 > ⚠️ **OBLIGATORIO:** Cargar la(s) skill(s) correspondiente(s) ANTES de escribir cualquier código frontend,
 > incluyendo bugs, refactoring, features nuevas y mejoras. Ver tabla abajo.
 
@@ -56,7 +58,7 @@
 - `ApiService`, `authInterceptor`, `login` y `register` leen del servicio; no importan `environment`.
 - En despliegue el archivo se genera desde variables de entorno:
   `API_URL=... REGISTRATION_ENABLED=false ./scripts/frontend-config.sh` (o `make config-frontend`).
-  Ver [`deployment.md`](deployment.md) y ADR-0016.
+  Ver [`operations/deployment.md`](../operations/deployment.md) y ADR-0016.
 
 ## Comandos esenciales
 

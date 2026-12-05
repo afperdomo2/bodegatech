@@ -1,10 +1,12 @@
 # Testing del frontend — estado y referencia
 
+> [← Documentación](../README.md) · [Frontend](README.md)
+
 > Documento vivo. Es la fuente de verdad versionada del testing del frontend
 > (Vitest + `@angular/build:unit-test` y Playwright E2E): inventario, convenciones,
 > cobertura y deuda conocida. El reporte HTML vive en `frontend/coverage/` (ignorado por Git).
 >
-> **Backend:** ver [`docs/testing.md`](testing.md).
+> **Backend:** ver [`docs/backend/testing.md`](../backend/testing.md).
 
 Última actualización: **2026-12-04**
 
@@ -358,7 +360,7 @@ se corrigieron en esta iteración.
    `filteredOptions` un `computed()`: el cómputo queda cacheado y nunca se
    invalida. Requiere `signal`.
 2. **Los listados ignoran `size` de la URL.** Cargan con `state.pageSize()` (10)
-   aunque la URL traiga `?size=25`, en contra de `docs/frontend.md`.
+   aunque la URL traiga `?size=25`, en contra de `docs/frontend/README.md`.
 3. **`UnitRelatedTable.formatFactor()` destruye factores múltiplos de 10**
    (`1000 → "1"`, `10 → "1"`) por el `replace(/,?0+$/, '')`.
 4. **`movement-items-form`: los errores por ítem nunca se pintan.**

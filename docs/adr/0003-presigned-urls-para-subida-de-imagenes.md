@@ -59,4 +59,4 @@ Flujo:
 
 - [`../architecture.md` → Integraciones AWS](../architecture.md#-integraciones-aws)
 - [`../../terraform/README.md`](../../terraform/README.md)
-- [`../deployment.md`](../deployment.md)
+- [`../deployment.md`](../operations/deployment.md)

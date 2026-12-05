@@ -1,9 +1,12 @@
-# ADR-0015: Datos semilla solo en el entorno de desarrollo
+# ADR-0035: Datos semilla solo en el entorno de desarrollo
 
 - **Estado:** Aceptada
 - **Fecha:** 2026-12-01
 - **Decisores:** Equipo BodegaTech
-- **Relacionado:** [ADR-0002](0002-liquibase-en-vez-de-flyway.md), [`../architecture.md`](../architecture.md), [`../database.md`](../database.md)
+- **Relacionado:** [ADR-0002](0002-liquibase-en-vez-de-flyway.md), [`../architecture.md`](../architecture.md), [`../backend/database.md`](../backend/database.md)
+
+> **Nota de numeración:** este ADR se creó originalmente como ADR-0015. Se renumeró a ADR-0035
+> para resolver la colisión con [ADR-0015](0015-endurecimiento-de-la-configuracion-de-arranque.md).
 
 ## Contexto
 
@@ -15,7 +18,7 @@ que no se consigue cómodamente dando de alta registros desde la UI.
 Al mismo tiempo, el seed no puede llegar ni a `test` ni a `prod`: los tests de integración asumen
 un esquema sin datos y producción no debe contener registros de ejemplo. Tampoco se quieren
 contraseñas ni usuarios sembrados en migraciones: el primer `ADMIN` se crea con
-`AdminBootstrap` (`APP_ADMIN_*`), tal como fija [`../backend.md`](../backend.md).
+`AdminBootstrap` (`APP_ADMIN_*`), tal como fija [`../backend.md`](../backend/README.md).
 
 ## Decisión
 
@@ -60,5 +63,5 @@ seed no forma parte de su camino de migración.»
 
 - `src/main/resources/db/changelog/db.changelog-dev.yaml`
 - `src/main/resources/db/changelog/seed/V20261201003__seed_dev_data.sql`
-- [`../testing.md`](../testing.md) — `DevSeedChangelogIntegrationTest`
-- [`../deployment.md`](../deployment.md) — producción usa solo el changelog maestro
+- [`../testing.md`](../backend/testing.md) — `DevSeedChangelogIntegrationTest`
+- [`../deployment.md`](../operations/deployment.md) — producción usa solo el changelog maestro

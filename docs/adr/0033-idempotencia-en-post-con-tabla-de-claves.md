@@ -74,5 +74,5 @@ efecto.»
 
 - `common/idempotency/IdempotencyFilter.java`, `IdempotencyKeys.java`,
   `IdempotencyCleanupJob.java`.
-- `docs/api-conventions.md` → **Idempotencia en POST**.
+- `docs/backend/api-conventions.md` → **Idempotencia en POST**.
 - `src/main/resources/db/changelog/V20261204001__create_idempotency_keys.sql`.

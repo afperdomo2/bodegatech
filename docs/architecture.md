@@ -1,7 +1,14 @@
 # 🏗 Arquitectura — BodegaTech
 
+> [← Documentación](README.md)
+
 Referencia técnica de la arquitectura: qué piezas existen, cómo se conectan, dónde vive cada
-configuración y qué reglas no se rompen. El [README](../README.md) resume; aquí está el detalle.
+configuración y qué reglas no se rompen. El [README](../README.md) resume; aquí está la vista
+general y los diagramas.
+
+> **Alcance:** este documento es la vista general y los diagramas. El detalle canónico de backend,
+> frontend, datos, API, configuración y despliegue vive en los documentos enlazados desde
+> [`README.md`](README.md).
 
 ---
 
@@ -127,7 +134,7 @@ unidad); lo que no se hace es inyectar el `service` de otro módulo.
 Todo módulo nuevo incluye sus tests en el espejo de `src/test/java`: `*ServiceTest` para las
 reglas de negocio, `*ApiContractTest` para los endpoints y `*RepositoryTest` si agrega queries
 o `Specification`. La definición de terminado y la matriz de decisión están en
-[`testing.md`](testing.md).
+[`backend/testing.md`](backend/testing.md).
 
 | Módulo | Base | Endpoints |
 |--------|------|-----------|
@@ -327,32 +334,14 @@ Page (smart)
 
 ## 🌍 Perfiles de entorno
 
-| Aspecto | `dev` | `staging` | `prod` |
-|---------|---------------------|---------------------|--------|
-| Activación | `./gradlew bootRun` (la tarea añade `dev`) o `SPRING_PROFILES_ACTIVE=dev` | `SPRING_PROFILES_ACTIVE=staging` | `SPRING_PROFILES_ACTIVE=prod` |
-| Datasource | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | `DB_URL`, `DB_USER`, `DB_PASSWORD` | `DB_URL`, `DB_USER`, `DB_PASSWORD` |
-| Esquema | Liquibase + `ddl-auto: validate` | Liquibase + `ddl-auto: validate` | Liquibase + `ddl-auto: validate` |
-| Changelog | `db.changelog-dev.yaml` (maestro + seed) | `db.changelog-master.yaml` | `db.changelog-master.yaml` |
-| SQL en consola | `show-sql: true` + TRACE de bindings | No | No |
-| Logs | `DEBUG` para el proyecto | `INFO` raíz y proyecto | `WARN` raíz, `INFO` proyecto |
-| Health | `show-details: always` | `show-details: never` (heredado) | `show-details: never` (heredado) |
-| Sesión HTTP | Persistida en `.sessions/`: sobrevive a un reinicio ordenado ([ADR-0028](adr/0028-persistencia-de-sesiones-de-tomcat-en-desarrollo.md)) | En memoria; continuidad vía remember-me | En memoria; continuidad vía remember-me |
-| Puerto | `8080` | `SERVER_PORT` (default `8080`) | `SERVER_PORT` (default `8080`) |
-| `.env` | Solo `application-dev.yml`: `spring.config.import: optional:file:./.env[.properties]` | No: variables del despliegue | No: variables del despliegue |
+`dev`, `staging` y `prod` usan el mismo artefacto; el perfil entra por `SPRING_PROFILES_ACTIVE`.
+Lo que cambia es el datasource, las cookies, el registro público, los logs y la persistencia de
+sesión. El contrato completo —variables obligatorias, defaults, secretos y validación— está en
+[`operations/configuration.md`](operations/configuration.md); las imágenes y el despliegue, en
+[`operations/deployment.md`](operations/deployment.md#imágenes-de-contenedor).
 
-Las variables del sistema operativo ganan sobre el `.env`. En `staging` y `prod` son obligatorias
-`DB_URL`, `DB_USER`, `DB_PASSWORD`, `API_KEY` (no vacía) y `REMEMBER_ME_KEY` (sin valor por
-defecto: la app no arranca si falta). El artefacto no activa ningún perfil: si
-`SPRING_PROFILES_ACTIVE` no está definido, arranca sin perfil y falla al configurar el datasource.
-El catálogo completo está en [`configuration.md`](configuration.md).
-
-`DeploymentConfigValidator` se activa en ambos perfiles desplegados y aborta el arranque si faltan
-`DB_URL`, `DB_USER`, `DB_PASSWORD`, `API_KEY`, `REMEMBER_ME_KEY`, `CORS_ALLOWED_ORIGINS`,
-`AWS_S3_BUCKET_NAME` o `AWS_S3_PUBLIC_URL`. También rechaza los placeholders `dev-only-*`.
-
-Las imágenes de contenedor (ADR-0023) tampoco hornean el perfil: el mismo artefacto sirve para
-`staging` y `prod` cambiando solo las variables. Ver
-[`deployment.md` → Imágenes de contenedor](deployment.md#imágenes-de-contenedor).
+`DeploymentConfigValidator` aborta `prod`/`staging` si falta una variable obligatoria o si
+`API_KEY`/`REMEMBER_ME_KEY` conservan un placeholder `dev-only-*`.
 
 ---
 
@@ -394,28 +383,11 @@ proyecto usa Liquibase, que corre antes de Hibernate.
 
 > **Datos semilla (solo dev):** `application-dev.yml` apunta a `db.changelog-dev.yaml`, que
 > incluye el maestro y `seed/V20261201003__seed_dev_data.sql`. `test` y `prod` usan el maestro,
-> así que el seed no existe en su camino de migración. El seed se aplica solo si el catálogo está
-> vacío y se recarga con `make seed` (borra el volumen). Ver [ADR-0015](adr/0015-datos-semilla-solo-en-desarrollo.md).
+> así que el seed no existe en su camino de migración. Se recarga con `make seed` (borra el
+> volumen). Ver [ADR-0035](adr/0035-datos-semilla-solo-en-desarrollo.md).
 
-El modelo de datos (ER, tablas, constraints, índices y reglas) está en
-[`database.md`](database.md).
-
-### 📏 Convenciones
-
-- **Naming:** `V{YYYYMMDD}{NNN}__{descripcion}.sql` — ejemplo:
-  `V20260510001__create_measurement_units.sql`.
-- **Regla absoluta:** un SQL ya aplicado no se modifica; el cambio va en una migración nueva.
-- **Orden:** se aplica el orden de los `include` del master YAML; mantenerlo cronológico.
-- **Una migración = un cambio coherente.** No mezclar DDL de tablas distintas sin relación.
-- **Tests de integración:** Liquibase corre antes que Hibernate también en Testcontainers.
-
-### ➕ Agregar una migración
-
-1. Crear el `.sql` en `db/changelog/` con el naming acordado.
-2. Agregar su `include` al final de `db.changelog-master.yaml`.
-3. `./gradlew bootRun` → Liquibase la aplica; Hibernate valida el nuevo esquema.
-4. En producción se aplica sola en el siguiente deploy.
-5. Si la migración toca una entidad, actualizarla en el mismo commit o `validate` fallará.
+El modelo de datos, las convenciones de migración, el historial, los índices y las reglas de
+integridad están en [`backend/database.md`](backend/database.md).
 
 ---
 
@@ -639,59 +611,10 @@ La Lambda y las colas se observan en CloudWatch, no en Actuator:
 
 ## 📡 Contratos de la API
 
-**Éxito** — envelope `ApiResponse<T>`:
-
-```json
-{ "success": true, "message": "Producto creado exitosamente", "data": { } }
-```
-
-`message` es opcional (se omite si es `null`). `errors` pertenece a métodos factory de error
-que **no se usan** desde los controladores: los errores van por `ProblemDetail`.
-
-**Listados paginados** — query params `page` (1 = primera página), `size` (10, máximo 100),
-`sortBy` (`createdAt`, limitado a la whitelist del recurso) y `direction` (`DESC`, acepta
-`ASC`/`DESC` sin distinguir mayúsculas), más filtros propios del recurso (por ejemplo
-`isActive` en productos). Un valor inválido en cualquiera de ellos es **400**.
-En `data` viaja un `PagedResponse`:
-
-```json
-{
-  "items": [],
-  "currentPage": 1,
-  "pageSize": 10,
-  "totalElements": 0,
-  "totalPages": 0,
-  "isLast": true
-}
-```
-
-**Errores** — `application/problem+json` (RFC 9457), sin envelope:
-
-```json
-{
-  "type": "https://bodegatech.com/errors/validation-error",
-  "title": "Errores de validación",
-  "status": 400,
-  "detail": "Se encontraron 2 errores de validación en la solicitud",
-  "instance": "/api/products",
-  "timestamp": "2026-05-10T12:00:00.123",
-  "errors": { "name": "no debe estar vacío" }
-}
-```
-
-| Operación | Código |
-|-----------|--------|
-| Crear | `201` + envelope |
-| Leer / actualizar | `200` + envelope |
-| Eliminar, `set-main`, callback de Lambda | `204` sin cuerpo |
-| Validación de campos, parámetros o cruce de campos | `400` + `ProblemDetail` |
-| Sin sesión | `401` + `ProblemDetail` |
-| Sin permisos o API key inválida | `403` + `ProblemDetail` |
-| Recurso inexistente | `404` + `ProblemDetail` |
-| Método HTTP no permitido | `405` + `ProblemDetail` |
-| Conflicto de negocio | `409` + `ProblemDetail` |
-| `Content-Type` no soportado | `415` + `ProblemDetail` |
-| Error inesperado | `500` + `ProblemDetail` |
+Éxito con `ApiResponse<T>`; errores con RFC 9457 `ProblemDetail`; listados con `PagedResponse` y
+parámetros estrictos (`page`, `size`, `sortBy`, `direction`). El contrato completo —envelope,
+paginación, códigos HTTP, idempotencia, roles y ubicación de DTOs— está en
+[`backend/api-conventions.md`](backend/api-conventions.md).
 
 > Un conflicto de **optimistic locking** (`@Version`) todavía no se traduce a 409: termina en
 > **500** `internal-error`.
@@ -701,35 +624,7 @@ En `data` viaja un `PagedResponse`:
 ## 🧠 Decisiones de arquitectura
 
 Cada decisión, con su contexto, alternativas y consecuencias, vive como **ADR** en
-[`adr/`](adr/README.md). Esta tabla es solo un resumen: **si hay discrepancia, manda el ADR**.
-
-| Decisión | Consecuencia clave | ADR |
-|----------|--------------------|-----|
-| Errores con RFC 9457 y no con el envelope | 2xx usa envelope; errores en `application/problem+json` | [0001](adr/0001-errores-rfc-9457.md) |
-| `@Version` en `BaseEntity` | Detecta ediciones concurrentes; el conflicto aún termina en 500 | [0001](adr/0001-errores-rfc-9457.md) |
-| Liquibase en lugar de Flyway | El esquema se versiona y Liquibase corre antes de Hibernate | [0002](adr/0002-liquibase-en-vez-de-flyway.md) |
-| `ddl-auto: validate` en todos los perfiles | Cualquier cambio de entidad exige migración, o la app no arranca | [0002](adr/0002-liquibase-en-vez-de-flyway.md) |
-| Presigned URLs para subir y lectura pública de `products/*` | El navegador nunca recibe credenciales; el bucket solo es público en lectura | [0003](adr/0003-presigned-urls-para-subida-de-imagenes.md) |
-| Callback de Lambda con API key compartida | Simple para máquina→máquina; sin identidad por cliente ni rotación | [0003](adr/0003-presigned-urls-para-subida-de-imagenes.md) |
-| `PagedResponse` propio | Contrato mínimo y estable, distinto de `content/page/size/last` | [0004](adr/0004-paged-response-propio.md) |
-| Sin `context-path` | Actuator y Swagger en la raíz; cada controlador declara `/api/...` | [0005](adr/0005-prefijo-api-explicito-sin-context-path.md) |
-| Testcontainers | Docker es requisito para `./gradlew test` | [0006](adr/0006-testcontainers-para-tests-de-integracion.md) |
-| Autenticación con sesión `HttpOnly` + remember-me | Revocación inmediata; sin JWT; mobile futuro con token opaco | [0010](adr/0010-autenticacion-con-sesion-http-only.md) |
-| Multi-rol + soft delete de usuarios | Tabla `user_roles`, `deleted_at` separado de `is_active`, revocación de sesiones | [0011](adr/0011-gestion-de-usuarios-multi-rol-y-soft-delete.md) |
-| Cuatro roles y autorización por endpoint | `@PreAuthorize` + `@ApiAccess`; roles documentados en Swagger | [0020](adr/0020-modelo-de-cuatro-roles-y-autorizacion-por-endpoint.md) |
-| Perfil y contraseña autoservicio | `PATCH /api/auth/me` y `/password`; sin reset administrativo | [0012](adr/0012-autoservicio-de-perfil-y-contrasena.md) |
-| Endpoint agregado del dashboard | Un `GET /api/dashboard/summary`; módulo de solo lectura sin entidad ni CRUD | [0013](adr/0013-endpoint-agregado-de-dashboard.md) |
-| Endpoint agregado de reportes | `GET /api/reports/summary`; rotación aproximada porque no hay histórico de stock | [0014](adr/0014-endpoint-agregado-de-reportes.md) |
-| Perfil explícito y secretos no vacíos | El artefacto no fija perfil; `API_KEY` vacía impide arrancar; AWS usa rol IAM si no hay claves | [0015](adr/0015-endurecimiento-de-la-configuracion-de-arranque.md) |
-| Config runtime del frontend y prod estricto | La SPA lee `config.json`; `prod` exige CORS y bucket S3 al arrancar | [0016](adr/0016-configuracion-runtime-del-frontend-y-validacion-estricta-en-prod.md) |
-| Alarmas con SNS y umbral de un evento | La DLQ y los errores avisan con un solo evento; el email vive fuera del repo | [0022](adr/0022-alertas-de-cloudwatch-con-sns-y-umbrales-por-evento.md) |
-| Actuator en puerto de management separado | `8081` interno; en `:8080` los paths dan 404 y las métricas no quedan públicas | [0024](adr/0024-actuator-en-un-puerto-de-management-separado.md) |
-| Métricas con Micrometer y Prometheus | Pull en `:8081`, tag `application` y buckets SLO para p95 | [0025](adr/0025-metricas-base-con-micrometer-y-prometheus.md) |
-| Stack local de observabilidad separado | Prometheus + Alertmanager + Grafana en un Compose propio; no toca el de la app | [0026](adr/0026-stack-local-de-observabilidad-con-prometheus-alertmanager-y-grafana.md) |
-| Logs JSON y envío local con Alloy y Loki | Dev escribe archivo JSON; staging/prod van a stdout; Loki retiene 7 días | [0027](adr/0027-logs-estructurados-y-envio-local-con-alloy-y-loki.md) |
-| Alertas de síntomas y sonda externa diferida | Reglas probadas con promtool; la disponibilidad externa se decide al desplegar | [0029](adr/0029-alertas-de-sintomas-y-sonda-externa-diferida.md) |
-| Mailpit e inhibiciones | Entrega local por email + webhook; `BackendDown` silencia los síntomas | [0030](adr/0030-receptor-de-alertas-local-con-mailpit-e-inhibiciones.md) |
-| Imágenes Docker multi-stage y perfil `staging` | Misma imagen por entorno; no root, healthchecks y `staging` estricto como prod | [0023](adr/0023-imagenes-docker-y-perfil-staging.md) |
+[`adr/README.md`](adr/README.md). **Si hay discrepancia, manda el ADR.**
 
 ---
 
@@ -737,13 +632,13 @@ Cada decisión, con su contexto, alternativas y consecuencias, vive como **ADR**
 
 | Quiero… | Tocar |
 |---------|-------|
-| Un módulo CRUD nuevo | `module/{nuevo}/` con las 6 capas + `include` de migración + prefijo `/api/...` + tests de service, contrato y persistencia (ver [`testing.md`](testing.md)) |
+| Un módulo CRUD nuevo | `module/{nuevo}/` con las 6 capas + `include` de migración + prefijo `/api/...` + tests de service, contrato y persistencia (ver [`backend/testing.md`](backend/testing.md)) |
 | Un campo en una entidad | Migración nueva (nunca editar la aplicada) → entidad → DTO de request/response → mapper |
 | Un endpoint de solo lectura | Controller del módulo existente, `@GetMapping`, delegando en el service |
 | Un error de negocio nuevo | Excepción en `common/exception/` que extienda `BusinessException` (ya responde 409); si necesita `type` propio, añadir su `@ExceptionHandler` |
 | Una página nueva en la SPA | `features/{feature}/pages/{page}` + ruta lazy + `StateService` si hay datos |
 | Un componente reutilizable | `shared/components/bt-*` y consumirlo desde `features/` |
-| Variables de entorno nuevas | `application.yml` + [`configuration.md`](configuration.md) + `.env.example` solo si se toca en local + validación si es obligatoria |
+| Variables de entorno nuevas | `application.yml` + [`operations/configuration.md`](operations/configuration.md) + `.env.example` solo si se toca en local + validación si es obligatoria |
 | Un recurso AWS | `terraform/modules/image-processing` si es del dominio de imágenes; si no, módulo nuevo |
 
 Comandos seguros (siempre desde `frontend/` para la SPA):
@@ -757,19 +652,9 @@ pnpm ng generate service core/services/{service}
 
 ## 🚧 Trampas conocidas
 
-1. **SpringDoc 2.x con Boot 4** → `NoSuchMethodError`. Usar 3.0.3.
-2. **Flyway no se auto-configura en Boot 4** → el proyecto usa Liquibase.
-3. **Falta `-parameters` en el bytecode** → 500 en endpoints con `@RequestParam`/`@PathVariable`.
-   Gradle lo añade; el compilador del IDE no. En desarrollo: `./gradlew bootRun`.
-4. **`GlobalExceptionHandler` y SpringDoc** → no capturar excepciones de Swagger en
-   `handleUnexpected` o Swagger UI deja de responder.
-5. **Paginación y errores estrictos** → `page`, `size`, `sortBy`, `direction` y `days`
-   inválidos responden **400**; no se corrigen en silencio.
-6. **`ApiResponse` no es para errores**: los errores son `ProblemDetail`.
-7. **Conflicto de `@Version`** → hoy 500, no 409.
-8. **Tailwind v4**: tamaños con valores arbitrarios (`max-w-[28rem]`), no `max-w-md`.
-9. **Lockfile**: cambiar `frontend/package.json` sin actualizar `pnpm-lock.yaml` rompe el CI.
-10. **Tests de integración**: sin Docker fallan con error de conexión, no de compilación.
+La lista viva está en [`AGENTS.md` → Trampas frecuentes](../AGENTS.md#trampas-frecuentes-resumen-ejecutivo).
+Las que más afectan a la arquitectura: SpringDoc 3.x, `-parameters`, Liquibase en vez de Flyway,
+`ProblemDetail` para errores y `ddl-auto: validate` en todos los perfiles.
 
 ---
 
@@ -778,12 +663,13 @@ pnpm ng generate service core/services/{service}
 | Documento | Contenido |
 |-----------|-----------|
 | [`README.md`](../README.md) | Resumen, arranque rápido y stack |
+| [`docs/README.md`](README.md) | Mapa de la documentación por tarea y fuente de verdad |
 | [`adr/README.md`](adr/README.md) | Registro de decisiones de arquitectura (contexto, alternativas, consecuencias) |
-| [`database.md`](database.md) | Modelo entidad-relación, tablas, índices y reglas de datos |
-| [`backend.md`](backend.md) | Spring Boot, JPA, servicios, controladores, índices |
-| [`frontend.md`](frontend.md) | Angular, signals, Tailwind, testing y skills |
-| [`api-conventions.md`](api-conventions.md) | Convenciones REST (desactualizado en errores y paginación) |
-| [`configuration.md`](configuration.md) | Catálogo de variables, defaults, secretos y perfiles |
-| [`deployment.md`](deployment.md) | Build, Docker, despliegue y CI |
+| [`backend/database.md`](backend/database.md) | Modelo entidad-relación, tablas, índices y reglas de datos |
+| [`backend/README.md`](backend/README.md) | Spring Boot, JPA, servicios, controladores, índices |
+| [`frontend/README.md`](frontend/README.md) | Angular, signals, Tailwind, testing y skills |
+| [`backend/api-conventions.md`](backend/api-conventions.md) | Convenciones REST (desactualizado en errores y paginación) |
+| [`operations/configuration.md`](operations/configuration.md) | Catálogo de variables, defaults, secretos y perfiles |
+| [`operations/deployment.md`](operations/deployment.md) | Build, Docker, despliegue y CI |
 | [`../terraform/README.md`](../terraform/README.md) | Infraestructura AWS en detalle |
 | [`../AGENTS.md`](../AGENTS.md) | Reglas de trabajo para colaboradores y agentes |

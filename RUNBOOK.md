@@ -124,7 +124,7 @@ Esperado: `"UP"` y `200`. En `dev` el health muestra detalles (incluido `db`).
 En `dev` las sesiones sobreviven a los reinicios del backend: Tomcat las guarda en
 `.sessions/` al apagar de forma ordenada. Si necesitas que todos vuelvan a iniciar sesión,
 para el backend y borra ese directorio (`rm -rf .sessions`). Un `kill -9` también las pierde.
-Detalle en [`docs/deployment.md`](docs/deployment.md#sesión-persistente-solo-dev) y
+Detalle en [`docs/operations/deployment.md`](docs/operations/deployment.md#sesión-persistente-solo-dev) y
 [ADR-0028](docs/adr/0028-persistencia-de-sesiones-de-tomcat-en-desarrollo.md).
 
 Métricas (si algo va lento o falla):
@@ -304,7 +304,7 @@ make backend
 | `Connection refused` a `localhost:5432` | PostgreSQL apagado | `make up` |
 | `DB_NAME is required` o variables vacías | `.env` ausente o incompleto | `cp .env.example .env` y completar |
 | `API_KEY es obligatoria y no puede estar vacía` | `API_KEY=` vacía en el entorno | Definir un secreto real (no vacío) y `make env-check` |
-| `Configuración de despliegue incompleta: define ...` | Falta una obligatoria de prod/staging (`DB_URL`, `DB_USER`, `DB_PASSWORD`, `API_KEY`, `REMEMBER_ME_KEY`, `CORS_ALLOWED_ORIGINS` o `AWS_S3_*`) | Definir la variable con el valor del entorno; ver `docs/configuration.md` |
+| `Configuración de despliegue incompleta: define ...` | Falta una obligatoria de prod/staging (`DB_URL`, `DB_USER`, `DB_PASSWORD`, `API_KEY`, `REMEMBER_ME_KEY`, `CORS_ALLOWED_ORIGINS` o `AWS_S3_*`) | Definir la variable con el valor del entorno; ver `docs/operations/configuration.md` |
 | `Configuración de despliegue insegura: ... conserva un valor de desarrollo` | Se desplegó con `API_KEY` o `REMEMBER_ME_KEY` de `.env` | Usar el secreto real del entorno; nunca `dev-only-*` |
 | `url attribute is not specified` o `claims to not accept jdbcUrl, ${DB_URL}` | Arranque sin perfil (JAR sin `SPRING_PROFILES_ACTIVE`) | `SPRING_PROFILES_ACTIVE=prod` (o `staging`); en local `make backend` |
 | `Schema-validation: missing table/column` | Entidad sin migración | Crear changeset nuevo; no usar `ddl-auto: update` |

@@ -63,6 +63,6 @@ Detalle:
 ## Referencias
 
 - [`Dockerfile`](../../Dockerfile) — `MANAGEMENT_ADDRESS`, `EXPOSE` y `HEALTHCHECK`.
-- [`docs/deployment.md`](../deployment.md) — variables, healthchecks y probes.
+- [`docs/operations/deployment.md`](../operations/deployment.md) — variables, healthchecks y probes.
 - [`docs/architecture.md`](../architecture.md) — sección Observabilidad.
 - [`../RUNBOOK.md`](../../RUNBOOK.md) — comandos de health en `:8081`.

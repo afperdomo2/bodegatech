@@ -61,8 +61,8 @@ de `/api/users/**` y el administrador nunca define la contraseña de otro usuari
 
 ## Referencias
 
-- [`docs/api-conventions.md`](../api-conventions.md)
-- [`docs/backend.md`](../backend.md)
-- [`docs/frontend.md`](../frontend.md)
+- [`docs/backend/api-conventions.md`](../backend/api-conventions.md)
+- [`docs/backend/README.md`](../backend/README.md)
+- [`docs/frontend/README.md`](../frontend/README.md)
 - [`docs/architecture.md`](../architecture.md)
 - [Spring Security — Password Encoding](https://docs.spring.io/spring-security/reference/features/authentication/password-storage.html)

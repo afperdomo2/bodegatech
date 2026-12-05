@@ -3,7 +3,7 @@
 - **Estado:** Aceptada
 - **Fecha:** 2026-11-30 (reconstruido a posteriori)
 - **Decisores:** Equipo BodegaTech
-- **Relacionado:** [`../api-conventions.md`](../api-conventions.md), `common/exception/GlobalExceptionHandler.java`
+- **Relacionado:** [`../api-conventions.md`](../backend/api-conventions.md), `common/exception/GlobalExceptionHandler.java`
 
 ## Contexto
 
@@ -47,7 +47,7 @@ Consecuencias de implementación:
   fuente de verdad; menos código propio de serialización.
 - **Negativas / deuda asumida:**
   - El cliente convive con dos formatos: envelope en 2xx y `ProblemDetail` en errores.
-  - [`../api-conventions.md`](../api-conventions.md) sigue describiendo `success:false` y **422**:
+  - [`../api-conventions.md`](../backend/api-conventions.md) sigue describiendo `success:false` y **422**:
     está obsoleto y manda el código.
   - El Javadoc de `BusinessException` documenta 422, pero el handler responde **409**.
 - **Neutras:** cualquier propiedad extra (`field`, `errors`, `timestamp`) debe documentarse en el

@@ -62,4 +62,4 @@ Detalle:
 - [`build.gradle`](../../build.gradle) — dependencia del registro.
 - [`application.yml`](../../src/main/resources/application.yml) — exposición, tag y SLOs.
 - [`docs/architecture.md`](../architecture.md) — sección Observabilidad.
-- [`docs/deployment.md`](../deployment.md) — endpoint y ejemplo de scrape.
+- [`docs/operations/deployment.md`](../operations/deployment.md) — endpoint y ejemplo de scrape.

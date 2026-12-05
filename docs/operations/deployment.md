@@ -1,6 +1,8 @@
 # Deployment — BodegaTech
 
-> Si algo está fallando, no empieces aquí: usa [`../RUNBOOK.md`](../RUNBOOK.md). Este documento
+> [← Documentación](../README.md) · [Configuration](configuration.md)
+
+> Si algo está fallando, no empieces aquí: usa [`RUNBOOK.md`](../../RUNBOOK.md). Este documento
 > describe el camino feliz; el runbook cubre los incidentes.
 
 ## Prerequisitos
@@ -47,8 +49,8 @@ que basta con refrescar el navegador para seguir dentro. Se controla con:
   `.gitignore`) ni se comparte entre máquinas.
 - Para forzar que todos vuelvan a iniciar sesión: parar el backend y `rm -rf .sessions`.
 - En `prod`/`staging` sigue deshabilitado: allí la continuidad la da el remember-me
-  ([ADR-0010](adr/0010-autenticacion-con-sesion-http-only.md)). Decisión en
-  [ADR-0028](adr/0028-persistencia-de-sesiones-de-tomcat-en-desarrollo.md).
+  ([ADR-0010](../adr/0010-autenticacion-con-sesion-http-only.md)). Decisión en
+  [ADR-0028](../adr/0028-persistencia-de-sesiones-de-tomcat-en-desarrollo.md).
 - La suite E2E arranca con `SESSION_PERSISTENT=false` para no reutilizar sesiones de `dev`.
 
 ### Datos de ejemplo (solo dev)
@@ -56,7 +58,7 @@ que basta con refrescar el navegador para seguir dentro. Se controla con:
 El perfil `dev` usa `db/changelog-dev.yaml` (maestro + seed). Para recargarlos desde cero,
 `make seed` recrea el volumen de PostgreSQL y arranca el backend. `db.changelog-master.yaml` no
 incluye el seed, así que `test` y `prod` nunca reciben datos de ejemplo. Detalle en
-[ADR-0015](adr/0015-datos-semilla-solo-en-desarrollo.md).
+[ADR-0035](../adr/0035-datos-semilla-solo-en-desarrollo.md).
 
 ## Build de producción
 
@@ -140,7 +142,7 @@ Al mergear `develop` en `main`, `.github/workflows/release.yml` ejecuta semantic
 - la GitHub Release con las notas generadas.
 
 No se edita la versión a mano. El proceso está en
-[`CONTRIBUTING.md` → Releases](../CONTRIBUTING.md#-releases).
+[`CONTRIBUTING.md` → Releases](../../CONTRIBUTING.md#-releases).
 
 ## Variables de entorno — perfiles `prod` y `staging`
 
@@ -317,7 +319,7 @@ make backend-obs   # backend con Actuator en 0.0.0.0:8081 y logs JSON
 make obs-up        # Grafana en http://localhost:3000 y Mailpit en http://localhost:8025
 ```
 
-Detalle, comandos y límites: [`observability/README.md`](../observability/README.md). En un
+Detalle, comandos y límites: [`observability/README.md`](../../observability/README.md). En un
 servidor real, Prometheus y Grafana van fuera del contenedor de la app y el puerto 8081 no se
 publica.
 
@@ -343,7 +345,7 @@ Se activa automáticamente en:
 - **Pull Request** a `main` y `develop` (siempre, sin filtro de rutas)
 
 El flujo de trabajo es de ramas cortas (`feat/…`, `fix/…`) con PR a `develop`, y solo `develop` se
-promueve a `main` mediante PR; ver [`../CONTRIBUTING.md`](../CONTRIBUTING.md).
+promueve a `main` mediante PR; ver [`CONTRIBUTING.md`](../../CONTRIBUTING.md).
 
 **Pasos del workflow:**
 1. Checkout del código
@@ -378,7 +380,7 @@ Se activa en:
 El contenedor de PostgreSQL es efímero: se crea al iniciar el job y se destruye con el
 runner, así que cada corrida empieza con el seed limpio. El workflow se promueve a
 check obligatorio cuando la suite mantenga <2% de fallos en ~20 ejecuciones; ver
-[`adr/0019`](adr/0019-pruebas-e2e-playwright.md).
+[`adr/0019`](../adr/0019-pruebas-e2e-playwright.md).
 
 ### Backend CI (`backend-ci.yml`)
 
@@ -392,7 +394,7 @@ Se activa en push/PR a `main` y `develop` cuando cambian `src/main/**`, `src/tes
 5. Subida de reportes de tests y JaCoCo como artefacto
 
 La cobertura se publica en Codecov con OIDC (`id-token: write`), sin `CODECOV_TOKEN`. El
-repositorio debe tener instalada la GitHub App de Codecov; ver [`adr/0017`](adr/0017-publicacion-de-cobertura-en-codecov.md).
+repositorio debe tener instalada la GitHub App de Codecov; ver [`adr/0017`](../adr/0017-publicacion-de-cobertura-en-codecov.md).
 
 Testcontainers usa el Docker del runner de GitHub Actions; no hace falta `docker compose`.
 
@@ -411,14 +413,14 @@ medium/low no lo afectan.
 - No es un check obligatorio de branch protection: es informativo.
 - En repo público no consume minutos facturables; el job tarda segundos.
 - El badge refleja el resultado de la última ejecución, no datos en vivo.
-- La decisión de usar solo alerts está en [`adr/0021`](adr/0021-alertas-de-dependabot-sin-actualizaciones-automaticas.md).
+- La decisión de usar solo alerts está en [`adr/0021`](../adr/0021-alertas-de-dependabot-sin-actualizaciones-automaticas.md).
 
 ## Seguridad de dependencias
 
 El repositorio usa **solo Dependabot alerts**: avisa de vulnerabilidades conocidas en la pestaña
 *Security and quality* y por notificación, pero **no abre PRs**. No hay
 *Dependabot security updates* ni *version updates*, y no existe `.github/dependabot.yml`; ver
-[`adr/0021`](adr/0021-alertas-de-dependabot-sin-actualizaciones-automaticas.md).
+[`adr/0021`](../adr/0021-alertas-de-dependabot-sin-actualizaciones-automaticas.md).
 
 Los *security updates* están apagados a propósito: siempre abren PRs contra la rama por defecto
 (`main`) y el guard `only-from-develop` los rechazaría. Las correcciones se hacen a mano en

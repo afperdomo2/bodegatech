@@ -77,5 +77,5 @@ Detalle:
 ## Referencias
 
 - [`Dockerfile`](../../Dockerfile) y [`frontend/Dockerfile`](../../frontend/Dockerfile)
-- [`docs/deployment.md`](../deployment.md) — build, variables y health checks
+- [`docs/operations/deployment.md`](../operations/deployment.md) — build, variables y health checks
 - [`docs/architecture.md`](../architecture.md) — perfiles y decisiones

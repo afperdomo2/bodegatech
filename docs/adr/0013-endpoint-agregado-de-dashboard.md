@@ -48,6 +48,6 @@ movimientos y la variación de hoy frente a ayer se calcula en el servicio.
 
 - `module/dashboard/` (controller, service, repository y DTOs).
 - Migración `V20261201001__add_idx_inventory_movements_created_at.sql`.
-- [`docs/database.md`](../database.md) — índices y reglas del modelo.
-- [`docs/testing.md`](../testing.md) — suites `DashboardServiceTest`, `DashboardApiContractTest` y
+- [`docs/backend/database.md`](../backend/database.md) — índices y reglas del modelo.
+- [`docs/backend/testing.md`](../backend/testing.md) — suites `DashboardServiceTest`, `DashboardApiContractTest` y
   `DashboardRepositoryTest`.

@@ -68,5 +68,5 @@ Detalle:
 
 - [`observability/README.md`](../../observability/README.md) — arranque y límites.
 - [`observability/compose.yml`](../../observability/compose.yml) — servicios y versiones.
-- [`docs/deployment.md`](../deployment.md) — sección de observabilidad local.
+- [`docs/operations/deployment.md`](../operations/deployment.md) — sección de observabilidad local.
 - [`RUNBOOK.md`](../../RUNBOOK.md) — diagnóstico de «target down» y «no llega la alerta».

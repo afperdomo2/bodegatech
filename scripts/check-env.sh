@@ -5,7 +5,7 @@
 # Uso:
 #   ./scripts/check-env.sh                       # valida .env para el perfil dev
 #   PROFILE=prod ./scripts/check-env.sh          # valida variables del entorno para prod
-#   ./scripts/check-env.sh --template            # valida .env.example y docs/configuration.md
+#   ./scripts/check-env.sh --template            # valida .env.example y docs/operations/configuration.md
 #   ENV_FILE=ruta ./scripts/check-env.sh         # valida un fichero concreto
 #
 # No hace `source` del .env: lo parsea para evitar ejecutar contenido arbitrario.
@@ -170,7 +170,7 @@ is_blank() {
 # --- Modo template -----------------------------------------------------------
 check_template() {
   local template="$ROOT/.env.example"
-  local catalog="$ROOT/docs/configuration.md"
+  local catalog="$ROOT/docs/operations/configuration.md"
   local var
   local -a template_vars=()
 
@@ -194,17 +194,17 @@ check_template() {
     [[ -n "${KNOWN[$var]:-}" ]] \
       || fail "Variable desconocida en .env.example: $var"
     grep -Fq "$var" "$catalog" \
-      || fail "Variable sin documentar en docs/configuration.md: $var"
+      || fail "Variable sin documentar en docs/operations/configuration.md: $var"
   done
 
   for var in "${YML_VARS[@]}"; do
     grep -Fq "$var" "$catalog" \
-      || fail "Variable de application*.yml sin documentar en docs/configuration.md: $var"
+      || fail "Variable de application*.yml sin documentar en docs/operations/configuration.md: $var"
   done
 
   for var in "${PLATFORM_VARS[@]}"; do
     grep -Fq "$var" "$catalog" \
-      || fail "Variable de plataforma sin documentar en docs/configuration.md: $var"
+      || fail "Variable de plataforma sin documentar en docs/operations/configuration.md: $var"
   done
 
   ok "Template y catálogo coherentes con application*.yml"

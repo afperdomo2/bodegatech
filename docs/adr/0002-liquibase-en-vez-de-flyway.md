@@ -3,7 +3,7 @@
 - **Estado:** Aceptada
 - **Fecha:** 2026-11-30 (reconstruido a posteriori)
 - **Decisores:** Equipo BodegaTech
-- **Relacionado:** [`../database.md`](../database.md), [`../architecture.md`](../architecture.md), `src/main/resources/db/changelog/`
+- **Relacionado:** [`../database.md`](../backend/database.md), [`../architecture.md`](../architecture.md), `src/main/resources/db/changelog/`
 
 ## Contexto
 
@@ -48,5 +48,5 @@ por módulo incluido desde él. Hibernate corre con `ddl-auto: validate` en todo
 ## Referencias
 
 - [`../architecture.md` → Base de datos y migraciones](../architecture.md#-base-de-datos-y-migraciones-liquibase)
-- [`../database.md`](../database.md)
+- [`../database.md`](../backend/database.md)
 - [`AGENTS.md` → Trampa 10](../../AGENTS.md)

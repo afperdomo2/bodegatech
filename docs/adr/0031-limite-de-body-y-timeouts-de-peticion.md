@@ -68,5 +68,5 @@ Concretamente:
 ## Referencias
 
 - [`docs/architecture.md`](../architecture.md) → **Límites y timeouts**
-- [`docs/api-conventions.md`](../api-conventions.md) → **Cuerpo demasiado grande (413)**
-- [`docs/testing.md`](../testing.md) → `RequestBodyLimitFilterTest` y `RequestBodyLimitApiContractTest`
+- [`docs/backend/api-conventions.md`](../backend/api-conventions.md) → **Cuerpo demasiado grande (413)**
+- [`docs/backend/testing.md`](../backend/testing.md) → `RequestBodyLimitFilterTest` y `RequestBodyLimitApiContractTest`

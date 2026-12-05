@@ -24,7 +24,7 @@
 | BD | PostgreSQL 16 (Docker) |
 | Migraciones | Liquibase (`spring-boot-starter-liquibase`) |
 | Mapeo | MapStruct 1.6.0 + Lombok |
-| API Docs | SpringDoc OpenAPI **3.0.3** (3.x obligatorio — ver docs/backend.md) |
+| API Docs | SpringDoc OpenAPI **3.0.3** (3.x obligatorio — ver docs/backend/README.md) |
 | Frontend | Angular **21.2** standalone + Tailwind CSS v4 + pnpm 10.30.3 + Node 22 (`.nvmrc`) |
 
 ## Comandos rápidos
@@ -60,6 +60,7 @@ make e2e-up                # PostgreSQL aislado para E2E (:5433)
 
 # Documentación
 make adr TITLE="Caché de catálogo"  # crea docs/adr/0007-....md desde la plantilla
+make docs-check                     # enlaces, índice de docs y numeración de ADR
 
 # Hooks
 make hooks                          # instala .githooks (gitleaks + lint/formato)
@@ -75,12 +76,15 @@ make hooks                          # instala .githooks (gitleaks + lint/formato
 > Para contribuir como persona, la guía es [`CONTRIBUTING.md`](CONTRIBUTING.md); este archivo
 > gobierna a los agentes.
 
+- **Mapa de documentación:**
+  consultar `docs/README.md` para saber qué documento leer según la tarea.
+
 - **Arquitectura general, estructura de carpetas, perfiles de Spring:**
   leer `docs/architecture.md` antes de crear módulos, paquetes o perfiles nuevos.
 
 - **Variables de entorno, defaults y secretos:**
-  leer `docs/configuration.md` antes de añadir o cambiar configuración. Es el catálogo canónico;
-  `docs/deployment.md` cubre el despliegue.
+  leer `docs/operations/configuration.md` antes de añadir o cambiar configuración. Es el catálogo canónico;
+  `docs/operations/deployment.md` cubre el despliegue.
 
 - **Decisiones de arquitectura (ADR):**
   leer `docs/adr/README.md` y los ADRs que toquen el área antes de cambiar algo ya decidido.
@@ -91,33 +95,33 @@ make hooks                          # instala .githooks (gitleaks + lint/formato
   destructivos están marcados con 🧨.
 
 - **Backend (Spring Boot, servicios, controladores, entidades, JPA, índices, queries):**
-  leer `docs/backend.md` + cargar skills `java-springboot` y `postgresql-optimization`.
-  Todo listado paginado nuevo sigue la sección **Listados paginados** de `docs/backend.md`.
+  leer `docs/backend/README.md` + cargar skills `java-springboot` y `postgresql-optimization`.
+  Todo listado paginado nuevo sigue la sección **Listados paginados** de `docs/backend/README.md`.
 
 - **Tests del backend (unitarios, contrato HTTP, persistencia):**
-  leer `docs/testing.md` antes de crear o modificar módulos, servicios, endpoints,
+  leer `docs/backend/testing.md` antes de crear o modificar módulos, servicios, endpoints,
   repositorios o queries. Ahí están el inventario, las convenciones, la cobertura y la deuda conocida.
 
 - **Frontend (componentes, signals, routing, DI, forms, HTTP, UI, Tailwind, directivas, testing, etc.):**
-  leer `docs/frontend.md` **COMPLETAMENTE** (sección de skills disponibles) y cargar **OBLIGATORIAMENTE** la(s) skill(s) apropiada(s) según la tarea específica.
+  leer `docs/frontend/README.md` **COMPLETAMENTE** (sección de skills disponibles) y cargar **OBLIGATORIAMENTE** la(s) skill(s) apropiada(s) según la tarea específica.
   Si la tarea incluye una tabla o listado paginado, leer también **Patrón obligatorio de tablas** y **Estado de tabla en la URL**.
 
 - **Tests del frontend (Vitest, fixtures, mocks, cobertura):**
-  leer `docs/frontend-testing.md` antes de añadir o modificar `*.spec.ts`.
+  leer `docs/frontend/testing.md` antes de añadir o modificar `*.spec.ts`.
   Ahí están el inventario, las convenciones, los helpers de `src/testing/` y el umbral.
 
 - **Convenciones REST, DTOs, envelopes, códigos de error:**
-  leer `docs/api-conventions.md` antes de crear o modificar cualquier endpoint o DTO. Errores
+  leer `docs/backend/api-conventions.md` antes de crear o modificar cualquier endpoint o DTO. Errores
   en RFC 9457 y paginación estricta (ver Trampas 13–14).
 
 - **Build de producción, variables de entorno, Testcontainers, CI:**
-  leer `docs/deployment.md` antes de tocar configuración de build, Docker o CI.
+  leer `docs/operations/deployment.md` antes de tocar configuración de build, Docker o CI.
 
 ## Skills obligatorias por área — Frontend
 
 ⚠️ **CARGA AUTOMÁTICA:** Al trabajar en CUALQUIER tarea frontend (bugs, refactoring, features, componentes), cargar **SIEMPRE** la(s) skill(s) correspondiente(s) ANTES de escribir código.
 
-**Usa esta tabla como guía rápida. Ver `docs/frontend.md` para la tabla completa y descripción detallada.**
+**Usa esta tabla como guía rápida. Ver `docs/frontend/README.md` para la tabla completa y descripción detallada.**
 
 | Contexto / Keywords | Skills a cargar |
 |---|---|
@@ -158,17 +162,17 @@ make hooks                          # instala .githooks (gitleaks + lint/formato
 | Endpoint o controlador | `*ApiContractTest` con `@WebMvcTest`: camino feliz + error principal |
 | `@Query`, repositorio o `Specification` | `*RepositoryTest` / `SpecificationsTest` con Testcontainers |
 | Corrección de bug | Test de regresión en la suite que corresponda |
-| Módulo nuevo | Las tres capas según apliquen + fila en `docs/testing.md` |
+| Módulo nuevo | Las tres capas según apliquen + fila en `docs/backend/testing.md` |
 
 - No se considera terminado un cambio con lógica nueva si no trae su test.
 - Un cambio solo de documentación o configuración sin lógica no requiere test.
 - **No crear tests para código generado** (`*MapperImpl`, DTOs, entidades, getters).
   JaCoCo los excluye; los mappers con lógica propia sí se testean.
-- Toda suite nueva o modificada se refleja en `docs/testing.md` (inventario, totales y cobertura).
-- **Frontend:** toda suite nueva o modificada se refleja en `docs/frontend-testing.md`.
+- Toda suite nueva o modificada se refleja en `docs/backend/testing.md` (inventario, totales y cobertura).
+- **Frontend:** toda suite nueva o modificada se refleja en `docs/frontend/testing.md`.
   Componente, state service o servicio nuevo → su `*.spec.ts` co-locado.
 - Estado rápido de cobertura por módulo: `./scripts/check-testing.sh` (advisory).
-- Convenciones y comandos: `docs/testing.md`. No duplicar aquí.
+- Convenciones y comandos: `docs/backend/testing.md`. No duplicar aquí.
 
 ## 🔑 Variables de entorno — rigor obligatorio
 
@@ -197,8 +201,8 @@ Solo si cumple **al menos una**:
 |---|---|
 | `.env.example` (solo dev) | Variable, valor de ejemplo y comentario de grupo; el detalle vive en `configuration.md` |
 | `application*.yml` | Consumo real; default explícito `${VAR:default}` si es opcional |
-| `docs/configuration.md` | Fila en el catálogo: perfil, obligatoria/default, descripción y si es secreta |
-| `docs/deployment.md` | Solo si cambia el despliegue; el catálogo completo vive en `configuration.md` |
+| `docs/operations/configuration.md` | Fila en el catálogo: perfil, obligatoria/default, descripción y si es secreta |
+| `docs/operations/deployment.md` | Solo si cambia el despliegue; el catálogo completo vive en `configuration.md` |
 | `compose*.yml` / `Dockerfile` / Terraform / CI | Solo si el despliegue la necesita |
 | Tests | Valor de test o `@SpringBootTest(properties = "...")`; nunca leer `.env` |
 | Código | Referencia real: si nadie la lee, no se declara |
@@ -207,7 +211,7 @@ Solo si cumple **al menos una**:
 
 - **Nada de variables huérfanas:** si se declara y no se consume, se elimina. Auditar con el comando de abajo.
 - **Una sola fuente de verdad por perfil:** no duplicar la misma clave con defaults distintos entre `application.yml` y `application-{perfil}.yml`.
-- **Secretos:** vacíos en `.env.example`, marcados como secretos en `docs/configuration.md`; nunca con valor real ni en logs.
+- **Secretos:** vacíos en `.env.example`, marcados como secretos en `docs/operations/configuration.md`; nunca con valor real ni en logs.
 - **Obligatoria = falla al arrancar:** si la app no funciona sin ella, `${VAR}` sin default (como `API_KEY`); si puede funcionar, `${VAR:default}`.
 - **Frontend:** la SPA no lee variables de Spring; usa `config.json` (`API_URL`, `REGISTRATION_ENABLED`). No añadir variables de backend al frontend.
 - **No renombrar en silencio:** cambiar el nombre o el default es breaking; se documenta en el plan y, si aplica, en un ADR.
@@ -228,7 +232,7 @@ done
 
 `.github/workflows/backend-ci.yml` corre en push a `main` y `develop` cuando cambian `src/main/**`, `src/test/**`, `build.gradle`, `settings.gradle` o `gradle/**`, y en pull requests a `main` y `develop` siempre: setup Java 25 (Temurin) → `./gradlew test jacocoTestReport jacocoTestCoverageVerification --no-daemon` → upload a Codecov (OIDC, flag `backend`). Testcontainers usa el Docker del runner; los reportes de tests y JaCoCo se suben como artefacto.
 
-`.github/workflows/frontend-e2e.yml` corre en schedule (03:00 UTC), `workflow_dispatch` y pull requests con la label `run-e2e`: setup pnpm + Node 22 → `playwright install --with-deps chromium` → setup Java 25 → `./scripts/e2e.sh` (PostgreSQL aislado en `:5433` + backend en `:8080` + Playwright) → artefactos en fallo. No bloquea PRs todavía. Ver `docs/frontend-testing.md` y ADR-0019.
+`.github/workflows/frontend-e2e.yml` corre en schedule (03:00 UTC), `workflow_dispatch` y pull requests con la label `run-e2e`: setup pnpm + Node 22 → `playwright install --with-deps chromium` → setup Java 25 → `./scripts/e2e.sh` (PostgreSQL aislado en `:5433` + backend en `:8080` + Playwright) → artefactos en fallo. No bloquea PRs todavía. Ver `docs/frontend/testing.md` y ADR-0019.
 
 `.github/workflows/secrets.yml` ejecuta gitleaks en push/PR a `main` y `develop`. `.github/workflows/release.yml` ejecuta semantic-release al mergear en `main` y crea el tag `vX.Y.Z` y la GitHub Release; depende de que los commits sigan Conventional Commits.
 
@@ -245,7 +249,7 @@ done
 3. **`<bt-modal>` y `<bt-toast>`** van en `main-layout.html` fuera del `<router-outlet>`.
 4. **Modal de edición:** siempre cargar `GET /{id}` al abrir (datos frescos), nunca reutilizar datos del listado.
 5. **Campos read-only** en modales: usar `<input readonly>` con `bg-surface-container cursor-not-allowed opacity-75`, no `<p>` plano.
-6. **`GlobalExceptionHandler`** requiere checks de SpringDoc en `handleUnexpected` — ver `common/exception/GlobalExceptionHandler.java` (`docs/backend.md` aún lo llama `handleGlobalException`).
+6. **`GlobalExceptionHandler`** requiere checks de SpringDoc en `handleUnexpected` — ver `common/exception/GlobalExceptionHandler.java` (`docs/backend/README.md` aún lo llama `handleGlobalException`).
 7. **MapStruct** requiere `annotationProcessor` además de `implementation` en `build.gradle`.
 8. **Tests de integración** usan Testcontainers — Docker debe estar corriendo o fallan (el error es de conexión, no de compilación).
 9. **Frontend lockfile:** si cambias `frontend/package.json`, debes actualizar `frontend/pnpm-lock.yaml` o el CI falla — usar `pnpm install` para actualizar ambos.
@@ -255,9 +259,9 @@ done
 13. **Errores = RFC 9457 `ProblemDetail`** (`application/problem+json`): validación 400 expone `errors`, negocio 409. `ApiResponse` se usa solo para éxitos. Un parámetro inválido (`page`, `size`, `sortBy`, `direction`, `days`) es 400, no 500 ni un valor corregido en silencio.
 14. **`PagedResponse`:** `items`, `currentPage`, `pageSize`, `totalElements`, `totalPages`, `isLast`. `size` va de 1 a 100 y `direction` acepta `ASC`/`DESC` sin distinguir mayúsculas.
 15. **ESLint del frontend:** `@typescript-eslint/no-explicit-any` y `consistent-type-imports` son `error`; `pnpm build` corre lint antes del build.
-16. **Módulo nuevo sin tests o `docs/testing.md` desactualizado.** Todo módulo nuevo actualiza el inventario, los totales y la cobertura de `docs/testing.md`. Ver **Tests obligatorios por cambio**.
+16. **Módulo nuevo sin tests o `docs/backend/testing.md` desactualizado.** Todo módulo nuevo actualiza el inventario, los totales y la cobertura de `docs/backend/testing.md`. Ver **Tests obligatorios por cambio**.
 17. **La imagen se ve en la vista previa pero desaparece al volver al producto.** La SPA pinta el `preview` local; el producto solo muestra imágenes `READY`, y eso depende del callback de la Lambda. Si el callback no llega, la fila se queda en `PROCESSING`. Casi siempre es el túnel de Cloudflare caído o con una URL vieja: `make tunnel`, pegar la URL en `terraform/environments/dev/terraform.tfvars` (`backend_api_url`, **sin** `/api`), correr `make tf-plan && make tf-apply` y comprobar con `make aws-doctor`. Detalle y playbook: RUNBOOK §3.5.
-18. **Variable de entorno sin anunciar, sin justificar o huérfana.** Toda variable nueva, cambiada o eliminada se marca con `🔑 ENV` al inicio del plan/resumen, se justifica con **Variables de entorno — rigor obligatorio** y se sincroniza en `.env.example`, `application*.yml` y `docs/configuration.md`. La marca aparece **solo si el cambio toca variables de entorno**; no se emite en cambios que no las tocan. Si el valor puede ser constante, columna de BD o derivarse de otra variable, no es variable de entorno.
+18. **Variable de entorno sin anunciar, sin justificar o huérfana.** Toda variable nueva, cambiada o eliminada se marca con `🔑 ENV` al inicio del plan/resumen, se justifica con **Variables de entorno — rigor obligatorio** y se sincroniza en `.env.example`, `application*.yml` y `docs/operations/configuration.md`. La marca aparece **solo si el cambio toca variables de entorno**; no se emite en cambios que no las tocan. Si el valor puede ser constante, columna de BD o derivarse de otra variable, no es variable de entorno.
 
 ## Planes y resúmenes de cambios
 
@@ -282,4 +286,4 @@ Incluye solo las secciones que apliquen al cambio:
 - Si el plan es grande, guárdalo también en `docs/plans/<nombre>.md` con diagramas Mermaid y dime la ruta.
 
 ### Al terminar
-Resume lo hecho con un diagrama del flujo resultante, qué cambió en la UI o en los datos, las diferencias respecto al plan y lo que falta por verificar. Si el cambio tocó variables de entorno, incluye el bloque `🔑 ENV` con la tabla antes/después y el resultado de la auditoría de variables huérfanas. Si cambió el inventario o los totales de tests, actualiza `docs/testing.md`.
+Resume lo hecho con un diagrama del flujo resultante, qué cambió en la UI o en los datos, las diferencias respecto al plan y lo que falta por verificar. Si el cambio tocó variables de entorno, incluye el bloque `🔑 ENV` con la tabla antes/después y el resultado de la auditoría de variables huérfanas. Si cambió el inventario o los totales de tests, actualiza `docs/backend/testing.md`.

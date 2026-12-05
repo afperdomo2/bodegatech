@@ -157,7 +157,7 @@ make env-check
 
 El template solo lista lo que suele cambiar en local; el resto tiene default en
 `application.yml`. Las credenciales AWS solo son necesarias para probar S3 de verdad. El contrato
-completo está en [`docs/configuration.md`](docs/configuration.md).
+completo está en [`docs/operations/configuration.md`](docs/operations/configuration.md).
 
 ### 2. Levantar PostgreSQL
 
@@ -266,9 +266,9 @@ Staging usa las mismas variables obligatorias que producción y el mismo changel
 
 En desarrollo, `application-dev.yml` importa el `.env` de la raíz (`spring.config.import`) y Docker Compose lo usa para interpolar `compose.dev.yml`. En producción Spring Boot no lee `.env`: usa las variables del entorno. El archivo está en `.gitignore`; la plantilla versionada es [`.env.example`](.env.example). Las variables reales del sistema operativo tienen prioridad sobre el `.env`.
 
-En producción son obligatorias `SPRING_PROFILES_ACTIVE`, `DB_URL`, `DB_USER`, `DB_PASSWORD`, `API_KEY`, `REMEMBER_ME_KEY`, `CORS_ALLOWED_ORIGINS`, `AWS_S3_BUCKET_NAME` y `AWS_S3_PUBLIC_URL`. La aplicación falla al arrancar si falta cualquiera o si `API_KEY`/`REMEMBER_ME_KEY` conservan un placeholder `dev-only-*`. Los defaults, secretos y diferencias entre perfiles están en [`docs/configuration.md`](docs/configuration.md); el flujo de despliegue, en [`docs/deployment.md`](docs/deployment.md).
+En producción son obligatorias `SPRING_PROFILES_ACTIVE`, `DB_URL`, `DB_USER`, `DB_PASSWORD`, `API_KEY`, `REMEMBER_ME_KEY`, `CORS_ALLOWED_ORIGINS`, `AWS_S3_BUCKET_NAME` y `AWS_S3_PUBLIC_URL`. La aplicación falla al arrancar si falta cualquiera o si `API_KEY`/`REMEMBER_ME_KEY` conservan un placeholder `dev-only-*`. Los defaults, secretos y diferencias entre perfiles están en [`docs/operations/configuration.md`](docs/operations/configuration.md); el flujo de despliegue, en [`docs/operations/deployment.md`](docs/operations/deployment.md).
 
-Las imágenes Docker (`Dockerfile` y `frontend/Dockerfile`) no hornean el entorno: se construyen una vez y cambian de staging a producción solo con variables. Ver [`docs/deployment.md`](docs/deployment.md#imágenes-de-contenedor).
+Las imágenes Docker (`Dockerfile` y `frontend/Dockerfile`) no hornean el entorno: se construyen una vez y cambian de staging a producción solo con variables. Ver [`docs/operations/deployment.md`](docs/operations/deployment.md#imágenes-de-contenedor).
 
 El frontend no se recompila por entorno: lee `config.json` en runtime (`apiUrl`, `registrationEnabled`). Se genera con `API_URL=https://api.bodegatech.com/api REGISTRATION_ENABLED=false ./scripts/frontend-config.sh` (o `make config-frontend`); si falta, usa los valores del build.
 
@@ -356,7 +356,7 @@ Las imágenes de producto se guardan en **Amazon S3**. El backend genera **presi
    (`PATCH /api/product-images/{id}/processed`). El cliente confirma la subida en el backend
    para registrar la imagen.
 
-La configuración vive en `application.yml` bajo `app.aws.*` y se alimenta de `.env` en desarrollo. Las variables son `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_S3_BUCKET_NAME`, `AWS_S3_PUBLIC_URL` y `AWS_S3_PRESIGNED_EXPIRATION` (15 minutos por defecto); el catálogo está en [`docs/configuration.md`](docs/configuration.md) y los valores de ejemplo en [`.env.example`](.env.example). El acceso IAM se limita a `s3:PutObject`, `s3:GetObject` y `s3:DeleteObject` sobre `/products/*`. Las credenciales **nunca** se versionan ni se hardcodean.
+La configuración vive en `application.yml` bajo `app.aws.*` y se alimenta de `.env` en desarrollo. Las variables son `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_S3_BUCKET_NAME`, `AWS_S3_PUBLIC_URL` y `AWS_S3_PRESIGNED_EXPIRATION` (15 minutos por defecto); el catálogo está en [`docs/operations/configuration.md`](docs/operations/configuration.md) y los valores de ejemplo en [`.env.example`](.env.example). El acceso IAM se limita a `s3:PutObject`, `s3:GetObject` y `s3:DeleteObject` sobre `/products/*`. Las credenciales **nunca** se versionan ni se hardcodean.
 
 ---
 
@@ -408,7 +408,7 @@ make e2e-reset             # borra el volumen E2E y vuelve al seed
 
 Los tests de integración usan **Testcontainers**, que levanta un PostgreSQL real en Docker. Docker debe estar corriendo o los tests fallan con error de conexión.
 
-> JaCoCo está configurado (0.8.16) con umbral **85% líneas / 75% ramas** y excluye `*MapperImpl` (código generado). Cobertura actual del backend: **95.9% de líneas** y **85.9% de ramas** (ver [`docs/testing.md`](docs/testing.md)).
+> JaCoCo está configurado (0.8.16) con umbral **85% líneas / 75% ramas** y excluye `*MapperImpl` (código generado). Cobertura actual del backend: **95.9% de líneas** y **85.6% de ramas** (ver [`docs/backend/testing.md`](docs/backend/testing.md)).
 
 Suites actuales: **322 tests definidos, 322 ejecutados, 0 fallos** — 245 unitarios, 44 de contrato HTTP, 32 de integración y 1 smoke. Docker solo lo necesita la suite de integración, pero `./gradlew test` la incluye, así que el comando completo requiere Docker.
 
@@ -419,14 +419,14 @@ PostgreSQL aislada en `:5433` (`compose.e2e.yml`) y datos del seed de desarrollo
 17 tests: login/logout, navegación por rol, dashboard, listados, edición de producto e inventario.
 El flujo de imágenes/S3 queda fuera a propósito. CI:
 [`.github/workflows/frontend-e2e.yml`](.github/workflows/frontend-e2e.yml) en nightly, manual y PRs
-con la label `run-e2e`; ver [`docs/frontend-testing.md`](docs/frontend-testing.md) y
+con la label `run-e2e`; ver [`docs/frontend/testing.md`](docs/frontend/testing.md) y
 [`docs/adr/0019`](docs/adr/0019-pruebas-e2e-playwright.md).
 
 La cobertura de ambas capas se publica en [Codecov](https://app.codecov.io/gh/afperdomo2/bodegatech) con OIDC (sin secretos). Los badges de cobertura del README reflejan la rama `main`.
 
 > Codecov mide distinto: cuenta las líneas **parcialmente** cubiertas (ramas a medias) como no cubiertas, por eso sus cifras quedan por debajo de las de JaCoCo/Vitest. Ver [`docs/adr/0018`](docs/adr/0018-target-auto-en-codecov.md).
 
-El inventario por suite, las convenciones, la cobertura y la deuda conocida están en [`docs/testing.md`](docs/testing.md).
+El inventario por suite, las convenciones, la cobertura y la deuda conocida están en [`docs/backend/testing.md`](docs/backend/testing.md).
 
 ---
 
@@ -437,15 +437,10 @@ El inventario por suite, las convenciones, la cobertura y la deuda conocida est�
 | [`RUNBOOK.md`](RUNBOOK.md) | Operación e incidentes: diagnóstico y recuperación |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Ramas, commits, tests y proceso de PR |
 | [`LICENSE.md`](LICENSE.md) | Licencia PolyForm Noncommercial 1.0.0 |
-| [`docs/architecture.md`](docs/architecture.md) | Arquitectura, carpetas, perfiles y migraciones |
+| [`docs/README.md`](docs/README.md) | Mapa de la documentación: por tarea, por tema y fuente de verdad |
+| [`docs/architecture.md`](docs/architecture.md) | Arquitectura general, stack, flujos y AWS |
 | [`docs/adr/`](docs/adr/README.md) | Decisiones de arquitectura: contexto, alternativas y consecuencias |
-| [`docs/database.md`](docs/database.md) | Modelo entidad-relación, tablas, índices y reglas de datos |
-| [`docs/backend.md`](docs/backend.md) | Spring Boot, JPA, servicios, controladores, índices |
-| [`docs/testing.md`](docs/testing.md) | Inventario de suites, convenciones, cobertura y deuda conocida |
-| [`docs/frontend.md`](docs/frontend.md) | Angular, signals, Tailwind, testing y skills |
-| [`docs/api-conventions.md`](docs/api-conventions.md) | Convenciones REST (en errores y paginación manda el código actual) |
-| [`docs/configuration.md`](docs/configuration.md) | Catálogo de variables, defaults, secretos y perfiles |
-| [`docs/deployment.md`](docs/deployment.md) | Build, Docker, despliegue y CI |
+| [`docs/operations/deployment.md`](docs/operations/deployment.md) | Build, Docker, despliegue y CI |
 | [`terraform/README.md`](terraform/README.md) | Infraestructura AWS en detalle |
 | [`AGENTS.md`](AGENTS.md) | Reglas de trabajo para agentes y contexto del proyecto |
 

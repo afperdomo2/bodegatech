@@ -1,5 +1,7 @@
 # 🧾 ADRs — Registro de decisiones de arquitectura
 
+> [← Documentación](../README.md)
+
 Un **ADR** (*Architecture Decision Record*) es un documento corto que registra una decisión
 técnica importante: el contexto en que se tomó, las alternativas que se consideraron y las
 consecuencias de elegirla. Sirve para que en seis meses alguien (una persona o un agente) sepa
@@ -29,7 +31,6 @@ ADR.
 | [0012](0012-autoservicio-de-perfil-y-contrasena.md) | Autoservicio de perfil y contraseña; sin reset administrativo | Aceptada | 2026-12-01 |
 | [0013](0013-endpoint-agregado-de-dashboard.md) | Endpoint agregado de solo lectura para el dashboard | Aceptada | 2026-12-01 |
 | [0014](0014-endpoint-agregado-de-reportes.md) | Endpoint agregado de reportes con comparación de periodos | Aceptada | 2026-12-01 |
-| [0015](0015-datos-semilla-solo-en-desarrollo.md) | Datos semilla solo en el entorno de desarrollo | Aceptada | 2026-12-01 |
 | [0015](0015-endurecimiento-de-la-configuracion-de-arranque.md) | Perfil explícito, `API_KEY` no vacía y credenciales AWS por cadena por defecto | Aceptada | 2026-12-01 |
 | [0016](0016-configuracion-runtime-del-frontend-y-validacion-estricta-en-prod.md) | Configuración runtime del frontend y validación estricta en producción | Aceptada | 2026-12-01 |
 | [0017](0017-publicacion-de-cobertura-en-codecov.md) | Publicación de cobertura en Codecov con OIDC | Aceptada | 2026-12-01 |
@@ -50,10 +51,15 @@ ADR.
 | [0032](0032-rate-limiting-y-proteccion-de-fuerza-bruta.md) | Rate limiting por IP y bloqueo temporal por cuenta en autenticación | Aceptada | 2026-12-04 |
 | [0033](0033-idempotencia-en-post-con-tabla-de-claves.md) | Idempotencia en POST con tabla de claves y cabecera `Idempotency-Key` | Aceptada | 2026-12-04 |
 | [0034](0034-validacion-estricta-de-entrada-y-denegacion-por-defecto.md) | Validación estricta de entrada (longitudes, listas, `q` y campos desconocidos) y deny-by-default | Aceptada | 2026-12-04 |
+| [0035](0035-datos-semilla-solo-en-desarrollo.md) | Datos semilla solo en el entorno de desarrollo (renumerado desde 0015) | Aceptada | 2026-12-01 |
 
 > Las seis primeras decisiones se tomaron antes de crear este registro y se reconstruyeron a
 > posteriori; por eso todas llevan la misma fecha. A partir de ahora cada ADR se escribe cuando se
 > toma la decisión.
+>
+> **Nota de numeración:** el ADR-0035 (datos semilla) se creó originalmente como ADR-0015. Se
+> renumeró para resolver la colisión con [ADR-0015](0015-endurecimiento-de-la-configuracion-de-arranque.md)
+> (endurecimiento de la configuración de arranque).
 
 ---
 
@@ -122,8 +128,8 @@ Sin `make`, se puede copiar `template.md` a mano respetando la numeración.
 | Documento | Qué aporta |
 |-----------|-----------|
 | [`../architecture.md`](../architecture.md) | Vista resumida; su tabla de decisiones enlaza aquí |
-| [`../backend.md`](../backend.md), [`../frontend.md`](../frontend.md) | Cómo se implementa hoy |
-| [`../api-conventions.md`](../api-conventions.md) | Convenciones de API (en errores y paginación manda el código) |
+| [`../backend.md`](../backend/README.md), [`../frontend.md`](../frontend/README.md) | Cómo se implementa hoy |
+| [`../api-conventions.md`](../backend/api-conventions.md) | Convenciones de API (en errores y paginación manda el código) |
 | [`../../AGENTS.md`](../../AGENTS.md) | Reglas de trabajo; obliga a registrar decisiones aquí |
 
 Los ADRs son **permanentes**. Los planes de `docs/plans/` son efímeros: describen un cambio

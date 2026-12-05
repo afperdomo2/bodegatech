@@ -1,5 +1,7 @@
 # Convenciones de API — BodegaTech
 
+> [← Documentación](../README.md) · [Backend](README.md)
+
 ## Envelope de respuesta
 
 Las respuestas exitosas usan `ApiResponse<T>`:
@@ -28,7 +30,7 @@ callback interno también usan `ProblemDetail`.
 > `/actuator/health/liveness`, `/actuator/health/readiness`) no usan ni `ApiResponse`
 > ni `ProblemDetail`. Devuelven el formato estándar de Spring Boot
 > (`{"status":"UP"}`) con `200`/`503`, porque los consumen orquestadores y
-> balanceadores. Ver `docs/deployment.md` → **Health checks**.
+> balanceadores. Ver `docs/operations/deployment.md` → **Health checks**.
 
 ## Autenticación
 
@@ -76,14 +78,14 @@ misma clave en otro endpoint no devuelve la respuesta equivocada.
    `ApiService.post(endpoint, body, { 'Idempotency-Key': key })`.
 
 No hay variable de entorno ni interruptor: el mecanismo siempre está activo. Ver
-[ADR-0033](adr/0033-idempotencia-en-post-con-tabla-de-claves.md).
+[ADR-0033](../adr/0033-idempotencia-en-post-con-tabla-de-claves.md).
 
 ## Roles
 
 Los roles son `ADMIN`, `SUPERVISOR`, `OPERADOR` y `CONSULTOR`. Cada endpoint declara sus
 roles con `@PreAuthorize`; Swagger los muestra al final del título con iconos y en la
 descripción con la línea `**Roles:** ...`. La matriz completa está en
-[ADR-0020](adr/0020-modelo-de-cuatro-roles-y-autorizacion-por-endpoint.md).
+[ADR-0020](../adr/0020-modelo-de-cuatro-roles-y-autorizacion-por-endpoint.md).
 
 | Icono | Rol |
 |---|---|
@@ -128,7 +130,7 @@ corrige en silencio.
 Los **429** de login y registro usan `type = too-many-requests`, incluyen la
 cabecera `Retry-After` (segundos) y se producen por dos motivos: límite de
 peticiones por IP o demasiados intentos fallidos en una cuenta. Ver
-[ADR-0032](adr/0032-rate-limiting-y-proteccion-de-fuerza-bruta.md).
+[ADR-0032](../adr/0032-rate-limiting-y-proteccion-de-fuerza-bruta.md).
 
 ## Paginación
 

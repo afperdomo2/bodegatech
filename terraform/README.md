@@ -347,7 +347,7 @@ aws logs filter-log-events \
 
 `internal_api_key` debe coincidir con `API_KEY` del backend y con la env `API_KEY` de la Lambda.
 `backend_api_url` es la URL pública del backend sin `/api`. El contrato completo de variables está
-en [`../docs/configuration.md`](../docs/configuration.md).
+en [`../docs/operations/configuration.md`](../docs/operations/configuration.md).
 
 ## 🔐 Seguridad
 

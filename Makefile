@@ -57,7 +57,7 @@ CLOUDFLARED_URL ?= https://github.com/cloudflare/cloudflared/releases/$(if $(fil
 	aws-doctor \
 	tunnel-install tunnel \
 	backend-obs obs-up obs-down obs-reset obs-logs logs-backend obs-test-rules demo-errors \
-	adr \
+	adr docs-check \
 	build clean
 
 ##@ Ayuda
@@ -83,7 +83,7 @@ env: ## Crea .env desde .env.example si no existe
 env-check: ## Valida .env y las variables obligatorias del perfil (PROFILE=dev)
 	./scripts/check-env.sh
 
-env-check-template: ## Valida .env.example y docs/configuration.md contra application*.yml
+env-check-template: ## Valida .env.example y docs/operations/configuration.md contra application*.yml
 	./scripts/check-env.sh --template
 
 hooks: ## Instala los git hooks del repo (core.hooksPath)
@@ -313,6 +313,9 @@ obs-test-rules: ## Valida y prueba las reglas de Prometheus con promtool
 adr: ## Crea un ADR nuevo: make adr TITLE="Título de la decisión"
 	@test -n "$(TITLE)" || { echo 'Falta TITLE="Título de la decisión"' >&2; exit 1; }
 	@./scripts/new-adr.sh "$(TITLE)"
+
+docs-check: ## Valida enlaces, índice de docs y numeración de ADR
+	python3 scripts/check-docs.py
 
 ##@ Todo
 

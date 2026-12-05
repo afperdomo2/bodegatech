@@ -65,7 +65,7 @@ con `@PreAuthorize` para autorizar endpoints. Los usuarios se eliminan lógicame
 ## Referencias
 
 - [`docs/architecture.md`](../architecture.md)
-- [`docs/backend.md`](../backend.md)
-- [`docs/frontend.md`](../frontend.md)
+- [`docs/backend/README.md`](../backend/README.md)
+- [`docs/frontend/README.md`](../frontend/README.md)
 - [Spring Security — Method Security](https://docs.spring.io/spring-security/reference/servlet/authorization/method-security.html)
 - [Spring Security — Session Management](https://docs.spring.io/spring-security/reference/servlet/authentication/session-management.html)
