@@ -46,6 +46,7 @@ ADR.
 | [0028](0028-persistencia-de-sesiones-de-tomcat-en-desarrollo.md) | Persistencia de sesiones de Tomcat solo en `dev` | Aceptada | 2026-12-04 |
 | [0029](0029-alertas-de-sintomas-y-sonda-externa-diferida.md) | Alertas de síntomas en Prometheus y sonda externa diferida | Aceptada | 2026-12-04 |
 | [0030](0030-receptor-de-alertas-local-con-mailpit-e-inhibiciones.md) | Receptor local con Mailpit e inhibiciones de síntomas | Aceptada | 2026-12-04 |
+| [0031](0031-limite-de-body-y-timeouts-de-peticion.md) | Límite de body (1 MB) y timeouts de conexión, query y S3 | Aceptada | 2026-12-04 |
 
 > Las seis primeras decisiones se tomaron antes de crear este registro y se reconstruyeron a
 > posteriori; por eso todas llevan la misma fecha. A partir de ahora cada ADR se escribe cuando se

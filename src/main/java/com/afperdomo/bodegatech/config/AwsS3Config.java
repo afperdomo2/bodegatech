@@ -9,14 +9,23 @@ import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.AwsCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
+import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
+
+import java.time.Duration;
 
 @Slf4j
 @Configuration
 @RequiredArgsConstructor
 public class AwsS3Config {
+
+    /** Tope total de una llamada a S3, incluidos los reintentos del SDK. */
+    private static final Duration API_CALL_TIMEOUT = Duration.ofSeconds(10);
+
+    /** Tope de cada intento individual; deja margen para un reintento. */
+    private static final Duration API_CALL_ATTEMPT_TIMEOUT = Duration.ofSeconds(5);
 
     private final AwsProperties awsProperties;
 
@@ -27,6 +36,7 @@ public class AwsS3Config {
         return S3Client.builder()
                 .region(Region.of(awsProperties.getRegion()))
                 .credentialsProvider(credentialsProvider())
+                .overrideConfiguration(clientOverrideConfiguration())
                 .build();
     }
 
@@ -37,6 +47,17 @@ public class AwsS3Config {
         return S3Presigner.builder()
                 .region(Region.of(awsProperties.getRegion()))
                 .credentialsProvider(credentialsProvider())
+                .build();
+    }
+
+    /**
+     * Timeouts explícitos del cliente S3 para que una llamada lenta no retenga el hilo
+     * de la petición más allá de {@link #API_CALL_TIMEOUT}.
+     */
+    ClientOverrideConfiguration clientOverrideConfiguration() {
+        return ClientOverrideConfiguration.builder()
+                .apiCallTimeout(API_CALL_TIMEOUT)
+                .apiCallAttemptTimeout(API_CALL_ATTEMPT_TIMEOUT)
                 .build();
     }
 

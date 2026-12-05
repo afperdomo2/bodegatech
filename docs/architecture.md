@@ -186,6 +186,7 @@ Mapeo excepción → respuesta (`GlobalExceptionHandler`):
 | `InvalidRequestException` | 400 | `.../errors/validation-error` (+ `errors{ campo: mensaje }`) |
 | `MethodArgumentTypeMismatchException` | 400 | `.../errors/validation-error` (+ `errors{ parámetro: mensaje }`) |
 | `HttpMessageNotReadableException` | 400 | `.../errors/validation-error` (JSON malformado o tipo inválido) |
+| `PayloadTooLargeException` | 413 | `.../errors/payload-too-large` (cuerpo > 1 MB) |
 | `HttpRequestMethodNotSupportedException` | 405 | `.../errors/method-not-allowed` (+ `Allow`) |
 | `HttpMediaTypeNotSupportedException` | 415 | `.../errors/unsupported-media-type` |
 | `SkuGenerationException` | 500 | `.../errors/sku-generation-error` |
@@ -215,7 +216,29 @@ deja de funcionar.
 | `SecurityConfig` | Cadena de seguridad, sesión, CSRF, remember-me, `@EnableMethodSecurity`, `SessionRegistry` y 401/403 |
 | `AdminBootstrap` | Crea el primer `ADMIN` desde `APP_ADMIN_*` si no existe |
 | `UserService` / `UserController` | Administración de usuarios, multi-rol, soft delete y revocación de sesiones |
-| `AwsS3Config` / `AwsProperties` | Cliente S3 y propiedades `app.aws.*` (región, credenciales, bucket, public URL, expiración) |
+| `AwsS3Config` / `AwsProperties` | Cliente S3 (con timeouts explícitos) y propiedades `app.aws.*` (región, credenciales, bucket, public URL, expiración) |
+| `RequestBodyLimitFilter` | Rechaza cuerpos mayores de 1 MB con 413 `payload-too-large`; cubre `Content-Length` y `chunked` |
+
+### 🛡 Límites y timeouts
+
+Una petición lenta o un cuerpo enorme no debe agotar los hilos de Tomcat ni las conexiones
+del pool. Los valores son constantes de configuración, no variables de entorno:
+
+| Límite | Valor | Dónde |
+|---|---|---|
+| Cuerpo JSON | 1 MB (413 antes de llegar al controlador) | `RequestBodyLimitFilter` |
+| Cuerpo de formulario (`application/x-www-form-urlencoded`) | 1 MB | `server.tomcat.max-http-form-post-size` |
+| Body descartado al responder antes | 1 MB | `server.tomcat.max-swallow-size` |
+| Espera de la petición tras aceptar la conexión | 20 s | `server.tomcat.connection-timeout` |
+| Keep-alive inactivo | 15 s | `server.tomcat.keep-alive-timeout` |
+| Conexiones simultáneas / cola | 1000 / 100 | `server.tomcat.max-connections` / `accept-count` |
+| Consulta JPA | 5 s | `spring.jpa.properties.jakarta.persistence.query.timeout` |
+| Llamada a S3 | 10 s total, 5 s por intento | `AwsS3Config` |
+
+El filtro corre antes de Spring Security, así que un login/registro con un cuerpo gigante se
+corta igual. `PayloadTooLargeException` se traduce a **413** con `type`
+`.../errors/payload-too-large`, incluso cuando Jackson la envuelve en
+`HttpMessageNotReadableException`.
 
 ---
 

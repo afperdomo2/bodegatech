@@ -3,6 +3,9 @@ package com.afperdomo.bodegatech.config;
 import org.junit.jupiter.api.Test;
 import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
+import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
+
+import java.time.Duration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -40,6 +43,16 @@ class AwsS3ConfigTest {
         AwsS3Config config = new AwsS3Config(properties("  ", "  "));
 
         assertThat(config.credentialsProvider()).isInstanceOf(DefaultCredentialsProvider.class);
+    }
+
+    @Test
+    void clientOverrideConfigurationSetsExplicitTimeouts() {
+        AwsS3Config config = new AwsS3Config(properties(null, null));
+
+        ClientOverrideConfiguration override = config.clientOverrideConfiguration();
+
+        assertThat(override.apiCallTimeout()).contains(Duration.ofSeconds(10));
+        assertThat(override.apiCallAttemptTimeout()).contains(Duration.ofSeconds(5));
     }
 
     private static AwsProperties properties(String accessKeyId, String secretAccessKey) {

@@ -80,6 +80,7 @@ descripción con la línea `**Roles:** ...`. La matriz completa está en
 | Método HTTP no permitido | 405 |
 | Conflicto de negocio | 409 |
 | `Content-Type` no soportado | 415 |
+| Cuerpo de la petición mayor de 1 MB | 413 |
 | Error interno | 500 |
 
 Un parámetro inválido (`page=abc`, `size=0`, `direction=sideways`,
@@ -166,6 +167,24 @@ Los errores por campo van en la propiedad `errors` del `ProblemDetail`:
 
 El frontend normaliza el error en `error.interceptor.ts` y expone
 `AppError.fieldErrors`; los formularios lo reciben como `input()`.
+
+## Cuerpo demasiado grande (413)
+
+Un cuerpo de más de **1 MB** se corta en `RequestBodyLimitFilter` antes de llegar al
+controlador (también con `Transfer-Encoding: chunked`) y responde:
+
+```json
+{
+  "type": "https://bodegatech.com/errors/payload-too-large",
+  "title": "Cuerpo de la petición demasiado grande",
+  "status": 413,
+  "detail": "El cuerpo de la petición supera el máximo permitido de 1 MB",
+  "instance": "/api/products",
+  "timestamp": "2026-12-04T15:00:00.000"
+}
+```
+
+Las subidas de imágenes no pasan por este límite: van directas a S3 con URL prefirmada.
 
 ## URLs de desarrollo
 

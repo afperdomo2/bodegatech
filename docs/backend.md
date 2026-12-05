@@ -100,6 +100,11 @@ Reglas del proyecto:
   `AWS_SECRET_ACCESS_KEY`; si no, `DefaultCredentialsProvider` (rol IAM, perfil local).
 - Los placeholders `${VAR}` viven en `application.yml`, `application-dev.yml`,
   `application-staging.yml` y `application-prod.yml`; `.env` se importa **solo** en `dev`.
+- Límites de cuerpo y timeouts son constantes (no variables de entorno):
+  `RequestBodyLimitFilter` corta JSON > 1 MB con 413; Tomcat usa 20 s de
+  `connection-timeout`, 15 s de keep-alive, 1000 conexiones y 100 en cola; las
+  consultas JPA tienen 5 s y las llamadas a S3 10 s (5 s por intento). Ver
+  [`architecture.md`](architecture.md) → **Límites y timeouts**.
 
 ## Convenciones de nombres
 

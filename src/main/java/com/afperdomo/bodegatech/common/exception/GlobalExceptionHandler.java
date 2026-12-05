@@ -369,6 +369,12 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ProblemDetail> handleJsonParseError(
             HttpMessageNotReadableException ex, HttpServletRequest request) {
 
+        // Jackson envuelve el IOException del flujo limitado: no es un JSON malformado.
+        PayloadTooLargeException tooLarge = findPayloadTooLarge(ex);
+        if (tooLarge != null) {
+            return buildPayloadTooLarge(tooLarge, request);
+        }
+
         Map<String, String> errors = new LinkedHashMap<>();
         Throwable causa = ex.getCause();
 
@@ -385,6 +391,56 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest()
                 .contentType(MediaType.APPLICATION_PROBLEM_JSON)
                 .body(buildValidationProblem(request.getRequestURI(), errors));
+    }
+
+    // -------------------------------------------------------------------------
+    // 413 — Cuerpo de la petición demasiado grande
+    // -------------------------------------------------------------------------
+
+    /**
+     * Responde 413 cuando {@code RequestBodyLimitFilter} corta el cuerpo, ya sea por
+     * {@code Content-Length} o al leer un cuerpo {@code chunked}.
+     */
+    @ExceptionHandler(PayloadTooLargeException.class)
+    public ResponseEntity<ProblemDetail> handlePayloadTooLarge(
+            PayloadTooLargeException ex, HttpServletRequest request) {
+        return buildPayloadTooLarge(ex, request);
+    }
+
+    private ResponseEntity<ProblemDetail> buildPayloadTooLarge(
+            PayloadTooLargeException ex, HttpServletRequest request) {
+
+        ProblemDetail problem = buildProblem(
+                HttpStatus.CONTENT_TOO_LARGE,
+                "payload-too-large",
+                "Cuerpo de la petición demasiado grande",
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+
+        log.warn("Cuerpo de petición demasiado grande en {}: límite {} bytes",
+                request.getRequestURI(), ex.getMaxBytes());
+        return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE)
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(problem);
+    }
+
+    /**
+     * Busca la causa de tamaño dentro de la cadena de excepciones.
+     */
+    private PayloadTooLargeException findPayloadTooLarge(Throwable ex) {
+        Throwable current = ex;
+        while (current != null) {
+            if (current instanceof PayloadTooLargeException tooLarge) {
+                return tooLarge;
+            }
+            Throwable cause = current.getCause();
+            if (cause == current) {
+                break;
+            }
+            current = cause;
+        }
+        return null;
     }
 
     // -------------------------------------------------------------------------

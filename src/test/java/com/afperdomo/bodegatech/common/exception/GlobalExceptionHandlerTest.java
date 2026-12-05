@@ -183,6 +183,36 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    void payloadTooLargeMapsTo413ProblemDetail() {
+        ResponseEntity<ProblemDetail> response = handler.handlePayloadTooLarge(
+                new PayloadTooLargeException(1024 * 1024), request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONTENT_TOO_LARGE);
+        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getType().toString())
+                .isEqualTo(BASE_TYPE + "payload-too-large");
+        assertThat(response.getBody().getTitle()).isEqualTo("Cuerpo de la petición demasiado grande");
+        assertThat(response.getBody().getDetail()).contains("1 MB");
+        assertThat(response.getBody().getInstance().toString()).isEqualTo("/api/products/123");
+    }
+
+    @Test
+    void jsonParseErrorCausedByPayloadTooLargeMapsTo413() {
+        HttpMessageNotReadableException ex = new HttpMessageNotReadableException(
+                "I/O error",
+                new PayloadTooLargeException(1024 * 1024),
+                new MockHttpInputMessage(new byte[0]));
+
+        ResponseEntity<ProblemDetail> response = handler.handleJsonParseError(ex, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONTENT_TOO_LARGE);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getType().toString())
+                .isEqualTo(BASE_TYPE + "payload-too-large");
+    }
+
+    @Test
     void invalidRequestMapsTo400WithFieldError() {
         ResponseEntity<ProblemDetail> response = handler.handleInvalidRequest(
                 new InvalidRequestException("page", "El parámetro 'page' debe ser un entero mayor o igual a 1"),

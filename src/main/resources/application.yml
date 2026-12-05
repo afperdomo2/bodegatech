@@ -13,6 +13,9 @@ spring:
       hibernate:
         format_sql: true
         use_sql_comments: true
+      # Techo por consulta JPA (ms): una query lenta no retiene el hilo ni la
+      # conexión del pool indefinidamente. No afecta a Liquibase.
+      jakarta.persistence.query.timeout: 5000
     open-in-view: false
   datasource:
     driver-class-name: org.postgresql.Driver
@@ -37,6 +40,20 @@ server:
   # Cierra el puerto y deja terminar las peticiones en curso antes de salir.
   shutdown: graceful
   tomcat:
+    # Una conexión abierta que no envía la petición se corta a los 20 s. El
+    # default de Tomcat es 60 s.
+    connection-timeout: 20s
+    # Tiempo máximo que se mantiene viva una conexión inactiva (keep-alive).
+    keep-alive-timeout: 15s
+    # Techo de conexiones simultáneas y de la cola de aceptación. Con 200 hilos
+    # de trabajo (default), deja margen sin acumular conexiones sin atender.
+    max-connections: 1000
+    accept-count: 100
+    # Body que Tomcat descarta al responder antes de leerlo (por ejemplo un 413).
+    max-swallow-size: 1MB
+    # Formularios HTML (no JSON): 1 MB. El límite del JSON lo aplica
+    # RequestBodyLimitFilter.
+    max-http-form-post-size: 1MB
     mbeanregistry:
       # Sin los MBeans, Micrometer solo publica sesiones y no los hilos del pool.
       enabled: true
