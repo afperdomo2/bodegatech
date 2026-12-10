@@ -81,6 +81,26 @@ S3 (Imagen Original) → S3 Notification → SQS → Lambda → S3 (Thumbnails +
 El ALB sirve la SPA en `/*` y la API en `/api/*`; `/healthz` (puerto 8080) es el health check
 HTTP de la API y Actuator sigue en 8081 sin publicarse. Decisión: [ADR-0037](../docs/adr/0037-hosting-ecs-fargate.md).
 
+Detalle, diagrama y despliegue: [`environments/staging/README.md`](environments/staging/README.md).
+`prod` hoy solo tiene `image-processing`; su hosting está pendiente:
+[`environments/prod/README.md`](environments/prod/README.md).
+
+## 📊 Diagramas por módulo y entorno
+
+Cada módulo tiene un README con el diagrama de sus recursos y contratos; cada entorno tiene un
+diagrama de **extremo a extremo**. La separación es deliberada: el entorno se entiende por su flujo
+(DNS → ALB → Fargate → RDS), no troceado por módulos; el detalle de cada pieza vive en su módulo.
+Las fuentes HTML están en `docs/images/src/terraform/` y los PNG en `docs/images/terraform/`.
+
+| Pieza | README | Diagrama |
+|---|---|---|
+| `network` | [`modules/network`](modules/network/README.md) | [PNG](../docs/images/terraform/modules/network.png) |
+| `app-hosting` | [`modules/app-hosting`](modules/app-hosting/README.md) | [PNG](../docs/images/terraform/modules/app-hosting.png) |
+| `image-processing` | [`modules/image-processing`](modules/image-processing/README.md) | [PNG](../docs/images/terraform/modules/image-processing.png) |
+| `dev` | [`environments/dev`](environments/dev/README.md) | [PNG](../docs/images/terraform/environments/dev.png) |
+| `staging` | [`environments/staging`](environments/staging/README.md) | [PNG](../docs/images/terraform/environments/staging.png) |
+| `prod` | [`environments/prod`](environments/prod/README.md) | [PNG](../docs/images/terraform/environments/prod.png) |
+
 Coste aproximado de staging 24/7: ALB ~$18, Fargate ~$27, IPv4 públicas ~$7, RDS ~$14 y
 secretos/logs ~$5 → **~$70/mes**. Con `desired_count = 0` fuera de horario baja.
 

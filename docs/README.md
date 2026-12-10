@@ -9,6 +9,7 @@ copiar su contenido.
 | Si vas a… | Lee primero | Después |
 |---|---|---|
 | Entender el proyecto | [`../README.md`](../README.md) | [`architecture.md`](architecture.md) |
+| Entender la infraestructura AWS (Terraform) | [`../terraform/README.md`](../terraform/README.md) | Diagramas por módulo y entorno |
 | Crear o cambiar un endpoint | [`backend/api-conventions.md`](backend/api-conventions.md), [`backend/README.md`](backend/README.md) | [`backend/testing.md`](backend/testing.md) |
 | Tocar Spring, JPA o seguridad | [`backend/README.md`](backend/README.md) | [`backend/database.md`](backend/database.md) |
 | Crear una página o componente Angular | [`frontend/README.md`](frontend/README.md) | [`frontend/testing.md`](frontend/testing.md) |
