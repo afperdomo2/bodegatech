@@ -228,8 +228,7 @@
 <ng-template #deleteModal>
   <div class="space-y-3 text-sm text-on-surface">
     <p>
-      ¿Eliminar a <strong>{{ selectedUser()?.name }}</strong
-      >?
+      ¿Eliminar a <strong>{{ selectedUser()?.name }}</strong>?
     </p>
     <p class="text-on-surface-variant">
       La cuenta dejará de aparecer en el listado y no podrá iniciar sesión. Se conserva el historial
@@ -242,8 +241,7 @@
   <div class="space-y-3 text-sm text-on-surface">
     <p>
       ¿{{ selectedUser()?.isActive ? 'Desactivar' : 'Reactivar' }} a
-      <strong>{{ selectedUser()?.name }}</strong
-      >?
+      <strong>{{ selectedUser()?.name }}</strong>?
     </p>
     <p class="text-on-surface-variant">
       @if (selectedUser()?.isActive) {

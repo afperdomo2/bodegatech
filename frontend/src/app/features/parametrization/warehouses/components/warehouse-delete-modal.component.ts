@@ -22,8 +22,7 @@ import { CommonModule } from '@angular/common';
       }
       <p class="text-sm text-on-surface">
         ¿Está seguro que desea eliminar la bodega
-        <strong>{{ warehouseName() }}</strong
-        >?
+        <strong>{{ warehouseName() }}</strong>?
       </p>
       <p class="text-xs text-on-surface-variant mt-2">Esta acción no se puede deshacer.</p>
     </ng-template>

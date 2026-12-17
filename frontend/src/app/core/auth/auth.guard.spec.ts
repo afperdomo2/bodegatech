@@ -34,8 +34,7 @@ describe('auth guards', () => {
       queryParamMap: convertToParamMap(returnUrl ? { returnUrl } : {}),
     } as ActivatedRouteSnapshot;
     return TestBed.runInInjectionContext(() => guestGuard(route, {} as RouterStateSnapshot)) as
-      | boolean
-      | UrlTree;
+      boolean | UrlTree;
   }
 
   it('authGuard redirige al login con returnUrl cuando no hay sesión', () => {

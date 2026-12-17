@@ -29,8 +29,7 @@ describe('roleGuard', () => {
   function run(required?: UserRole[]): boolean | UrlTree {
     const route = { data: required ? { roles: required } : {} } as ActivatedRouteSnapshot;
     return TestBed.runInInjectionContext(() => roleGuard(route, {} as RouterStateSnapshot)) as
-      | boolean
-      | UrlTree;
+      boolean | UrlTree;
   }
 
   it('permite el acceso cuando el usuario tiene uno de los roles requeridos', () => {

@@ -24,8 +24,7 @@ import { CommonModule } from '@angular/common';
 
         <!-- Confirmation Message -->
         <p class="text-sm text-on-surface">
-          ¿Está seguro de que desea eliminar la unidad <strong>{{ unitName() }}</strong
-          >?
+          ¿Está seguro de que desea eliminar la unidad <strong>{{ unitName() }}</strong>?
         </p>
 
         <!-- Warning -->
