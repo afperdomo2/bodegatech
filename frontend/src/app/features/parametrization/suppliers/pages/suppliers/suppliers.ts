@@ -42,6 +42,7 @@ import { SupplierStateService } from '../../state/supplier-state.service';
 import { SupplierCreateModalComponent } from '../../components/supplier-create-modal.component';
 import { SupplierEditModalComponent } from '../../components/supplier-edit-modal.component';
 import { SupplierDeleteModalComponent } from '../../components/supplier-delete-modal.component';
+import { AuthService } from '../../../../../core/auth/auth.service';
 
 const SUPPLIER_SORT_FIELDS = ['createdAt', 'name', 'nit'] as const;
 
@@ -67,6 +68,10 @@ export class SuppliersComponent {
   protected state = inject(SupplierStateService);
   protected modalService = inject(ModalService);
   protected toastService = inject(ToastService);
+  private auth = inject(AuthService);
+
+  readonly canWrite = computed(() => this.auth.can('suppliers:write'));
+  readonly canDelete = computed(() => this.auth.can('suppliers:delete'));
 
   private route = inject(ActivatedRoute);
   private router = inject(Router);
@@ -130,7 +135,7 @@ export class SuppliersComponent {
 
   private _editPending = signal(false);
 
-  tableColumns: DataTableColumn[] = [
+  private readonly baseColumns: DataTableColumn[] = [
     {
       key: 'name',
       label: 'Proveedor',
@@ -151,8 +156,15 @@ export class SuppliersComponent {
     { key: 'email', label: 'Email', type: 'truncate', align: 'left', width: '14rem' },
     { key: 'isActive', label: 'Estado', type: 'badge', align: 'center' },
     { key: 'createdAt', label: 'Creado', type: 'date', sortKey: 'createdAt' },
-    { key: 'actions', label: 'Acciones', align: 'center' },
   ];
+
+  readonly tableColumns = computed<DataTableColumn[]>(() => {
+    const columns = [...this.baseColumns];
+    if (this.canWrite() || this.canDelete()) {
+      columns.push({ key: 'actions', label: 'Acciones', align: 'center' });
+    }
+    return columns;
+  });
 
   constructor() {
     // Effect: carga el listado desde la URL (página + estado + orden)

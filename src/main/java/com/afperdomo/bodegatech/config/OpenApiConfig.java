@@ -1,5 +1,6 @@
 package com.afperdomo.bodegatech.config;
 
+import com.afperdomo.bodegatech.config.openapi.RoleDocumentation;
 import io.swagger.v3.oas.annotations.enums.SecuritySchemeIn;
 import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
 import io.swagger.v3.oas.annotations.security.SecurityScheme;
@@ -20,6 +21,7 @@ import io.swagger.v3.oas.models.servers.Server;
 import io.swagger.v3.oas.models.tags.Tag;
 import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.info.BuildProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -30,7 +32,7 @@ import java.util.List;
  * Configuración de OpenAPI / Swagger.
  * Define la documentación de la API con información y servidores.
  *
- * <p>Los endpoints de salud de Actuator no forman parte del escaneo de controladores
+ * <p>Los endpoints de Actuator (salud y métricas) no forman parte del escaneo de controladores
  * de SpringDoc, por lo que se declaran explícitamente con un {@link OpenApiCustomizer}:
  * así aparecen en Swagger UI sin exponer el resto de endpoints de Actuator ni activar
  * {@code springdoc.show-actuator}.
@@ -52,6 +54,9 @@ public class OpenApiConfig {
 
     private static final String OBSERVABILITY_TAG = "Observabilidad";
 
+    @Value("${management.server.port:8081}")
+    private int managementPort;
+
     @Bean
     public OpenAPI customOpenAPI(ObjectProvider<BuildProperties> buildPropertiesProvider) {
         BuildProperties buildProperties = buildPropertiesProvider.getIfAvailable();
@@ -68,7 +73,9 @@ public class OpenApiConfig {
                 .info(new Info()
                         .title("BodegaTech API")
                         .version(version)
-                        .description("API de gestión de bodega y almacén. Sistema para administrar productos, inventario y operaciones logísticas.")
+                        .description("API de gestión de bodega y almacén. Sistema para administrar productos, "
+                                + "inventario y operaciones logísticas."
+                                + RoleDocumentation.legendMarkdown())
                         .contact(new Contact()
                                 .name("BodegaTech Support")
                                 .email("support@bodegatech.com")
@@ -84,7 +91,7 @@ public class OpenApiConfig {
     }
 
     /**
-     * Agrega al documento OpenAPI los probes de Actuator.
+     * Agrega al documento OpenAPI los endpoints de Actuator (salud y métricas).
      *
      * @return customizer que registra los paths de observabilidad
      */
@@ -103,11 +110,46 @@ public class OpenApiConfig {
                     "getHealthReadiness",
                     "Readiness probe",
                     "Indica si la aplicación puede recibir tráfico. Incluye el estado de PostgreSQL."));
+            openApi.path("/actuator/prometheus", prometheusPathItem());
         };
     }
 
     /**
+     * PathItem del endpoint de métricas para Prometheus.
+     *
+     * <p>La respuesta es texto plano en formato Prometheus 0.0.4, no JSON. Igual que los
+     * probes, declara el puerto de management como server.
+     */
+    private PathItem prometheusPathItem() {
+        StringSchema schema = new StringSchema();
+        schema.setExample("# HELP jvm_memory_used_bytes Used bytes of a given JVM memory area.\n"
+                + "jvm_memory_used_bytes{application=\"bodegatech\",area=\"heap\"} 1.0E8");
+
+        MediaType mediaType = new MediaType();
+        mediaType.setSchema(schema);
+
+        Content content = new Content();
+        content.addMediaType("text/plain", mediaType);
+
+        return new PathItem().get(new Operation()
+                .operationId("getPrometheusMetrics")
+                .tags(List.of(OBSERVABILITY_TAG))
+                .summary("Métricas para Prometheus")
+                .description("Métricas de Micrometer en formato de texto Prometheus 0.0.4. "
+                        + "Prometheus las scrapea desde el puerto de management.")
+                .servers(List.of(new Server().url("http://localhost:" + managementPort)))
+                .security(List.of())
+                .responses(new ApiResponses()
+                        .addApiResponse("200", new ApiResponse()
+                                .description("Métricas en texto plano")
+                                .content(content))));
+    }
+
+    /**
      * Construye el {@link PathItem} de un probe de salud con sus respuestas 200/503.
+     *
+     * <p>Actuator vive en el puerto de management, así que la operación declara su propio
+     * {@code server}; sin él, «Try it out» apuntaría al puerto de la API y daría 404.
      */
     private PathItem healthPathItem(String operationId, String summary, String description) {
         return new PathItem().get(new Operation()
@@ -115,6 +157,7 @@ public class OpenApiConfig {
                 .tags(List.of(OBSERVABILITY_TAG))
                 .summary(summary)
                 .description(description)
+                .servers(List.of(new Server().url("http://localhost:" + managementPort)))
                 .security(List.of())
                 .responses(new ApiResponses()
                         .addApiResponse("200", healthResponse("Servicio saludable (UP)", "UP"))

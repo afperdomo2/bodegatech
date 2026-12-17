@@ -3,7 +3,7 @@
 - **Estado:** Aceptada
 - **Fecha:** 2026-11-30 (reconstruido a posteriori)
 - **Decisores:** Equipo BodegaTech
-- **Relacionado:** [`../testing.md`](../testing.md), [`../deployment.md`](../deployment.md), `.github/workflows/backend-ci.yml`
+- **Relacionado:** [`../testing.md`](../backend/testing.md), [`../deployment.md`](../operations/deployment.md), `.github/workflows/backend-ci.yml`
 
 ## Contexto
 
@@ -45,6 +45,6 @@ Consecuencias operativas:
 
 ## Referencias
 
-- [`../testing.md`](../testing.md)
-- [`../deployment.md` → CI](../deployment.md)
+- [`../testing.md`](../backend/testing.md)
+- [`../deployment.md` → CI](../operations/deployment.md)
 - [`AGENTS.md` → Trampa 8](../../AGENTS.md)

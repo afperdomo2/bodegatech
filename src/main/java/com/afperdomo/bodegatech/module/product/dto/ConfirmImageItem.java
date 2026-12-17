@@ -3,6 +3,7 @@ package com.afperdomo.bodegatech.module.product.dto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -26,6 +27,7 @@ public class ConfirmImageItem {
     private UUID imageId;
 
     @NotBlank(message = "La clave del archivo no puede estar en blanco")
+    @Size(max = 512, message = "La clave del archivo no puede superar los 512 caracteres")
     @Schema(description = "Clave del archivo en S3", example = "products/550e8400/img-123e4567-e89b-12d3-a456-426614174000-original.jpg")
     private String fileKey;
 }

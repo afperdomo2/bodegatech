@@ -5,5 +5,7 @@ package com.afperdomo.bodegatech.module.user.enums;
  */
 public enum UserRole {
     ADMIN,
-    OPERADOR
+    SUPERVISOR,
+    OPERADOR,
+    CONSULTOR
 }

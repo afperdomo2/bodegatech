@@ -26,7 +26,7 @@
 - [ ] Si este PR va a `main`, viene de `develop`.
 - [ ] La lógica nueva trae su test.
 - [ ] Hay migración Liquibase si cambió una entidad.
-- [ ] Actualicé `docs/testing.md` / `docs/frontend-testing.md` si cambió el inventario.
+- [ ] Actualicé `docs/backend/testing.md` / `docs/frontend/testing.md` si cambió el inventario.
 - [ ] Registré un ADR si es una decisión de arquitectura.
 - [ ] Actualicé `RUNBOOK.md` si hay un procedimiento de incidente nuevo.
 - [ ] No incluí secretos (`.env`, `*.tfvars`, claves, dumps).

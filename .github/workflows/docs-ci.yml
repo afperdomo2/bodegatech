@@ -1,0 +1,24 @@
+name: Docs CI
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - 'docs/**'
+      - '**/*.md'
+      - 'scripts/check-docs.py'
+      - '.github/workflows/docs-ci.yml'
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  docs-check:
+    name: docs-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate documentation
+        run: python3 scripts/check-docs.py

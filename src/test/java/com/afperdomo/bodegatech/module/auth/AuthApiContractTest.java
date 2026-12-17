@@ -1,5 +1,6 @@
 package com.afperdomo.bodegatech.module.auth;
 
+import com.afperdomo.bodegatech.common.exception.AccountLockedException;
 import com.afperdomo.bodegatech.common.exception.BusinessException;
 import com.afperdomo.bodegatech.common.exception.EmailAlreadyExistsException;
 import com.afperdomo.bodegatech.common.exception.RegistrationDisabledException;
@@ -28,6 +29,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -68,6 +70,27 @@ class AuthApiContractTest {
                 .andExpect(jsonPath("$.message").value("Cuenta creada exitosamente"))
                 .andExpect(jsonPath("$.data.email").value("ana@example.com"))
                 .andExpect(jsonPath("$.data.roles[0]").value("OPERADOR"));
+    }
+
+    @Test
+    void loginWithGetReturnsMethodNotAllowed() throws Exception {
+        mockMvc.perform(get(BASE_PATH + "/login"))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(header().string("Allow", "POST"))
+                .andExpect(jsonPath("$.type")
+                        .value("https://bodegatech.com/errors/method-not-allowed"));
+    }
+
+    @Test
+    void loginWithUnsupportedContentTypeReturnsProblemDetail() throws Exception {
+        mockMvc.perform(post(BASE_PATH + "/login")
+                        .contentType(MediaType.TEXT_PLAIN)
+                        .content("no-es-json"))
+                .andExpect(status().isUnsupportedMediaType())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type")
+                        .value("https://bodegatech.com/errors/unsupported-media-type"));
     }
 
     @Test
@@ -137,6 +160,26 @@ class AuthApiContractTest {
                                 """))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.type").value("https://bodegatech.com/errors/invalid-credentials"));
+    }
+
+    @Test
+    void loginReturnsTooManyRequestsWhenTheAccountIsLocked() throws Exception {
+        when(authService.login(any(), any(), any()))
+                .thenThrow(new AccountLockedException(42));
+
+        mockMvc.perform(post(BASE_PATH + "/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"ana@example.com","password":"wrong"}
+                                """))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().string("Retry-After", "42"))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type")
+                        .value("https://bodegatech.com/errors/too-many-requests"))
+                .andExpect(jsonPath("$.title").value("Demasiadas solicitudes"))
+                .andExpect(jsonPath("$.detail").value(
+                        "Demasiados intentos fallidos. Inténtalo de nuevo en 42 segundos."));
     }
 
     @Test
@@ -240,5 +283,22 @@ class AuthApiContractTest {
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.type").value("https://bodegatech.com/errors/conflict"))
                 .andExpect(jsonPath("$.detail").value("La contraseña actual no es correcta"));
+    }
+
+    @Test
+    void changePasswordReturnsValidationProblemWhenCurrentPasswordIsTooLong() throws Exception {
+        Authentication authentication = UsernamePasswordAuthenticationToken
+                .authenticated("ana@example.com", null, List.of());
+        String body = """
+                {"currentPassword":"%s","newPassword":"Nueva123!"}
+                """.formatted("a".repeat(73));
+
+        mockMvc.perform(patch(BASE_PATH + "/password")
+                        .principal(authentication)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errors.currentPassword").exists());
     }
 }

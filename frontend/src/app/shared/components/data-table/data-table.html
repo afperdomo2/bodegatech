@@ -54,7 +54,10 @@
           }
         } @else {
           @for (item of paginatedData; track $index) {
-            <tr class="border-b border-surface-100 hover:bg-surface-50 transition-colors">
+            <tr
+              class="border-b border-surface-100 hover:bg-surface-50 transition-colors"
+              data-testid="data-table-row"
+            >
               @for (column of columns(); track column.key) {
                 <td
                   [class]="

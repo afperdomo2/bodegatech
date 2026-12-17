@@ -1,0 +1,40 @@
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+
+logging:
+  # Spring Boot publica CONSOLE_LOG_STRUCTURED_FORMAT aunque esté vacío y Logback no
+  # aplica el default `${...:-logstash}` sobre una propiedad vacía. Declarar el
+  # formato aquí deja operativo el encoder JSON de logback-spring.xml.
+  structured:
+    format:
+      console: logstash
+  # Staging se usa para probar: se queda en INFO (prod baja la raíz a WARN).
+  level:
+    root: INFO
+    com.afperdomo.bodegatech: INFO
+
+server:
+  port: ${SERVER_PORT:8080}
+  servlet:
+    session:
+      cookie:
+        secure: ${SESSION_COOKIE_SECURE:true}
+        same-site: ${SESSION_COOKIE_SAME_SITE:lax}
+
+app:
+  auth:
+    registration-enabled: ${APP_AUTH_REGISTRATION_ENABLED:false}
+  security:
+    remember-me-key: ${REMEMBER_ME_KEY}
+    remember-me-secure-cookie: ${REMEMBER_ME_SECURE_COOKIE:true}
+  cors:
+    # Sin default: DeploymentConfigValidator aborta el arranque si falta.
+    allowed-origins: ${CORS_ALLOWED_ORIGINS}
+  aws:
+    s3:
+      # Sin default: un bucket de otro entorno rompe las imágenes en silencio.
+      bucket-name: ${AWS_S3_BUCKET_NAME}
+      public-url: ${AWS_S3_PUBLIC_URL}

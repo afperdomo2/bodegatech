@@ -17,16 +17,18 @@ Gracias por el interés. Esta guía es para **personas**. Si eres un agente de I
 | Terraform | >= 1.11 | Solo si tocas infraestructura AWS |
 
 - Docker debe estar corriendo antes de `make backend` y de `make test`.
+- Empieza por el mapa de [`docs/README.md`](docs/README.md).
 - Lee [`docs/architecture.md`](docs/architecture.md) antes de crear módulos o perfiles nuevos.
-- Para backend: [`docs/backend.md`](docs/backend.md) y [`docs/testing.md`](docs/testing.md).
-- Para frontend: [`docs/frontend.md`](docs/frontend.md) y [`docs/frontend-testing.md`](docs/frontend-testing.md).
+- Para backend: [`docs/backend/README.md`](docs/backend/README.md) y [`docs/backend/testing.md`](docs/backend/testing.md).
+- Para frontend: [`docs/frontend/README.md`](docs/frontend/README.md) y [`docs/frontend/testing.md`](docs/frontend/testing.md).
 
 ## 🚀 Puesta en marcha
 
 ```bash
 git clone https://github.com/afperdomo2/bodegatech.git
 cd bodegatech
-cp .env.example .env          # completa API_KEY y credenciales AWS si vas a usar S3
+cp .env.example .env          # completa API_KEY; AWS es opcional (docs/operations/configuration.md)
+make env-check                # valida el contrato local antes de arrancar
 make setup                    # .env + dependencias del frontend + PostgreSQL
 make backend                  # API en http://localhost:8080
 make frontend                 # SPA en http://localhost:4200 (otra terminal)
@@ -35,7 +37,7 @@ make frontend                 # SPA en http://localhost:4200 (otra terminal)
 Comprobar que responde:
 
 ```bash
-curl -s http://localhost:8080/actuator/health
+curl -s http://localhost:8081/actuator/health
 # → {"status":"UP",...}
 ```
 
@@ -199,7 +201,7 @@ No se considera terminado un cambio de lógica sin su test.
 | Endpoint o controlador | `*ApiContractTest` con `@WebMvcTest` (camino feliz + error principal) |
 | `@Query`, repositorio o `Specification` | `*RepositoryTest` / `SpecificationsTest` con Testcontainers |
 | Corrección de bug | Test de regresión en la suite que corresponda |
-| Módulo nuevo | Las tres capas que apliquen + fila en `docs/testing.md` |
+| Módulo nuevo | Las tres capas que apliquen + fila en `docs/backend/testing.md` |
 
 ```bash
 make test                    # backend + frontend (Docker requerido)
@@ -231,14 +233,14 @@ No se testean DTOs, entidades ni `*MapperImpl` (código generado). Los mappers c
 - Cada controlador declara su ruta completa con prefijo `/api/...`.
 - Errores con `ProblemDetail` (RFC 9457); `ApiResponse` solo para 2xx.
 - Javadoc en métodos públicos complejos: qué hace, parámetros y efectos (BD, errores).
-- Detalle en [`docs/backend.md`](docs/backend.md).
+- Detalle en [`docs/backend/README.md`](docs/backend/README.md).
 
 ### Frontend
 
 - Angular standalone + signals; componentes en `features/` y reutilizables en `shared/components/bt-*`.
 - Tailwind v4: tamaños con valores arbitrarios (`max-w-[28rem]`), no `max-w-md`.
 - `pnpm build` ejecuta `ng lint && ng build`; el lint es bloqueante.
-- Detalle en [`docs/frontend.md`](docs/frontend.md).
+- Detalle en [`docs/frontend/README.md`](docs/frontend/README.md).
 
 ## 🗄️ Base de datos
 
@@ -254,12 +256,12 @@ Actualiza lo que corresponda en el mismo PR:
 
 | Si cambias… | Actualiza |
 |---|---|
-| Suites o cobertura del backend | `docs/testing.md` |
-| Suites o cobertura del frontend | `docs/frontend-testing.md` |
+| Suites o cobertura del backend | `docs/backend/testing.md` |
+| Suites o cobertura del frontend | `docs/frontend/testing.md` |
 | Una decisión de arquitectura | Un ADR en `docs/adr/` (`make adr TITLE="..."`) |
 | Un procedimiento de incidente | `RUNBOOK.md` |
 | Comandos, stack o arranque | `README.md` |
-| Contrato de API | `docs/api-conventions.md` y el código |
+| Contrato de API | `docs/backend/api-conventions.md` y el código |
 
 ## 🔍 Checklist de Pull Request
 
@@ -268,7 +270,7 @@ Se aplica también desde [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUE
 - [ ] `make test` en verde (o justifico por qué no aplica).
 - [ ] La lógica nueva trae su test.
 - [ ] Hay migración Liquibase si cambió una entidad.
-- [ ] Actualicé `docs/testing.md` / `docs/frontend-testing.md` si cambió el inventario.
+- [ ] Actualicé `docs/backend/testing.md` / `docs/frontend/testing.md` si cambió el inventario.
 - [ ] Registré un ADR si es una decisión de arquitectura.
 - [ ] Actualicé `RUNBOOK.md` si hay un procedimiento nuevo.
 - [ ] No incluí secretos (`.env`, `*.tfvars`, claves, dumps).

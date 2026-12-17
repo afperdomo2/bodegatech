@@ -1,16 +1,21 @@
 package com.afperdomo.bodegatech.module.dashboard;
 
+import com.afperdomo.bodegatech.common.security.CurrentUserAuthorities;
 import com.afperdomo.bodegatech.module.dashboard.dto.response.DailyMovementDto;
 import com.afperdomo.bodegatech.module.dashboard.dto.response.DashboardSummaryDto;
 import com.afperdomo.bodegatech.module.dashboard.repository.DashboardRepository;
 import com.afperdomo.bodegatech.module.dashboard.service.DashboardService;
 import com.afperdomo.bodegatech.module.inventorymovement.entity.MovementType;
+import com.afperdomo.bodegatech.module.user.enums.UserRole;
+import com.afperdomo.bodegatech.support.SecurityTestSupport;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
@@ -36,6 +41,9 @@ class DashboardServiceTest {
     @Mock
     private DashboardRepository dashboardRepository;
 
+    @Spy
+    private CurrentUserAuthorities currentUserAuthorities = new CurrentUserAuthorities();
+
     @InjectMocks
     private DashboardService dashboardService;
 
@@ -44,6 +52,7 @@ class DashboardServiceTest {
 
     @BeforeEach
     void setUp() {
+        SecurityTestSupport.authenticate(UserRole.ADMIN);
         inventoryAggregates = mock(DashboardRepository.InventoryAggregates.class);
         warehouseAggregates = mock(DashboardRepository.WarehouseAggregates.class);
         when(dashboardRepository.findInventoryAggregates()).thenReturn(inventoryAggregates);
@@ -68,6 +77,24 @@ class DashboardServiceTest {
         assertThat(summary.getKpis().getCriticalStockCount()).isEqualTo(2);
         assertThat(summary.getKpis().getActiveWarehouses()).isEqualTo(3);
         assertThat(summary.getKpis().getInactiveWarehouses()).isEqualTo(2);
+    }
+
+    @AfterEach
+    void tearDown() {
+        SecurityTestSupport.clear();
+    }
+
+    @Test
+    void getSummaryHidesInventoryValueForOperador() {
+        stubMovements(0, 0);
+        when(dashboardRepository.findDailyMovements(any(), any())).thenReturn(List.of());
+        when(dashboardRepository.findRecentMovements(anyInt())).thenReturn(List.of());
+
+        SecurityTestSupport.authenticate(UserRole.OPERADOR);
+        DashboardSummaryDto summary = dashboardService.getSummary(7);
+
+        assertThat(summary.getKpis().getInventoryValue()).isNull();
+        assertThat(summary.getKpis().getLowStockCount()).isEqualTo(14);
     }
 
     @Test

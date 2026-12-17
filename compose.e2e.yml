@@ -1,0 +1,29 @@
+name: bodegatech-e2e
+
+# Base de datos exclusiva para la suite E2E. Proyecto, red, volumen y puerto
+# propios para que `down -v` nunca pueda tocar la base de desarrollo.
+services:
+  postgres-e2e:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: bodegatech_e2e
+      POSTGRES_USER: bodegatech_e2e
+      POSTGRES_PASSWORD: bodegatech_e2e
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_e2e_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bodegatech_e2e -d bodegatech_e2e"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - bodegatech_e2e_network
+
+volumes:
+  postgres_e2e_data:
+
+networks:
+  bodegatech_e2e_network:
+    driver: bridge

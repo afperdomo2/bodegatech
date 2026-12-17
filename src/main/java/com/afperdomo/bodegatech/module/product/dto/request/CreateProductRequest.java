@@ -1,9 +1,12 @@
 package com.afperdomo.bodegatech.module.product.dto.request;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -33,28 +36,34 @@ import java.util.UUID;
 @Schema(description = "Solicitud para crear un nuevo producto")
 public class CreateProductRequest {
 
-    @NotNull(message = "El nombre del producto es obligatorio")
+    @NotBlank(message = "El nombre del producto es obligatorio")
+    @Size(max = 255, message = "El nombre no puede superar los 255 caracteres")
     @Schema(description = "Nombre del producto", example = "Laptop Dell")
     private String name;
 
+    @Size(max = 2000, message = "La descripción no puede superar los 2000 caracteres")
     @Schema(description = "Descripción del producto", example = "Laptop de 15 pulgadas con procesador Intel i7")
     private String description;
 
     @NotNull(message = "El precio de venta es obligatorio")
     @Positive(message = "El precio de venta debe ser mayor a 0")
+    @Digits(integer = 15, fraction = 4, message = "El precio de venta admite máximo 15 enteros y 4 decimales")
     @Schema(description = "Precio de venta del producto", example = "1500.0000")
     private BigDecimal salePrice;
 
     @NotNull(message = "El precio de costo es obligatorio")
     @Min(value = 0, message = "El precio de costo debe ser mayor o igual a 0")
+    @Digits(integer = 15, fraction = 4, message = "El precio de costo admite máximo 15 enteros y 4 decimales")
     @Schema(description = "Costo del producto", example = "800.0000")
     private BigDecimal costPrice;
 
     @Min(value = 0, message = "Stock mínimo no puede ser negativo")
+    @Digits(integer = 15, fraction = 4, message = "El stock mínimo admite máximo 15 enteros y 4 decimales")
     @Schema(description = "Stock mínimo recomendado (opcional, default 0.0000)", example = "10.0000", nullable = true)
     private BigDecimal minStock;
 
     @Min(value = 0, message = "Stock máximo no puede ser negativo")
+    @Digits(integer = 15, fraction = 4, message = "El stock máximo admite máximo 15 enteros y 4 decimales")
     @Schema(description = "Stock máximo permitido (opcional)", example = "500.0000", nullable = true)
     private BigDecimal maxStock;
 
@@ -69,6 +78,7 @@ public class CreateProductRequest {
     @Schema(description = "ID del proveedor principal (opcional)", example = "550e8400-e29b-41d4-a716-446655440001", nullable = true)
     private UUID supplierId;
 
+    @Size(max = 100, message = "El código de barras no puede superar los 100 caracteres")
     @Schema(description = "Código de barras (opcional, máx 100 caracteres)", example = "7501234567890", nullable = true)
     private String barcode;
 }

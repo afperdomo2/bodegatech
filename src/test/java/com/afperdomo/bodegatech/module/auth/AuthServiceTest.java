@@ -1,5 +1,6 @@
 package com.afperdomo.bodegatech.module.auth;
 
+import com.afperdomo.bodegatech.common.exception.AccountLockedException;
 import com.afperdomo.bodegatech.common.exception.BusinessException;
 import com.afperdomo.bodegatech.common.exception.EmailAlreadyExistsException;
 import com.afperdomo.bodegatech.common.exception.RegistrationDisabledException;
@@ -15,6 +16,7 @@ import com.afperdomo.bodegatech.module.user.enums.UserRole;
 import com.afperdomo.bodegatech.module.auth.mapper.AuthUserMapper;
 import com.afperdomo.bodegatech.module.user.repository.UserRepository;
 import com.afperdomo.bodegatech.module.auth.service.AuthService;
+import com.afperdomo.bodegatech.module.auth.service.LoginThrottleService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,6 +28,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
@@ -50,6 +53,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -76,6 +80,8 @@ class AuthServiceTest {
     private LogoutHandler logoutHandler;
     @Mock
     private SessionRevocationService sessionRevocationService;
+    @Mock
+    private LoginThrottleService loginThrottleService;
 
     private AuthService authService;
 
@@ -96,6 +102,7 @@ class AuthServiceTest {
                 rememberMeServices,
                 logoutHandler,
                 sessionRevocationService,
+                loginThrottleService,
                 clock);
         ReflectionTestUtils.setField(authService, "registrationEnabled", true);
         userId = UUID.randomUUID();
@@ -223,6 +230,49 @@ class AuthServiceTest {
         assertThat(httpRequest.getAttribute(JsonRememberMeServices.REMEMBER_ME_ATTRIBUTE)).isEqualTo(true);
         assertThat(user.getLastLoginAt()).isEqualTo(LocalDateTime.ofInstant(clock.instant(), clock.getZone()));
         verify(rememberMeServices).loginSuccess(httpRequest, httpResponse, authentication);
+        verify(loginThrottleService).assertAllowed("ana@example.com");
+        verify(loginThrottleService).recordSuccess("ana@example.com");
+    }
+
+    @Test
+    void loginRecordsFailureWhenCredentialsAreInvalid() {
+        LoginRequest request = LoginRequest.builder()
+                .email("ana@example.com")
+                .password("mala")
+                .build();
+        MockHttpServletRequest httpRequest = new MockHttpServletRequest();
+        MockHttpServletResponse httpResponse = new MockHttpServletResponse();
+
+        when(authenticationManager.authenticate(any(Authentication.class)))
+                .thenThrow(new BadCredentialsException("bad"));
+
+        assertThatThrownBy(() -> authService.login(request, httpRequest, httpResponse))
+                .isInstanceOf(BadCredentialsException.class);
+
+        verify(loginThrottleService).assertAllowed("ana@example.com");
+        verify(loginThrottleService).recordFailure("ana@example.com");
+        verify(loginThrottleService, never()).recordSuccess(any());
+        verifyNoInteractions(sessionAuthenticationStrategy, rememberMeServices);
+    }
+
+    @Test
+    void loginStopsWhenTheAccountIsLocked() {
+        LoginRequest request = LoginRequest.builder()
+                .email("ana@example.com")
+                .password("Secret123!")
+                .build();
+        MockHttpServletRequest httpRequest = new MockHttpServletRequest();
+        MockHttpServletResponse httpResponse = new MockHttpServletResponse();
+
+        doThrow(new AccountLockedException(42))
+                .when(loginThrottleService).assertAllowed("ana@example.com");
+
+        assertThatThrownBy(() -> authService.login(request, httpRequest, httpResponse))
+                .isInstanceOf(AccountLockedException.class)
+                .hasMessageContaining("42 segundos");
+
+        verifyNoInteractions(authenticationManager, rememberMeServices);
+        verify(loginThrottleService, never()).recordSuccess(any());
     }
 
     @Test

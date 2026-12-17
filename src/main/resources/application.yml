@@ -1,6 +1,10 @@
 spring:
   application:
     name: bodegatech
+  lifecycle:
+    # Al recibir SIGTERM se espera a las peticiones en vuelo, pero nunca más
+    # de este tiempo: pasado el margen, el proceso termina igual.
+    timeout-per-shutdown-phase: 30s
   jpa:
     hibernate:
       ddl-auto: validate
@@ -9,7 +13,15 @@ spring:
       hibernate:
         format_sql: true
         use_sql_comments: true
+      # Techo por consulta JPA (ms): una query lenta no retiene el hilo ni la
+      # conexión del pool indefinidamente. No afecta a Liquibase.
+      jakarta.persistence.query.timeout: 5000
     open-in-view: false
+  jackson:
+    deserialization:
+      # Un campo que no existe en el DTO es un error del cliente, no ruido que
+      # se pueda ignorar: un typo no debe pasar en silencio.
+      fail-on-unknown-properties: true
   datasource:
     driver-class-name: org.postgresql.Driver
     hikari:
@@ -24,9 +36,32 @@ logging:
   level:
     root: INFO
     com.afperdomo.bodegatech: INFO
+  pattern:
+    # El requestId lo pone RequestIdFilter en el MDC; se muestra en todos los perfiles.
+    correlation: "[req=%X{requestId:-}] "
 
 server:
   port: 8080
+  # Cierra el puerto y deja terminar las peticiones en curso antes de salir.
+  shutdown: graceful
+  tomcat:
+    # Una conexión abierta que no envía la petición se corta a los 20 s. El
+    # default de Tomcat es 60 s.
+    connection-timeout: 20s
+    # Tiempo máximo que se mantiene viva una conexión inactiva (keep-alive).
+    keep-alive-timeout: 15s
+    # Techo de conexiones simultáneas y de la cola de aceptación. Con 200 hilos
+    # de trabajo (default), deja margen sin acumular conexiones sin atender.
+    max-connections: 1000
+    accept-count: 100
+    # Body que Tomcat descarta al responder antes de leerlo (por ejemplo un 413).
+    max-swallow-size: 1MB
+    # Formularios HTML (no JSON): 1 MB. El límite del JSON lo aplica
+    # RequestBodyLimitFilter.
+    max-http-form-post-size: 1MB
+    mbeanregistry:
+      # Sin los MBeans, Micrometer solo publica sesiones y no los hilos del pool.
+      enabled: true
   servlet:
     session:
       timeout: ${SESSION_TIMEOUT:8h}
@@ -37,10 +72,15 @@ server:
         secure: ${SESSION_COOKIE_SECURE:false}
 
 management:
+  server:
+    # Actuator en un puerto aparte: en prod no se publica y las métricas no quedan
+    # accesibles desde internet. En contenedor se bindea a 0.0.0.0 sin mapear el puerto.
+    port: ${MANAGEMENT_PORT:8081}
+    address: ${MANAGEMENT_ADDRESS:127.0.0.1}
   endpoints:
     web:
       exposure:
-        include: health
+        include: health,metrics,prometheus
   endpoint:
     health:
       probes:
@@ -49,6 +89,15 @@ management:
       group:
         readiness:
           include: readinessState,db
+  metrics:
+    tags:
+      # Etiqueta común para distinguir esta app si algún día comparte Prometheus.
+      application: ${spring.application.name}
+    distribution:
+      # Buckets explícitos: permiten calcular p95 sin inflar las series con los
+      # buckets por defecto de Micrometer.
+      slo:
+        http.server.requests: 50ms,100ms,250ms,500ms,1s,2s,5s
 
 spring-doc:
   api-docs:
@@ -67,8 +116,20 @@ app:
     allow-credentials: ${CORS_ALLOW_CREDENTIALS:true}
     max-age: ${CORS_MAX_AGE:3600}
   api-key: ${API_KEY}
+  rate-limit:
+    # Límite por IP en los endpoints públicos de autenticación. Los buckets viven
+    # en memoria: pensado para una sola instancia (ver ADR-0032).
+    enabled: ${RATE_LIMIT_ENABLED:true}
+    login-per-minute: ${RATE_LIMIT_LOGIN_PER_MINUTE:10}
+    register-per-minute: ${RATE_LIMIT_REGISTER_PER_MINUTE:5}
+    # Header que inyecta el proxy de borde con la IP real (prod/staging:
+    # CF-Connecting-IP). Vacío en local: se usa la IP del socket.
+    client-ip-header: ${RATE_LIMIT_CLIENT_IP_HEADER:}
   auth:
     registration-enabled: ${APP_AUTH_REGISTRATION_ENABLED:true}
+    # Intentos fallidos por cuenta antes de exigir espera, y ventana en minutos.
+    max-failed-attempts: ${APP_AUTH_MAX_FAILED_ATTEMPTS:5}
+    lockout-minutes: ${APP_AUTH_LOCKOUT_MINUTES:15}
   security:
     remember-me-key: ${REMEMBER_ME_KEY:dev-only-remember-me-key-change-in-production}
     remember-me-validity-days: ${REMEMBER_ME_VALIDITY_DAYS:30}

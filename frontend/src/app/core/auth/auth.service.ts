@@ -2,6 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom, map, tap } from 'rxjs';
 import { ApiService } from '../services/api';
 import type { ApiResponse } from '../models/api.models';
+import { ROLE_PERMISSIONS, type Permission } from './permissions';
 import type {
   AuthUser,
   ChangePasswordRequest,
@@ -24,8 +25,20 @@ export class AuthService {
   readonly roles = computed(() => this._user()?.roles ?? []);
   readonly isAdmin = computed(() => this.roles().includes('ADMIN'));
 
+  private readonly permissions = computed(
+    () => new Set(this.roles().flatMap((role) => ROLE_PERMISSIONS[role] ?? [])),
+  );
+
   hasAnyRole(roles: readonly UserRole[]): boolean {
     return roles.some((role) => this.roles().includes(role));
+  }
+
+  /**
+   * Indica si el usuario actual puede ejecutar una acción de la UI.
+   * El backend valida el permiso de nuevo; esto solo evita mostrar acciones inválidas.
+   */
+  can(permission: Permission): boolean {
+    return this.permissions().has(permission);
   }
 
   login(request: LoginRequest) {

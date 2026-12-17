@@ -17,15 +17,18 @@
   </div>
 
   <!-- CTA Button -->
-  <div class="px-4 py-4 flex-shrink-0">
-    <button
-      type="button"
-      class="w-full flex items-center justify-center gap-2 px-4 py-3 bg-primary text-on-primary font-medium rounded-lg hover:bg-on-primary-fixed-variant transition-colors"
-    >
-      <span class="material-symbols-outlined">add</span>
-      Añadir Producto
-    </button>
-  </div>
+  @if (canAddProduct()) {
+    <div class="px-4 py-4 flex-shrink-0">
+      <a
+        routerLink="/parametrization/products"
+        class="w-full flex items-center justify-center gap-2 px-4 py-3 bg-primary text-on-primary font-medium rounded-lg hover:bg-on-primary-fixed-variant transition-colors"
+        (click)="closeSidebarOnMobile()"
+      >
+        <span class="material-symbols-outlined">add</span>
+        Añadir Producto
+      </a>
+    </div>
+  }
 
   <!-- Main Menu -->
   <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
@@ -48,13 +51,15 @@
     }
 
     <!-- Inventario Section -->
-    <div class="mt-6 mb-2">
-      <p class="px-4 py-2 text-xs font-semibold text-on-surface-variant uppercase tracking-wider">
-        Inventario
-      </p>
-    </div>
+    @if (inventoryMenuItems().length > 0) {
+      <div class="mt-6 mb-2">
+        <p class="px-4 py-2 text-xs font-semibold text-on-surface-variant uppercase tracking-wider">
+          Inventario
+        </p>
+      </div>
+    }
 
-    @for (item of inventoryMenuItems; track item.path) {
+    @for (item of inventoryMenuItems(); track item.path) {
       <a
         [routerLink]="item.path"
         routerLinkActive="bg-primary/10 text-primary border-r-4 border-primary font-semibold"
@@ -73,13 +78,15 @@
     }
 
     <!-- Parametrización Section -->
-    <div class="mt-6 mb-2">
-      <p class="px-4 py-2 text-xs font-semibold text-on-surface-variant uppercase tracking-wider">
-        Parametrización
-      </p>
-    </div>
+    @if (parametrizationMenuItems().length > 0) {
+      <div class="mt-6 mb-2">
+        <p class="px-4 py-2 text-xs font-semibold text-on-surface-variant uppercase tracking-wider">
+          Parametrización
+        </p>
+      </div>
+    }
 
-    @for (item of parametrizationMenuItems; track item.path) {
+    @for (item of parametrizationMenuItems(); track item.path) {
       <a
         [routerLink]="item.path"
         routerLinkActive="bg-primary/10 text-primary border-r-4 border-primary font-semibold"

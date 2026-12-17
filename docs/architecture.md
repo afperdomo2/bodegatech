@@ -1,7 +1,14 @@
 # 🏗 Arquitectura — BodegaTech
 
+> [← Documentación](README.md)
+
 Referencia técnica de la arquitectura: qué piezas existen, cómo se conectan, dónde vive cada
-configuración y qué reglas no se rompen. El [README](../README.md) resume; aquí está el detalle.
+configuración y qué reglas no se rompen. El [README](../README.md) resume; aquí está la vista
+general y los diagramas.
+
+> **Alcance:** este documento es la vista general y los diagramas. El detalle canónico de backend,
+> frontend, datos, API, configuración y despliegue vive en los documentos enlazados desde
+> [`README.md`](README.md).
 
 ---
 
@@ -54,8 +61,11 @@ notifican el resultado.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/architecture-general-dark.png">
-  <img alt="Arquitectura general: SPA Angular, backend Spring Boot con API REST, Actuator, dominio y JPA/Liquibase, PostgreSQL, y S3, SQS, Lambda y CloudWatch en AWS" src="images/architecture-general.png">
+  <img alt="Arquitectura general: SPA Angular, backend Spring Boot con API REST, Actuator, dominio y JPA/Liquibase, PostgreSQL, y S3, SQS (con DLQ), Lambda, CloudWatch y SNS en AWS" src="images/architecture-general.png">
 </picture>
+
+> Los diagramas se generan con la skill `stack-diagram` desde [`images/src/`](images/src): para
+> cambiarlos, editar el HTML correspondiente y volver a renderizar.
 
 **Cómo leerlo**
 
@@ -70,18 +80,47 @@ notifican el resultado.
   /api/product-images/{id}/processed`, protegido por `X-Internal-Api-Key`.
 - **El bucket de state de Terraform no aparece** porque no participa del runtime (ver
   [🗃 Dos planos de infraestructura](#-dos-planos-de-infraestructura)).
+- **La observabilidad local es opcional.** Prometheus, Grafana y Alertmanager viven en
+  `observability/` y no forman parte del runtime de la app; su diagrama está en
+  [🩺 Observabilidad](#-observabilidad).
+
+### 🌐 Arquitectura por entorno
+
+**Desarrollo:** SPA, API y PostgreSQL en local; el stack de observabilidad corre en Docker y
+AWS solo interviene en el flujo de imágenes. Terraform gestiona la infraestructura desde fuera.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/architecture-dev-dark.png">
+  <img alt="Arquitectura de desarrollo: navegador, SPA Angular, backend Spring Boot, PostgreSQL y el stack Docker de observabilidad en local; S3, SQS, Lambda, CloudWatch y SNS en AWS; Terraform y su state S3 aparte" src="images/architecture-dev.png">
+</picture>
+
+**Staging y producción:** mismo diseño para los dos entornos. Cloudflare resuelve el dominio,
+el ALB termina TLS con ACM y reparte `/*` a la SPA y `/api/*` a la API en Fargate; RDS queda en
+subredes privadas y el stack de imágenes sigue en S3/SQS/Lambda. No hay monitorización
+desplegada todavía; solo CloudWatch para logs y alarmas. `prod` se desplegará replicando el
+módulo de staging.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/architecture-environments-dark.png">
+  <img alt="Arquitectura de staging y producción: Cloudflare DNS, ALB con ACM, SPA y API en ECS Fargate, RDS PostgreSQL privado, S3, SQS, Lambda, ECR, Secrets Manager, CloudWatch y SNS; Terraform con state en S3" src="images/architecture-environments.png">
+</picture>
+
+> Los diagramas se generan con la skill `stack-diagram` desde [`images/src/`](images/src): para
+> cambiarlos, editar el HTML correspondiente y volver a renderizar.
 
 | Servicio | URL local |
 |----------|-----------|
 | SPA | <http://localhost:4200> |
 | API REST | <http://localhost:8080/api> |
-| Actuator | <http://localhost:8080/actuator/health> |
+| Actuator | <http://localhost:8081/actuator/health> |
 | Swagger UI | <http://localhost:8080/swagger-ui.html> |
 | OpenAPI JSON | <http://localhost:8080/docs> |
 | PostgreSQL | `localhost:5432` |
 
 > **No hay `server.servlet.context-path`.** Cada controlador declara `/api/...`; Actuator y
-> SpringDoc quedan en la raíz. Un controlador nuevo sin prefijo `/api` rompe la convención.
+> SpringDoc quedan en la raíz. Actuator, además, vive en el puerto de management (`8081`):
+> las peticiones a `/actuator/**` en `:8080` devuelven 404. Un controlador nuevo sin prefijo
+> `/api` rompe la convención.
 
 ---
 
@@ -119,7 +158,7 @@ unidad); lo que no se hace es inyectar el `service` de otro módulo.
 Todo módulo nuevo incluye sus tests en el espejo de `src/test/java`: `*ServiceTest` para las
 reglas de negocio, `*ApiContractTest` para los endpoints y `*RepositoryTest` si agrega queries
 o `Specification`. La definición de terminado y la matriz de decisión están en
-[`testing.md`](testing.md).
+[`backend/testing.md`](backend/testing.md).
 
 | Módulo | Base | Endpoints |
 |--------|------|-----------|
@@ -165,6 +204,8 @@ Los DTOs nunca exponen entidades. `ProductDetail` (`GET /api/products/{id}`) inc
 | `util/SkuGenerator` | Generación de SKU de producto | Lanza `SkuGenerationException` (500) si no puede garantizar unicidad |
 | `util/S3PresignedUrlGenerator` | Firma de URLs de subida | Expiración configurable (`app.aws.s3.*`) |
 | `logging/LevelColorConverter` | Color ANSI por nivel para el patrón de consola de `dev` | Registrado como `%levelColor` en `logback-spring.xml`; respeta `spring.output.ansi.enabled` |
+| `observability/RequestIdFilter` | `requestId` por petición en el MDC y en `X-Request-Id` | Todas las líneas de una petición comparten id; es correlación, no idempotencia |
+| `idempotency/IdempotencyFilter` | Reserva y repetición de respuestas de POST con `Idempotency-Key` | Reintentar no duplica el efecto; estado en `idempotency_keys` (ADR-0033) |
 
 Mapeo excepción → respuesta (`GlobalExceptionHandler`):
 
@@ -174,7 +215,12 @@ Mapeo excepción → respuesta (`GlobalExceptionHandler`):
 | `BusinessException` | 409 | `.../errors/conflict` |
 | `CategoryInUseException` | 409 | `.../errors/category-in-use` (+ `categoryName`, `productCount`) |
 | `MethodArgumentNotValidException` | 400 | `.../errors/validation-error` (+ `errors{ campo: mensaje }`) |
+| `InvalidRequestException` | 400 | `.../errors/validation-error` (+ `errors{ campo: mensaje }`) |
+| `MethodArgumentTypeMismatchException` | 400 | `.../errors/validation-error` (+ `errors{ parámetro: mensaje }`) |
 | `HttpMessageNotReadableException` | 400 | `.../errors/validation-error` (JSON malformado o tipo inválido) |
+| `PayloadTooLargeException` | 413 | `.../errors/payload-too-large` (cuerpo > 1 MB) |
+| `HttpRequestMethodNotSupportedException` | 405 | `.../errors/method-not-allowed` (+ `Allow`) |
+| `HttpMediaTypeNotSupportedException` | 415 | `.../errors/unsupported-media-type` |
 | `SkuGenerationException` | 500 | `.../errors/sku-generation-error` |
 | `EmailAlreadyExistsException` | 409 | `.../errors/email-already-exists` (+ `errors.email`) |
 | `RegistrationDisabledException` | 403 | `.../errors/registration-disabled` |
@@ -202,7 +248,35 @@ deja de funcionar.
 | `SecurityConfig` | Cadena de seguridad, sesión, CSRF, remember-me, `@EnableMethodSecurity`, `SessionRegistry` y 401/403 |
 | `AdminBootstrap` | Crea el primer `ADMIN` desde `APP_ADMIN_*` si no existe |
 | `UserService` / `UserController` | Administración de usuarios, multi-rol, soft delete y revocación de sesiones |
-| `AwsS3Config` / `AwsProperties` | Cliente S3 y propiedades `app.aws.*` (región, credenciales, bucket, public URL, expiración) |
+| `AwsS3Config` / `AwsProperties` | Cliente S3 (con timeouts explícitos) y propiedades `app.aws.*` (región, credenciales, bucket, public URL, expiración) |
+| `RequestBodyLimitFilter` | Rechaza cuerpos mayores de 1 MB con 413 `payload-too-large`; cubre `Content-Length` y `chunked` |
+| `RateLimitProperties` / `ClientIpResolver` / `RateLimitFilter` | Límite por IP en login/registro (`app.rate-limit.*`). El filtro se registra en la cadena de seguridad y responde 429 con `Retry-After`; ver [ADR-0032](adr/0032-rate-limiting-y-proteccion-de-fuerza-bruta.md) |
+
+### 🛡 Límites y timeouts
+
+Una petición lenta o un cuerpo enorme no debe agotar los hilos de Tomcat ni las conexiones
+del pool. Los valores son constantes de configuración, no variables de entorno:
+
+| Límite | Valor | Dónde |
+|---|---|---|
+| Cuerpo JSON | 1 MB (413 antes de llegar al controlador) | `RequestBodyLimitFilter` |
+| Cuerpo de formulario (`application/x-www-form-urlencoded`) | 1 MB | `server.tomcat.max-http-form-post-size` |
+| Body descartado al responder antes | 1 MB | `server.tomcat.max-swallow-size` |
+| Espera de la petición tras aceptar la conexión | 20 s | `server.tomcat.connection-timeout` |
+| Keep-alive inactivo | 15 s | `server.tomcat.keep-alive-timeout` |
+| Conexiones simultáneas / cola | 1000 / 100 | `server.tomcat.max-connections` / `accept-count` |
+| Consulta JPA | 5 s | `spring.jpa.properties.jakarta.persistence.query.timeout` |
+| Llamada a S3 | 10 s total, 5 s por intento | `AwsS3Config` |
+
+El filtro corre antes de Spring Security, así que un login/registro con un cuerpo gigante se
+corta igual. `PayloadTooLargeException` se traduce a **413** con `type`
+`.../errors/payload-too-large`, incluso cuando Jackson la envuelve en
+`HttpMessageNotReadableException`.
+
+El **rate limiting** es la excepción a esa lista de constantes: sus umbrales
+(`RATE_LIMIT_*` y `APP_AUTH_*`) sí cambian por entorno y se configuran con variables
+de entorno. Aplica solo a login/registro y responde **429** con `Retry-After`; el
+detalle está en [ADR-0032](adr/0032-rate-limiting-y-proteccion-de-fuerza-bruta.md).
 
 ---
 
@@ -268,7 +342,11 @@ Page (smart)
 - `/profile` está disponible para cualquier usuario autenticado; el menú de cuenta del topbar
   (`bt-user-menu`) lleva a él y a cerrar sesión.
 - `/admin` añade `roleGuard` con `data.roles: ['ADMIN']`; el sidebar oculta la entrada a
-  usuarios sin ese rol.
+  usuarios sin ese rol. `/reports` exige `ADMIN`, `SUPERVISOR` o `CONSULTOR`, y
+  `/inventory/movements-register` exige `ADMIN`, `SUPERVISOR` u `OPERADOR`.
+- Los permisos por acción (`products:write`, `movements:adjust`, `users:manage`, etc.) viven
+  en `core/auth/permissions.ts`; las páginas ocultan botones y columnas con `AuthService.can`.
+  El backend vuelve a validar con `@PreAuthorize`.
 - Comodín `**` y raíz redirigen a `/dashboard`.
 - `<bt-modal>` y `<bt-toast>` viven en `main-layout`, no en cada página: así sobreviven a la
   navegación.
@@ -280,22 +358,14 @@ Page (smart)
 
 ## 🌍 Perfiles de entorno
 
-| Aspecto | `dev` | `prod` |
-|---------|---------------------|--------|
-| Activación | `./gradlew bootRun` (la tarea añade `dev`) o `SPRING_PROFILES_ACTIVE=dev` | `SPRING_PROFILES_ACTIVE=prod` |
-| Datasource | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | `DB_URL`, `DB_USER`, `DB_PASSWORD` |
-| Esquema | Liquibase + `ddl-auto: validate` | Liquibase + `ddl-auto: validate` |
-| Changelog | `db.changelog-dev.yaml` (maestro + seed) | `db.changelog-master.yaml` |
-| SQL en consola | `show-sql: true` + TRACE de bindings | No |
-| Logs | `DEBUG` para el proyecto | `WARN` raíz, `INFO` proyecto |
-| Health | `show-details: always` | `show-details: never` (heredado) |
-| Puerto | `8080` | `SERVER_PORT` (default `8080`) |
-| `.env` | Solo `application-dev.yml`: `spring.config.import: optional:file:./.env[.properties]` | Variables de desarrollo local; prod usa el entorno |
+`dev`, `staging` y `prod` usan el mismo artefacto; el perfil entra por `SPRING_PROFILES_ACTIVE`.
+Lo que cambia es el datasource, las cookies, el registro público, los logs y la persistencia de
+sesión. El contrato completo —variables obligatorias, defaults, secretos y validación— está en
+[`operations/configuration.md`](operations/configuration.md); las imágenes y el despliegue, en
+[`operations/deployment.md`](operations/deployment.md#imágenes-de-contenedor).
 
-Las variables del sistema operativo ganan sobre el `.env`. En producción son obligatorias
-`DB_URL`, `DB_USER`, `DB_PASSWORD`, `API_KEY` (no vacía) y `REMEMBER_ME_KEY` (sin valor por
-defecto: la app no arranca si falta). El artefacto no activa ningún perfil: si `SPRING_PROFILES_ACTIVE`
-no está definido, arranca sin perfil y falla al configurar el datasource.
+`DeploymentConfigValidator` aborta `prod`/`staging` si falta una variable obligatoria o si
+`API_KEY`/`REMEMBER_ME_KEY` conservan un placeholder `dev-only-*`.
 
 ---
 
@@ -307,9 +377,25 @@ no está definido, arranca sin perfil y falla al configurar el datasource.
 4. Hibernate **valida** el esquema (`ddl-auto: validate`) y falla si entidad y BD divergen.
 5. El component scan registra controllers, services, repositories y mappers.
 6. Tomcat escucha en `:8080`; Swagger UI en `/swagger-ui.html` y el JSON OpenAPI en `/docs`.
+   Actuator (health) escucha en el puerto de management `:8081`.
 
-Mientras corre el paso 3–4, `/actuator/health/readiness` responde **503**: esa es la señal
-correcta para un balanceador, no un fallo.
+Mientras corre el paso 3–4, `/actuator/health/readiness` responde **503** en `:8081`: esa es la
+señal correcta para un balanceador, no un fallo.
+
+### Apagado ordenado
+
+Al recibir `SIGTERM` el orden es el inverso:
+
+1. `readiness` pasa a `REFUSING_TRAFFIC` y el balanceador deja de enviar tráfico.
+2. Tomcat cierra el puerto y espera a las peticiones en vuelo hasta 30 s
+   (`spring.lifecycle.timeout-per-shutdown-phase`).
+3. Se cierran JPA y Hikari y el proceso termina.
+
+Pasado el margen, termina igual. Un `kill -TERM` devuelve **143** (128 + señal 15), que es lo
+esperado. En `prod`/`staging` las sesiones en memoria no sobreviven al reinicio: la continuidad
+la da el remember-me. En `dev` Tomcat las serializa en `.sessions/` y se recuperan al arrancar
+([ADR-0028](adr/0028-persistencia-de-sesiones-de-tomcat-en-desarrollo.md)); un `kill -9` sí las
+pierde porque no hay apagado ordenado.
 
 ---
 
@@ -321,28 +407,11 @@ proyecto usa Liquibase, que corre antes de Hibernate.
 
 > **Datos semilla (solo dev):** `application-dev.yml` apunta a `db.changelog-dev.yaml`, que
 > incluye el maestro y `seed/V20261201003__seed_dev_data.sql`. `test` y `prod` usan el maestro,
-> así que el seed no existe en su camino de migración. El seed se aplica solo si el catálogo está
-> vacío y se recarga con `make seed` (borra el volumen). Ver [ADR-0015](adr/0015-datos-semilla-solo-en-desarrollo.md).
+> así que el seed no existe en su camino de migración. Se recarga con `make seed` (borra el
+> volumen). Ver [ADR-0035](adr/0035-datos-semilla-solo-en-desarrollo.md).
 
-El modelo de datos (ER, tablas, constraints, índices y reglas) está en
-[`database.md`](database.md).
-
-### 📏 Convenciones
-
-- **Naming:** `V{YYYYMMDD}{NNN}__{descripcion}.sql` — ejemplo:
-  `V20260510001__create_measurement_units.sql`.
-- **Regla absoluta:** un SQL ya aplicado no se modifica; el cambio va en una migración nueva.
-- **Orden:** se aplica el orden de los `include` del master YAML; mantenerlo cronológico.
-- **Una migración = un cambio coherente.** No mezclar DDL de tablas distintas sin relación.
-- **Tests de integración:** Liquibase corre antes que Hibernate también en Testcontainers.
-
-### ➕ Agregar una migración
-
-1. Crear el `.sql` en `db/changelog/` con el naming acordado.
-2. Agregar su `include` al final de `db.changelog-master.yaml`.
-3. `./gradlew bootRun` → Liquibase la aplica; Hibernate valida el nuevo esquema.
-4. En producción se aplica sola en el siguiente deploy.
-5. Si la migración toca una entidad, actualizarla en el mismo commit o `validate` fallará.
+El modelo de datos, las convenciones de migración, el historial, los índices y las reglas de
+integridad están en [`backend/database.md`](backend/database.md).
 
 ---
 
@@ -358,7 +427,7 @@ entran por un `PUT` firmado, se transforman en la Lambda y se leen de vuelta por
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/image-flow-dark.png">
-  <img alt="Flujo de imágenes: la SPA sube el original a S3 con URL firmada, S3 notifica a SQS, Lambda lee el original y escribe thumb/medium WebP, y el backend recibe el callback PATCH" src="images/image-flow.png">
+  <img alt="Flujo de imágenes: la SPA sube el original a S3 con URL firmada, S3 notifica a SQS, Lambda lee el original y escribe thumb/medium WebP, el backend recibe el callback PATCH y los mensajes que fallan 3 veces pasan a la DLQ" src="images/image-flow.png">
 </picture>
 
 | Paso | Quién | Acción |
@@ -369,14 +438,15 @@ entran por un `PUT` firmado, se transforman en la Lambda y se leen de vuelta por
 | 4 | Lambda | `PutObject` de `img-{id}-thumb.webp` (200 px) y `img-{id}-medium.webp` (800 px) |
 | 5 | Lambda | `PATCH /api/product-images/{id}/processed` con `X-Internal-Api-Key` |
 | 6 | SPA | Renderiza `thumbnailUrl`/`mediumUrl`, que apuntan al bucket público (`app.aws.s3.public-url`) |
+| 7 | SQS | Tras **3 recepciones fallidas**, mueve el mensaje a la DLQ (`image_processing_dlq`) |
 
 Detalles que el diagrama no muestra:
 
 - **El filtro del evento evita el bucle.** La notificación S3 → SQS solo cubre los sufijos
   `-original.*`, así que los `.webp` que escribe la Lambda no se reprocesan.
-- **No todo fallo se pierde:** tras 3 recepciones, SQS mueve el mensaje a la DLQ
-  (`image_processing_queue` → `image_processing_dlq`). Un fallo en el `PATCH` también provoca
-  reintento, porque la Lambda relanza el error.
+- **La DLQ no es un reintento automático.** Un mensaje en la DLQ ya agotó sus 3 intentos: hay que
+  corregir la causa y reencolarlo (`aws sqs start-message-move-task --source-arn <arn-dlq>`). La
+  alarma de CloudWatch avisa por SNS cuando hay al menos uno.
 - **La lectura es pública, la escritura no.** La bucket policy solo permite `s3:GetObject`
   sobre `/products/*`; el `PUT` del navegador requiere una URL firmada.
 - **Ciclo de vida del registro:** nace en `PROCESSING` al confirmar la subida y pasa a `READY`
@@ -390,12 +460,16 @@ Detalles que el diagrama no muestra:
 | Tema | Implementación |
 |------|----------------|
 | Autenticación de usuarios | Sesión `HttpOnly` (`BODEGATECH_SESSION`) + remember-me persistente. Sin JWT. Ver [ADR-0010](adr/0010-autenticacion-con-sesion-http-only.md) |
-| Autorización | Roles `ADMIN`/`OPERADOR` en `user_roles`; `/api/users/**` exige `hasRole('ADMIN')` con `@PreAuthorize`. Ver [ADR-0011](adr/0011-gestion-de-usuarios-multi-rol-y-soft-delete.md) |
+| Autorización | Cuatro roles (`ADMIN`, `SUPERVISOR`, `OPERADOR`, `CONSULTOR`) en `user_roles`; cada endpoint declara `@PreAuthorize("hasAnyRole(...)")` y `@ApiAccess` documenta los roles en OpenAPI. Ver [ADR-0020](adr/0020-modelo-de-cuatro-roles-y-autorizacion-por-endpoint.md) |
 | CSRF | `csrf.spa()` de Spring Security; Angular envía `X-XSRF-TOKEN` en peticiones mutantes |
 | Callbacks internos | `X-Internal-Api-Key` validado por `ApiKeyInterceptor` (403 si falta). La ruta queda `permitAll` en Spring Security para que el interceptor responda |
 | Credenciales AWS | `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` por entorno; nunca en el repo |
 | IAM | `s3:PutObject`, `s3:GetObject`, `s3:DeleteObject` sobre `/products/*`; la Lambda además `GetObject`/`PutObject` sobre el mismo prefijo |
 | CORS | `app.cors.*` (`CORS_ALLOWED_ORIGINS`, métodos, headers, credenciales, `max-age`) |
+| Rate limiting | `RateLimitFilter` limita por IP login/registro (429 + `Retry-After`); `LoginThrottleService` limita los fallos por cuenta. Ambos en memoria, por instancia. Ver [ADR-0032](adr/0032-rate-limiting-y-proteccion-de-fuerza-bruta.md) |
+| Idempotencia | `IdempotencyFilter` exige `Idempotency-Key` en `POST /api/movements` y repite la respuesta guardada en `idempotency_keys`; reintentar no duplica el efecto. Ver [ADR-0033](adr/0033-idempotencia-en-post-con-tabla-de-claves.md) |
+| Validación de entrada | Bean Validation con longitudes alineadas a la columna, topes de listas y precisión decimal; `q` ≤ 200 caracteres y campos JSON desconocidos rechazados (400 con `errors.<campo>`). Ver [ADR-0034](adr/0034-validacion-estricta-de-entrada-y-denegacion-por-defecto.md) |
+| Rutas por defecto | `anyRequest().denyAll()`; solo se sirve la lista blanca explícita (login/registro, callback, Actuator de management, Swagger y el demo de `dev`). Ver [ADR-0034](adr/0034-validacion-estricta-de-entrada-y-denegacion-por-defecto.md) |
 | Errores | `ProblemDetail` sin stacktrace ni detalles internos; 500 con mensaje genérico |
 
 La API key es un secreto compartido: sirve para callbacks máquina→máquina, **no** sustituye a
@@ -412,7 +486,8 @@ distintos.
 </picture>
 
 El bucket se crea una sola vez con `terraform/bootstrap/state`; los entornos de
-`terraform/environments/{dev,prod}` lo usan como backend (`dev/…`, `prod/…`). Es infraestructura
+`terraform/environments/{dev,staging,prod}` lo usan como backend (`dev/…`, `staging/…`,
+`prod/…`). Es infraestructura
 de la infraestructura: no participa en ninguna petición de la aplicación y se consulta solo
 durante `terraform init/plan/apply`.
 
@@ -425,65 +500,147 @@ durante `terraform init/plan/apply`.
 | `GET /actuator/health` | Salud agregada | `200 {"status":"UP"}` / `503 DOWN` |
 | `GET /actuator/health/liveness` | El proceso está vivo | `200 UP` / `503 DOWN` |
 | `GET /actuator/health/readiness` | Puede recibir tráfico (proceso + PostgreSQL) | `200 UP` / `503 DOWN` |
+| `GET /healthz` (puerto `8080`) | Health check del ALB; no consulta la BD | `200 ok` |
 
-- Solo se expone `health`; `env`, `beans`, `configprops` y el resto están deshabilitados.
+- Se exponen `health`, `metrics` y `prometheus`; `env`, `beans`, `configprops` y el resto están
+  deshabilitados.
+- Actuator vive en el **puerto de management** (`8081`, `management.server.port`), separado del
+  `8080` de la API. En `:8080` esos paths devuelven 404. En local escucha en `127.0.0.1`; en
+  contenedor, en `0.0.0.0` sin publicar el puerto (ver [ADR-0024](adr/0024-actuator-en-un-puerto-de-management-separado.md)).
 - El grupo `readiness` incluye `readinessState` y `db`: si PostgreSQL no responde, 503.
 - En `dev` los detalles son visibles; en `prod` se ocultan.
-- Los tres endpoints aparecen en Swagger UI bajo la etiqueta **Observabilidad**, declarados en
-  `OpenApiConfig` (no se activa `springdoc.show-actuator`).
+- Los endpoints de Actuator (health y prometheus) aparecen en Swagger UI bajo la etiqueta
+  **Observabilidad**, declarados en `OpenApiConfig` (no se activa `springdoc.show-actuator`).
 - Actuator **no** usa el envelope `ApiResponse`.
+
+### 🔗 Correlación de peticiones
+
+`RequestIdFilter` (`common/observability/`) asigna un `requestId` a cada petición:
+
+- reutiliza `X-Request-Id` si cumple `[A-Za-z0-9._-]{1,64}`; en caso contrario genera un UUID;
+- lo publica en el MDC, así que todas las líneas de esa petición lo muestran como `[req=...]`;
+- lo devuelve en la cabecera `X-Request-Id`, útil para que soporte busque el caso exacto.
+
+Es solo correlación: no autentica ni aporta idempotencia. En `dev` lo pinta el patrón de
+`logback-spring.xml`; en el resto de perfiles viaja por `logging.pattern.correlation`.
+
+### 📊 Métricas
+
+`micrometer-registry-prometheus` expone `GET /actuator/prometheus` en el puerto de management
+(`:8081`) en formato de texto para *scrape* (pull). En `:8080` da 404.
+
+Sin escribir código, Micrometer publica:
+
+| Familia | Métricas | Para qué |
+|---|---|---|
+| HTTP | `http_server_requests_seconds_*` | volumen, códigos de estado y latencia |
+| Hikari | `hikaricp_connections_*` | saturación del pool de PostgreSQL |
+| JVM | `jvm_memory_*`, `jvm_gc_pause_seconds_*` | heap y pausas de GC |
+| Tomcat | `tomcat_threads_*` | hilos y sesiones |
+| Logback | `logback_events_total` | ERROR/WARN emitidos |
+
+- Tag común `application="bodegatech"` (`management.metrics.tags`).
+- La latencia usa buckets SLO (`50ms…5s`, `management.metrics.distribution.slo`) para que
+  `histogram_quantile` calcule un p95 útil sin multiplicar series.
+- La etiqueta `uri` es la plantilla de ruta (`/api/products/{id}`), nunca la URL con UUID. Las
+  peticiones que no llegan a MVC (por ejemplo 401 de Security) se agrupan como `UNKNOWN`.
+
+### 📈 Métricas de negocio
+
+`common/observability/BusinessMetrics` añade tres señales de dominio:
+
+| Métrica | Tipo | Etiquetas | Origen |
+|---|---|---|---|
+| `bodegatech_inventory_movements_total` | contador | `type` (6 valores del enum) | `createMovement` |
+| `bodegatech_inventory_low_stock` | gauge | — | `count(hasLowStock())` |
+| `bodegatech_product_images_processing` | gauge | — | `countByStatus(PROCESSING)` |
+
+- Los gauges se refrescan cada 60 s con `@Scheduled`; si la BD falla, conservan el último valor y
+  el scrape sigue respondiendo.
+- La alerta `ImagesProcessingStuck` usa el gauge de imágenes para detectar callbacks perdidos.
+- Nunca se etiqueta con `productId`, `warehouseId` ni `imageId`: la cardinalidad se dispararía.
+
+### 🚨 Alertas
+
+Prometheus evalúa las reglas de `observability/prometheus/alerts.yml` y las envía a
+Alertmanager:
+
+| Alerta | Condición | `for` |
+|---|---|---|
+| `BackendDown` | `up{job="bodegatech"} == 0` | 1m |
+| `HighErrorRate` | 5xx > 5 % con tráfico mínimo | 5m |
+| `HighLatency` | p95 > 500 ms | 10m |
+| `DbPoolExhausted` | `hikaricp_connections_pending > 0` | 2m |
+| `JvmHeapHigh` | heap > 90 % del máximo | 10m |
+| `TomcatThreadsHigh` | hilos de Tomcat > 90 % | 5m |
+| `ImagesProcessingStuck` | imágenes en `PROCESSING` > 0 | 10m |
+
+- Las reglas se prueban con `make obs-test-rules` (`promtool`, series inventadas).
+- Los hilos de Tomcat exigen `server.tomcat.mbeanregistry.enabled: true`; sin los MBeans,
+  Micrometer solo publica sesiones.
+- En local Alertmanager entrega cada alerta a **dos receptores**: email en Mailpit (`:8025`) y
+  webhook en el `alert-sink`. En producción se cambia el `smarthost` por el SMTP real o se añade
+  Slack.
+- `BackendDown` **inhibe** `HighLatency`, `HighErrorRate`, `TomcatThreadsHigh` e
+  `ImagesProcessingStuck` (mismo `job`): son síntomas del mismo problema y no deben generar ruido.
+- **Sonda externa pendiente:** si se cae la máquina entera, Prometheus no evalúa `up == 0`.
+  La decisión y el criterio para el despliegue están en [ADR-0029](adr/0029-alertas-de-sintomas-y-sonda-externa-diferida.md).
+
+### 📝 Logs
+
+- En `staging` y `prod` el log sale en **JSON** (formato `logstash`) por stdout; el runtime del
+  contenedor lo captura y no se escribe ningún archivo.
+- En `dev` la consola conserva el patrón con color y, además, logback escribe
+  `logs/bodegatech.json` (rotación de 10 MB, 7 días, ~100 MB de tope). Alloy lo lee y lo envía a
+  Loki.
+- El encoder estructurado se declara en `logback-spring.xml` porque la configuración es propia:
+  `logging.structured.format.console` por sí solo no aplica.
+- Cada línea incluye el `requestId` del MDC, así que se puede reconstruir una petición completa.
+- No se registran cuerpos de petición, cabeceras sensibles ni emails.
+
+### 🧪 Stack local
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/observability-dark.png">
+  <img alt="Observabilidad local: Spring Boot expone métricas en :8081, Prometheus las scrapea cada 15 s, Grafana consulta por PromQL y Loki, Alertmanager entrega las alertas por email a Mailpit y por webhook al sink, y Alloy envía los logs JSON a Loki" src="images/observability.png">
+</picture>
+
+`observability/` contiene un proyecto de Compose independiente con Prometheus, Alertmanager,
+Loki, Alloy y Grafana. Scrapea `:8081` (el backend debe arrancar con
+`MANAGEMENT_ADDRESS=0.0.0.0`), envía `logs/bodegatech.json` a Loki, provisiona un dashboard de
+siete paneles y dispara `BackendDown` (`up == 0`). Es solo de desarrollo: no se despliega con la
+app. En `dev` existe `GET /demo/error` para generar un 500 y probar la tasa de 5xx. Ver
+[`observability/README.md`](../observability/README.md).
+
+### 📈 CloudWatch y alertas
+
+La Lambda y las colas se observan en CloudWatch, no en Actuator:
+
+| Señal | Dónde | Qué detecta |
+|---|---|---|
+| Logs | `/aws/lambda/{project}-{env}-product-image-processor` (14 días dev, 30 prod) | Traza por `RequestId` e `imageId` |
+| `ImageProcessingSuccess` / `ImageProcessingError` | `BodegaTech/ImageProcessing` (metric filters) | Líneas `IMAGE_PROCESSED` / `ERROR` |
+| `Errors`, `Duration`, `Throttles` | `AWS/Lambda` | Fallos reales, incluidos timeouts |
+| `Duration` (p95) | `AWS/Lambda` | Se acerca al timeout de 60 s |
+| `ApproximateNumberOfMessagesVisible` (cola) | `AWS/SQS` | Backlog: trigger caído o throttling |
+| `ApproximateNumberOfMessagesVisible` | `AWS/SQS` (DLQ) | Mensajes que no se procesaron tras 3 intentos |
+
+- Umbrales: DLQ `>= 1` (estadística `Maximum`), errores `>= 1` en 5 min (`Sum`), duración
+  `p95 > 45 s` (2 periodos) y backlog de la cola principal `>= 1` durante 3 periodos (15 min).
+  Un solo fallo ya importa porque `batch_size = 1`.
+- Notificación por SNS a los emails de `alarm_emails` (`terraform.tfvars`). **Con la lista
+  vacía las alarmas existen pero no avisan a nadie**, que es el estado por defecto de dev.
+- Un timeout de la Lambda **no** deja línea `ERROR` (el runtime mata el proceso): se detecta por
+  la métrica `Errors` y por el mensaje que acaba en la DLQ, no por el metric filter.
 
 ---
 
 ## 📡 Contratos de la API
 
-**Éxito** — envelope `ApiResponse<T>`:
-
-```json
-{ "success": true, "message": "Producto creado exitosamente", "data": { } }
-```
-
-`message` es opcional (se omite si es `null`). `errors` pertenece a métodos factory de error
-que **no se usan** desde los controladores: los errores van por `ProblemDetail`.
-
-**Listados paginados** — query params `page` (1 = primera página), `size` (10), `sortBy` (`createdAt`),
-`direction` (`DESC`) más filtros propios del recurso (por ejemplo `isActive` en productos).
-En `data` viaja un `PagedResponse`:
-
-```json
-{
-  "items": [],
-  "currentPage": 1,
-  "pageSize": 10,
-  "totalElements": 0,
-  "totalPages": 0,
-  "isLast": true
-}
-```
-
-**Errores** — `application/problem+json` (RFC 9457), sin envelope:
-
-```json
-{
-  "type": "https://bodegatech.com/errors/validation-error",
-  "title": "Errores de validación",
-  "status": 400,
-  "detail": "Se encontraron 2 errores de validación en la solicitud",
-  "instance": "/api/products",
-  "timestamp": "2026-05-10T12:00:00.123",
-  "errors": { "name": "no debe estar vacío" }
-}
-```
-
-| Operación | Código |
-|-----------|--------|
-| Crear | `201` + envelope |
-| Leer / actualizar | `200` + envelope |
-| Eliminar, `set-main`, callback de Lambda | `204` sin cuerpo |
-| Validación | `400` + `ProblemDetail` |
-| Recurso inexistente | `404` + `ProblemDetail` |
-| Conflicto de negocio | `409` + `ProblemDetail` |
-| Error inesperado | `500` + `ProblemDetail` |
+Éxito con `ApiResponse<T>`; errores con RFC 9457 `ProblemDetail`; listados con `PagedResponse` y
+parámetros estrictos (`page`, `size`, `sortBy`, `direction`). El contrato completo —envelope,
+paginación, códigos HTTP, idempotencia, roles y ubicación de DTOs— está en
+[`backend/api-conventions.md`](backend/api-conventions.md).
 
 > Un conflicto de **optimistic locking** (`@Version`) todavía no se traduce a 409: termina en
 > **500** `internal-error`.
@@ -493,26 +650,7 @@ En `data` viaja un `PagedResponse`:
 ## 🧠 Decisiones de arquitectura
 
 Cada decisión, con su contexto, alternativas y consecuencias, vive como **ADR** en
-[`adr/`](adr/README.md). Esta tabla es solo un resumen: **si hay discrepancia, manda el ADR**.
-
-| Decisión | Consecuencia clave | ADR |
-|----------|--------------------|-----|
-| Errores con RFC 9457 y no con el envelope | 2xx usa envelope; errores en `application/problem+json` | [0001](adr/0001-errores-rfc-9457.md) |
-| `@Version` en `BaseEntity` | Detecta ediciones concurrentes; el conflicto aún termina en 500 | [0001](adr/0001-errores-rfc-9457.md) |
-| Liquibase en lugar de Flyway | El esquema se versiona y Liquibase corre antes de Hibernate | [0002](adr/0002-liquibase-en-vez-de-flyway.md) |
-| `ddl-auto: validate` en todos los perfiles | Cualquier cambio de entidad exige migración, o la app no arranca | [0002](adr/0002-liquibase-en-vez-de-flyway.md) |
-| Presigned URLs para subir y lectura pública de `products/*` | El navegador nunca recibe credenciales; el bucket solo es público en lectura | [0003](adr/0003-presigned-urls-para-subida-de-imagenes.md) |
-| Callback de Lambda con API key compartida | Simple para máquina→máquina; sin identidad por cliente ni rotación | [0003](adr/0003-presigned-urls-para-subida-de-imagenes.md) |
-| `PagedResponse` propio | Contrato mínimo y estable, distinto de `content/page/size/last` | [0004](adr/0004-paged-response-propio.md) |
-| Sin `context-path` | Actuator y Swagger en la raíz; cada controlador declara `/api/...` | [0005](adr/0005-prefijo-api-explicito-sin-context-path.md) |
-| Testcontainers | Docker es requisito para `./gradlew test` | [0006](adr/0006-testcontainers-para-tests-de-integracion.md) |
-| Autenticación con sesión `HttpOnly` + remember-me | Revocación inmediata; sin JWT; mobile futuro con token opaco | [0010](adr/0010-autenticacion-con-sesion-http-only.md) |
-| Multi-rol + soft delete de usuarios | Tabla `user_roles`, `deleted_at` separado de `is_active`, revocación de sesiones | [0011](adr/0011-gestion-de-usuarios-multi-rol-y-soft-delete.md) |
-| Perfil y contraseña autoservicio | `PATCH /api/auth/me` y `/password`; sin reset administrativo | [0012](adr/0012-autoservicio-de-perfil-y-contrasena.md) |
-| Endpoint agregado del dashboard | Un `GET /api/dashboard/summary`; módulo de solo lectura sin entidad ni CRUD | [0013](adr/0013-endpoint-agregado-de-dashboard.md) |
-| Endpoint agregado de reportes | `GET /api/reports/summary`; rotación aproximada porque no hay histórico de stock | [0014](adr/0014-endpoint-agregado-de-reportes.md) |
-| Perfil explícito y secretos no vacíos | El artefacto no fija perfil; `API_KEY` vacía impide arrancar; AWS usa rol IAM si no hay claves | [0015](adr/0015-endurecimiento-de-la-configuracion-de-arranque.md) |
-| Config runtime del frontend y prod estricto | La SPA lee `config.json`; `prod` exige CORS y bucket S3 al arrancar | [0016](adr/0016-configuracion-runtime-del-frontend-y-validacion-estricta-en-prod.md) |
+[`adr/README.md`](adr/README.md). **Si hay discrepancia, manda el ADR.**
 
 ---
 
@@ -520,13 +658,13 @@ Cada decisión, con su contexto, alternativas y consecuencias, vive como **ADR**
 
 | Quiero… | Tocar |
 |---------|-------|
-| Un módulo CRUD nuevo | `module/{nuevo}/` con las 6 capas + `include` de migración + prefijo `/api/...` + tests de service, contrato y persistencia (ver [`testing.md`](testing.md)) |
+| Un módulo CRUD nuevo | `module/{nuevo}/` con las 6 capas + `include` de migración + prefijo `/api/...` + tests de service, contrato y persistencia (ver [`backend/testing.md`](backend/testing.md)) |
 | Un campo en una entidad | Migración nueva (nunca editar la aplicada) → entidad → DTO de request/response → mapper |
 | Un endpoint de solo lectura | Controller del módulo existente, `@GetMapping`, delegando en el service |
 | Un error de negocio nuevo | Excepción en `common/exception/` que extienda `BusinessException` (ya responde 409); si necesita `type` propio, añadir su `@ExceptionHandler` |
 | Una página nueva en la SPA | `features/{feature}/pages/{page}` + ruta lazy + `StateService` si hay datos |
 | Un componente reutilizable | `shared/components/bt-*` y consumirlo desde `features/` |
-| Variables de entorno nuevas | `application.yml` + `.env.example` + (si es secreto) `docs/deployment.md` |
+| Variables de entorno nuevas | `application.yml` + [`operations/configuration.md`](operations/configuration.md) + `.env.example` solo si se toca en local + validación si es obligatoria |
 | Un recurso AWS | `terraform/modules/image-processing` si es del dominio de imágenes; si no, módulo nuevo |
 
 Comandos seguros (siempre desde `frontend/` para la SPA):
@@ -540,21 +678,9 @@ pnpm ng generate service core/services/{service}
 
 ## 🚧 Trampas conocidas
 
-1. **SpringDoc 2.x con Boot 4** → `NoSuchMethodError`. Usar 3.0.3.
-2. **Flyway no se auto-configura en Boot 4** → el proyecto usa Liquibase.
-3. **Falta `-parameters` en el bytecode** → 500 en endpoints con `@RequestParam`/`@PathVariable`.
-   Gradle lo añade; el compilador del IDE no. En desarrollo: `./gradlew bootRun`.
-4. **`GlobalExceptionHandler` y SpringDoc** → no capturar excepciones de Swagger en
-   `handleUnexpected` o Swagger UI deja de responder.
-5. **`docs/api-conventions.md` está desactualizado** en errores (`success:false`, 422) y
-   paginación (`content/page/size/last`): el código manda.
-6. **`ApiResponse` no es para errores**: los errores son `ProblemDetail`.
-7. **Conflicto de `@Version`** → hoy 500, no 409.
-8. **Tailwind v4**: tamaños con valores arbitrarios (`max-w-[28rem]`), no `max-w-md`.
-9. **Lockfile**: cambiar `frontend/package.json` sin actualizar `pnpm-lock.yaml` rompe el CI.
-10. **Tests de integración**: sin Docker fallan con error de conexión, no de compilación.
-11. **`BusinessException` documenta 422** en su Javadoc, pero el handler responde **409**
-    (`conflict`). El código manda.
+La lista viva está en [`AGENTS.md` → Trampas frecuentes](../AGENTS.md#trampas-frecuentes-resumen-ejecutivo).
+Las que más afectan a la arquitectura: SpringDoc 3.x, `-parameters`, Liquibase en vez de Flyway,
+`ProblemDetail` para errores y `ddl-auto: validate` en todos los perfiles.
 
 ---
 
@@ -563,11 +689,13 @@ pnpm ng generate service core/services/{service}
 | Documento | Contenido |
 |-----------|-----------|
 | [`README.md`](../README.md) | Resumen, arranque rápido y stack |
+| [`docs/README.md`](README.md) | Mapa de la documentación por tarea y fuente de verdad |
 | [`adr/README.md`](adr/README.md) | Registro de decisiones de arquitectura (contexto, alternativas, consecuencias) |
-| [`database.md`](database.md) | Modelo entidad-relación, tablas, índices y reglas de datos |
-| [`backend.md`](backend.md) | Spring Boot, JPA, servicios, controladores, índices |
-| [`frontend.md`](frontend.md) | Angular, signals, Tailwind, testing y skills |
-| [`api-conventions.md`](api-conventions.md) | Convenciones REST (desactualizado en errores y paginación) |
-| [`deployment.md`](deployment.md) | Build, Docker, variables de producción y CI |
+| [`backend/database.md`](backend/database.md) | Modelo entidad-relación, tablas, índices y reglas de datos |
+| [`backend/README.md`](backend/README.md) | Spring Boot, JPA, servicios, controladores, índices |
+| [`frontend/README.md`](frontend/README.md) | Angular, signals, Tailwind, testing y skills |
+| [`backend/api-conventions.md`](backend/api-conventions.md) | Convenciones REST (desactualizado en errores y paginación) |
+| [`operations/configuration.md`](operations/configuration.md) | Catálogo de variables, defaults, secretos y perfiles |
+| [`operations/deployment.md`](operations/deployment.md) | Build, Docker, despliegue y CI |
 | [`../terraform/README.md`](../terraform/README.md) | Infraestructura AWS en detalle |
 | [`../AGENTS.md`](../AGENTS.md) | Reglas de trabajo para colaboradores y agentes |

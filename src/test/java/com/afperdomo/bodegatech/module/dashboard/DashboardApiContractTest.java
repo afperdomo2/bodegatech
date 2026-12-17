@@ -60,17 +60,15 @@ class DashboardApiContractTest {
     }
 
     @Test
-    void getSummaryClampsDaysToTheSupportedRange() throws Exception {
-        when(dashboardService.getSummary(1)).thenReturn(summary());
-        when(dashboardService.getSummary(90)).thenReturn(summary());
-
+    void getSummaryRejectsDaysOutsideTheSupportedRange() throws Exception {
         mockMvc.perform(get(SUMMARY_PATH).param("days", "0"))
-                .andExpect(status().isOk());
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type").value("https://bodegatech.com/errors/validation-error"))
+                .andExpect(jsonPath("$.errors.days").exists());
         mockMvc.perform(get(SUMMARY_PATH).param("days", "500"))
-                .andExpect(status().isOk());
-
-        org.mockito.Mockito.verify(dashboardService).getSummary(1);
-        org.mockito.Mockito.verify(dashboardService).getSummary(90);
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.days").exists());
     }
 
     @Test

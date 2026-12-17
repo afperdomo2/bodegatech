@@ -1,7 +1,7 @@
 # PROD · copia a terraform.tfvars (gitignored); no reutilices valores de dev.
 # terraform init -> terraform plan -out=prod.tfplan -> revisar -> apply.
 
-# [obligatoria] URL pública HTTPS del backend; debe terminar en /api.
+# [obligatoria] URL pública HTTPS del backend; SIN /api al final (la Lambda lo añade).
 backend_api_url = "https://api.bodegatech.example.com"
 
 # [obligatoria] Igual a API_KEY de prod; guárdala en un gestor de secretos.
@@ -16,13 +16,13 @@ region = "us-east-2"
 # Calidad WebP 1-100.
 webp_quality = 80
 
-# Topic SNS para alarmas; recomendado. Debe estar en us-east-2.
-sns_topic_arn = ""
+# Emails que reciben las alarmas (dato personal: NO versionar, va en terraform.tfvars).
+# Todos comparten UN mismo topic; la lista vacía desactiva las notificaciones.
+# Tras el apply, AWS manda un correo de confirmación a cada uno: hay que pulsar el enlace.
+alarm_emails = []
 
 # Retención de logs en CloudWatch (días).
 log_retention_days = 30
 
 # org_name = "afperdomocorp"    # bucket: {org}-{project}-prod-uploads
 # project_name = "bodegatech"
-
-# force_destroy=false en prod: destroy falla si el bucket tiene objetos.

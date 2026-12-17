@@ -2,9 +2,11 @@ package com.afperdomo.bodegatech.module.inventorymovement.dto.request;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -22,6 +24,7 @@ import java.util.UUID;
 public class AddMovementDetailsRequest {
 
     @NotEmpty(message = "Debe incluir al menos un detalle")
+    @Size(max = 100, message = "No se pueden agregar más de 100 detalles a la vez")
     @Valid
     @Schema(description = "Lista de detalles a agregar al movimiento")
     private List<MovementDetailItem> details;
@@ -39,6 +42,7 @@ public class AddMovementDetailsRequest {
 
         @NotNull(message = "La cantidad es obligatoria")
         @Positive(message = "La cantidad debe ser mayor a cero")
+        @Digits(integer = 15, fraction = 4, message = "La cantidad admite máximo 15 enteros y 4 decimales")
         @Schema(description = "Cantidad del producto", example = "10.0000")
         private BigDecimal quantity;
     }

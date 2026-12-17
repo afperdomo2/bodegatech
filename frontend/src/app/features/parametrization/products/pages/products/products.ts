@@ -46,6 +46,7 @@ import { ProductCreateModalComponent } from '../../components/product-create-mod
 import { ProductEditModalComponent } from '../../components/product-edit-modal.component';
 import { ProductDeleteModalComponent } from '../../components/product-delete-modal.component';
 import { ProductImagesModalComponent } from '../../components/product-images-modal.component';
+import { AuthService } from '../../../../../core/auth/auth.service';
 
 const PRODUCT_SORT_FIELDS = ['createdAt', 'name', 'salePrice'] as const;
 
@@ -74,6 +75,10 @@ export class ProductsComponent implements OnDestroy {
   protected state = inject(ProductStateService);
   protected modalService = inject(ModalService);
   protected toastService = inject(ToastService);
+  private auth = inject(AuthService);
+
+  readonly canWrite = computed(() => this.auth.can('products:write'));
+  readonly canDelete = computed(() => this.auth.can('products:delete'));
 
   private route = inject(ActivatedRoute);
   private router = inject(Router);
@@ -143,7 +148,7 @@ export class ProductsComponent implements OnDestroy {
   // Control para el effect de edit modal
   private _editPending = signal(false);
 
-  tableColumns: DataTableColumn[] = [
+  private readonly baseColumns: DataTableColumn[] = [
     {
       key: 'name',
       label: 'Producto',
@@ -166,8 +171,15 @@ export class ProductsComponent implements OnDestroy {
     { key: 'unitName', label: 'Unidad', type: 'text', align: 'center' },
     { key: 'isActive', label: 'Estado', type: 'badge', align: 'center' },
     { key: 'createdAt', label: 'Creado', type: 'date', sortKey: 'createdAt' },
-    { key: 'actions', label: 'Acciones', align: 'center' },
   ];
+
+  readonly tableColumns = computed<DataTableColumn[]>(() => {
+    const columns = [...this.baseColumns];
+    if (this.canWrite() || this.canDelete()) {
+      columns.push({ key: 'actions', label: 'Acciones', align: 'center' });
+    }
+    return columns;
+  });
 
   constructor() {
     // Effect: carga el listado desde la URL (página + estado + orden)

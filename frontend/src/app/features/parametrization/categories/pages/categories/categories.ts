@@ -45,6 +45,7 @@ import { ToggleSwitchComponent } from '../../../../../core/components/toggle-swi
 import { ModalService } from '../../../../../shared/services/modal.service';
 import { ToastService } from '../../../../../shared/services/toast.service';
 import { CategoryStateService } from '../../state/category-state.service';
+import { AuthService } from '../../../../../core/auth/auth.service';
 
 const CATEGORY_SORT_FIELDS = ['createdAt', 'name'] as const;
 
@@ -69,6 +70,9 @@ export class CategoriesComponent {
   protected state = inject(CategoryStateService);
   protected modalService = inject(ModalService);
   protected toastService = inject(ToastService);
+  private auth = inject(AuthService);
+
+  readonly canWrite = computed(() => this.auth.can('categories:write'));
 
   private route = inject(ActivatedRoute);
   private router = inject(Router);
@@ -158,13 +162,18 @@ export class CategoriesComponent {
 
   isFormValid = computed(() => this.formName().trim().length > 0);
 
-  tableColumns: DataTableColumn[] = [
+  private readonly baseColumns: DataTableColumn[] = [
     { key: 'name', label: 'Nombre', type: 'text', align: 'left', sortKey: 'name' },
     { key: 'description', label: 'Descripción', type: 'truncate', align: 'left', width: '26rem' },
     { key: 'isActive', label: 'Estado', type: 'badge', align: 'center' },
     { key: 'createdAt', label: 'Creado', type: 'date', sortKey: 'createdAt' },
-    { key: 'actions', label: 'Acciones', align: 'center' },
   ];
+
+  readonly tableColumns = computed<DataTableColumn[]>(() =>
+    this.canWrite()
+      ? [...this.baseColumns, { key: 'actions', label: 'Acciones', align: 'center' }]
+      : [...this.baseColumns],
+  );
 
   constructor() {
     // Effect: carga el listado desde la URL (página + estado + orden)

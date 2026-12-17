@@ -36,6 +36,14 @@ describe('ApiService', () => {
     req.flush({});
   });
 
+  it('envía cabeceras opcionales en POST', () => {
+    service.post('/movements', { name: 'Laptop' }, { 'Idempotency-Key': 'clave-1' }).subscribe();
+
+    const req = http.expectOne(`${environment.apiUrl}/movements`);
+    expect(req.request.headers.get('Idempotency-Key')).toBe('clave-1');
+    req.flush({});
+  });
+
   it('prefija la URL base y envía el body en PUT', () => {
     const body = { name: 'Laptop' };
     service.put('/products/1', body).subscribe();

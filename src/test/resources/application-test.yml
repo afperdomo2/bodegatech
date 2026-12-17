@@ -6,6 +6,14 @@ app:
   api-key: test-api-key
   auth:
     registration-enabled: true
+    # Los tests de integración encadenan muchos logins/registros desde la misma
+    # IP; el límite real se prueba en RateLimitIntegrationTest con properties.
+    max-failed-attempts: 1000
+    lockout-minutes: 15
+  rate-limit:
+    enabled: true
+    login-per-minute: 1000
+    register-per-minute: 1000
   security:
     remember-me-key: test-remember-me-key
   admin:

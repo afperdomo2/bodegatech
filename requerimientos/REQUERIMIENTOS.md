@@ -69,7 +69,7 @@ El MVP es la versión funcional mínima que entrega valor real al usuario. Inclu
 - [x] “Mantener sesión iniciada” con token persistente rotativo
 - [x] Cierre de sesión con invalidación en servidor
 - [x] Guards de rutas en frontend
-- [x] Roles `ADMIN` / `OPERADOR` en `user_roles` (multi-rol por usuario)
+- [x] Roles `ADMIN`, `SUPERVISOR`, `OPERADOR` y `CONSULTOR` en `user_roles` (multi-rol por usuario)
 - [x] Protección de `/api/users/**` con `@PreAuthorize`
 - [x] Gestión de usuarios desde `/admin`
 - [x] Soft delete con `deleted_at` y desactivación con `is_active`
@@ -83,7 +83,7 @@ User
 ├── name (VARCHAR 100)
 ├── email (VARCHAR 150, único)
 ├── passwordHash (TEXT)
-├── roles (user_roles: ADMIN, OPERADOR)
+├── roles (user_roles: ADMIN, SUPERVISOR, OPERADOR, CONSULTOR)
 ├── isActive (BOOLEAN)
 ├── lastLoginAt (TIMESTAMP)
 ├── deletedAt (TIMESTAMP, nullable)
@@ -436,8 +436,13 @@ StockMovement
 #### Roles del sistema
 | Rol | Descripción |
 |-----|-------------|
-| `ADMIN` | Acceso total al sistema, puede gestionar usuarios |
-| `OPERADOR` | Puede registrar movimientos y consultar inventario, sin acceso a administración |
+| `ADMIN` | Acceso total: usuarios, catálogo, operación, costos y borrados |
+| `SUPERVISOR` | Operación, catálogo de productos y proveedores, reportes y costos; sin usuarios |
+| `OPERADOR` | Inventario y movimientos (sin ajustes); sin costos ni reportes |
+| `CONSULTOR` | Solo lectura, incluidos costos y reportes |
+
+> La autorización se aplica endpoint por endpoint con `@PreAuthorize` y se documenta en
+> Swagger con iconos. Ver [ADR-0020](../docs/adr/0020-modelo-de-cuatro-roles-y-autorizacion-por-endpoint.md).
 
 ---
 

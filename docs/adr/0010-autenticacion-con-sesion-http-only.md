@@ -78,4 +78,4 @@ remember-me almacenado en PostgreSQL. No se emiten JWT.»
 - [Spring Security — Remember Me](https://docs.spring.io/spring-security/reference/servlet/authentication/rememberme.html)
 - [Spring Security — CSRF for SPA](https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html#csrf-integration-javascript-spa)
 - [`docs/architecture.md`](../architecture.md)
-- [`docs/deployment.md`](../deployment.md)
+- [`docs/operations/deployment.md`](../operations/deployment.md)

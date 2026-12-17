@@ -44,10 +44,10 @@ variable "webp_quality" {
   }
 }
 
-variable "sns_topic_arn" {
-  type        = string
-  default     = ""
-  description = "ARN del topic SNS para notificaciones de alarmas (opcional)"
+variable "alarm_emails" {
+  type        = list(string)
+  default     = []
+  description = "Emails que reciben las alarmas de dev. Lista vacía = no se crea SNS. No versionar: va en terraform.tfvars"
 }
 
 variable "log_retention_days" {

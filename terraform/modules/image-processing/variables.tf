@@ -66,10 +66,61 @@ variable "webp_quality" {
   }
 }
 
-variable "sns_topic_arn" {
-  type        = string
-  default     = ""
-  description = "ARN del topic SNS para notificaciones de alarmas (opcional)"
+variable "alarm_emails" {
+  type        = list(string)
+  default     = []
+  description = "Emails que reciben las alarmas. Lista vacía = no se crea el topic SNS"
+
+  validation {
+    condition = alltrue([
+      for email in var.alarm_emails : can(regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", email))
+    ])
+    error_message = "Cada elemento de alarm_emails debe ser una dirección de email válida"
+  }
+}
+
+variable "alarm_dlq_threshold" {
+  type        = number
+  default     = 1
+  description = "Mensajes visibles en la DLQ que disparan la alarma (>=). Un mensaje atascado ya es un fallo"
+
+  validation {
+    condition     = var.alarm_dlq_threshold >= 0
+    error_message = "alarm_dlq_threshold no puede ser negativo"
+  }
+}
+
+variable "alarm_errors_threshold" {
+  type        = number
+  default     = 1
+  description = "Errores de la Lambda en 5 minutos que disparan la alarma (>=). Con batch_size 1, un error ya es un fallo"
+
+  validation {
+    condition     = var.alarm_errors_threshold >= 0
+    error_message = "alarm_errors_threshold no puede ser negativo"
+  }
+}
+
+variable "alarm_duration_threshold_ms" {
+  type        = number
+  default     = 45000
+  description = "p95 de duración de la Lambda (ms) que dispara la alarma. Con timeout de 60 s, 45 s deja 15 s de margen"
+
+  validation {
+    condition     = var.alarm_duration_threshold_ms > 0 && var.alarm_duration_threshold_ms <= 900000
+    error_message = "alarm_duration_threshold_ms debe estar entre 1 y 900000"
+  }
+}
+
+variable "alarm_backlog_threshold" {
+  type        = number
+  default     = 1
+  description = "Mensajes visibles en la cola principal que disparan la alarma de backlog (>=)"
+
+  validation {
+    condition     = var.alarm_backlog_threshold >= 0
+    error_message = "alarm_backlog_threshold no puede ser negativo"
+  }
 }
 
 variable "log_retention_days" {

@@ -9,4 +9,13 @@ describe('MOVEMENTS_REGISTER_ROUTES', () => {
     const component = await MOVEMENTS_REGISTER_ROUTES[0].loadComponent?.();
     expect(component).toBeDefined();
   });
+
+  it('restringe el registro a ADMIN, SUPERVISOR y OPERADOR', () => {
+    expect(MOVEMENTS_REGISTER_ROUTES[0].canActivate).toHaveLength(1);
+    expect(MOVEMENTS_REGISTER_ROUTES[0].data?.['roles']).toEqual([
+      'ADMIN',
+      'SUPERVISOR',
+      'OPERADOR',
+    ]);
+  });
 });

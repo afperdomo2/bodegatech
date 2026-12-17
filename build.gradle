@@ -7,18 +7,23 @@ plugins {
 
 group = 'com.afperdomo'
 
-// La versión sale del último tag (vX.Y.Z). Sin tags o sin git, versión de desarrollo.
-def appVersion = '0.0.0-SNAPSHOT'
-try {
-	def tag = providers.exec {
-		commandLine 'git', 'describe', '--tags', '--abbrev=0'
-		ignoreExitValue = true
-	}.standardOutput.asText.get().trim()
-	if (tag) {
-		appVersion = tag.replaceFirst('^v', '')
+// La versión puede fijarse con APP_VERSION (builds de Docker, donde .dockerignore
+// excluye .git). Si no existe, sale del último tag (vX.Y.Z) y, sin tags ni git,
+// queda la versión de desarrollo.
+def appVersion = System.getenv('APP_VERSION')?.trim()
+if (!appVersion) {
+	appVersion = '0.0.0-SNAPSHOT'
+	try {
+		def tag = providers.exec {
+			commandLine 'git', 'describe', '--tags', '--abbrev=0'
+			ignoreExitValue = true
+		}.standardOutput.asText.get().trim()
+		if (tag) {
+			appVersion = tag.replaceFirst('^v', '')
+		}
+	} catch (Exception ignored) {
+		// Repositorio sin git o sin tags: se mantiene la versión de desarrollo.
 	}
-} catch (Exception ignored) {
-	// Repositorio sin git o sin tags: se mantiene la versión de desarrollo.
 }
 version = appVersion
 
@@ -45,6 +50,7 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter'
 	implementation 'org.springframework.boot:spring-boot-starter-web'
 	implementation 'org.springframework.boot:spring-boot-starter-actuator'
+	implementation 'io.micrometer:micrometer-registry-prometheus'
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 	implementation 'org.springframework.boot:spring-boot-starter-validation'
 	implementation 'org.springframework.boot:spring-boot-starter-security'
@@ -57,6 +63,10 @@ dependencies {
 
 	// Swagger / OpenAPI
 	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.0.3'
+
+	// Rate limiting por IP y contadores de login fallidos (en memoria)
+	implementation 'com.bucket4j:bucket4j_jdk17-core:8.23.0'
+	implementation 'com.github.ben-manes.caffeine:caffeine'
 
 	// Lombok
 	compileOnly 'org.projectlombok:lombok'

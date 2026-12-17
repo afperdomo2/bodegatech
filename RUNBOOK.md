@@ -40,6 +40,7 @@ síntoma, luego el comando, luego cómo saber que quedó resuelto.
 | La imagen se queda en `PENDING` y nunca llega a `READY` | 3.5 |
 | Hay mensajes en la DLQ o suena la alarma | 3.6 |
 | El CI de GitHub está en rojo | 3.7 |
+| Usuarios reciben 429 en login o registro | 3.8 |
 | Necesito arrancar, parar o recrear el entorno | 2 |
 | No sé qué comando usar | 4 |
 
@@ -48,7 +49,8 @@ síntoma, luego el comando, luego cómo saber que quedó resuelto.
 | Pieza | Local | AWS (dev) |
 |---|---|---|
 | SPA Angular | `http://localhost:4200` | — |
-| API + Actuator | `http://localhost:8080` | — |
+| API | `http://localhost:8080` | — |
+| Actuator (health) | `http://localhost:8081` | — |
 | PostgreSQL | `localhost:5432` | — |
 | Swagger UI | `http://localhost:8080/swagger-ui.html` | — |
 | OpenAPI JSON | `http://localhost:8080/docs` | — |
@@ -57,7 +59,7 @@ síntoma, luego el comando, luego cómo saber que quedó resuelto.
 | Lambda | — | `bodegatech-dev-product-image-processor` |
 | Logs Lambda | — | `/aws/lambda/bodegatech-dev-product-image-processor` |
 
-La región es **us-east-2** (`AWS_REGION` en `.env`). Los nombres salen de
+La región es **us-east-2** (default de `application.yml`; se puede sobreescribir con `AWS_REGION`). Los nombres salen de
 `cd terraform/environments/dev && terraform output`; si cambian, actualiza esta tabla.
 
 ### 🚫 No tocar sin pensar
@@ -103,7 +105,8 @@ La región es **us-east-2** (`AWS_REGION` en `.env`). Los nombres salen de
 ### Arrancar el entorno local
 
 ```bash
-cp .env.example .env          # solo la primera vez; completa API_KEY y credenciales AWS
+cp .env.example .env          # solo la primera vez; completa API_KEY (AWS es opcional)
+make env-check                # valida DB_* y API_KEY
 make up                       # PostgreSQL en Docker
 make backend                  # API en :8080 (perfil dev)
 make frontend                 # SPA en :4200 (otra terminal)
@@ -112,11 +115,70 @@ make frontend                 # SPA en :4200 (otra terminal)
 Comprobar que está sano ✅:
 
 ```bash
-curl -s http://localhost:8080/actuator/health | jq .status
-curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8080/actuator/health/readiness
+curl -s http://localhost:8081/actuator/health | jq .status
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8081/actuator/health/readiness
 ```
 
 Esperado: `"UP"` y `200`. En `dev` el health muestra detalles (incluido `db`).
+
+En `dev` las sesiones sobreviven a los reinicios del backend: Tomcat las guarda en
+`.sessions/` al apagar de forma ordenada. Si necesitas que todos vuelvan a iniciar sesión,
+para el backend y borra ese directorio (`rm -rf .sessions`). Un `kill -9` también las pierde.
+Detalle en [`docs/operations/deployment.md`](docs/operations/deployment.md#sesión-persistente-solo-dev) y
+[ADR-0028](docs/adr/0028-persistencia-de-sesiones-de-tomcat-en-desarrollo.md).
+
+Métricas (si algo va lento o falla):
+
+```bash
+# pool de conexiones y latencia HTTP
+curl -s http://localhost:8081/actuator/prometheus \
+  | grep -E '^hikaricp_connections_(active|pending)|^http_server_requests_seconds_count'
+```
+
+### Observabilidad local (Grafana)
+
+```bash
+make backend-obs   # backend con Actuator en 0.0.0.0:8081 y logs JSON
+make obs-up        # Prometheus, Alertmanager, Loki, Alloy y Grafana
+```
+
+| Síntoma | Causa / solución |
+|---|---|
+| El target sale `down` en Prometheus | El backend arrancó con `127.0.0.1`; usa `make backend-obs` |
+| Grafana no carga el dashboard | `make obs-logs`; revisar los montajes de provisioning |
+| La alerta no llega al sink | `curl localhost:9093/api/v2/alerts` y `make obs-logs` |
+| No aparecen logs en Loki | ¿Existe `logs/bodegatech.json`? ¿Alloy está arriba? `curl localhost:3100/ready` |
+| Explore falla con `ChunkLoadError` al abrir Loki | Plugin actualizado en caliente; `Ctrl+Shift+R` y cerrar otras pestañas. Desde 2026-12-04 la versión está fijada en `compose.yml` |
+| Quiero borrar el histórico | `make obs-reset` |
+
+Logs del backend:
+
+```bash
+make logs-backend     # sigue logs/bodegatech.json
+# Grafana → Explore → Loki:
+#   {app="bodegatech"} |= "8f3c1a"
+#   {app="bodegatech"} | json | level="ERROR"
+```
+
+### Alertas
+
+| Alerta | Qué mirar primero |
+|---|---|
+| `BackendDown` | ¿Proceso vivo? `curl :8081/actuator/health`. ¿Túnel? `make aws-doctor` |
+| `HighErrorRate` | Logs de `ERROR` en Loki y el endpoint afectado |
+| `HighLatency` | p95, `hikaricp_connections_pending` y queries lentas |
+| `DbPoolExhausted` | Tamaño del pool (`DB_POOL_SIZE`) y queries que retienen conexión |
+| `JvmHeapHigh` | Heap y GC; ¿fuga o carga puntual? |
+| `TomcatThreadsHigh` | Hilos ocupados; requests lentos bloqueando el pool |
+| `ImagesProcessingStuck` | Imágenes en `PROCESSING` 10 min: túnel de Cloudflare, Lambda o DLQ |
+
+- Estado, silencios e historial: <http://localhost:9093>.
+- Email de la alerta (dev): <http://localhost:8025> (Mailpit).
+- Entregas recibidas en dev: `make obs-logs`.
+- `BackendDown` inhibe latencia, 5xx, hilos e imágenes atascadas para evitar ruido.
+- Para probar la tasa de 5xx sin romper nada: `make demo-errors` (endpoint `GET /demo/error`,
+  solo `dev`). El panel se pone al 100 %; la alerta necesita 5 min de tráfico.
+- Las reglas se validan con `make obs-test-rules`.
 
 ### Parar / recrear
 
@@ -160,7 +222,11 @@ make tf-init        # una vez / tras cambiar backend.tf
 make tf-plan        # genera dev.tfplan, no aplica nada
 make tf-apply       # aplica el plan revisado
 make tf-output      # bucket, colas y Lambda
+make aws-doctor     # diagnóstico de solo lectura: Lambda, SQS, alarmas, SNS, túnel y logs
 ```
+
+`make aws-doctor` no escribe nada en AWS y solo opera sobre recursos `-dev-`; si algo no
+cuadra, lo dice con ✅/⚠️/❌ y sugiere el siguiente comando.
 
 Nunca `apply` sin `plan` y sin confirmación explícita. `make tf-destroy` exige `CONFIRM=dev` 🧨.
 
@@ -181,6 +247,28 @@ aws lambda get-function-configuration \
   --function-name bodegatech-dev-product-image-processor \
   --query 'Environment.Variables.API_URL' --output text
 ```
+
+### Alertas de CloudWatch (dev)
+
+Las dos alarmas del módulo notifican por SNS a los emails de `alarm_emails` (en `terraform.tfvars`, nunca en el repo).
+
+```bash
+cd terraform/environments/dev
+
+# 1) Tras el apply, confirmar la suscripción (AWS manda un correo; sin el clic no llega nada)
+aws sns list-subscriptions-by-topic \
+  --topic-arn $(terraform output -raw alarm_topic_arn) \
+  --query 'Subscriptions[].[Protocol,Endpoint,SubscriptionArn]' --output table
+# SubscriptionArn = "PendingConfirmation" -> falta confirmar
+
+# 2) Probar el cableado sin provocar un fallo real
+aws cloudwatch set-alarm-state \
+  --alarm-name bodegatech-dev-image-dlq-messages-high \
+  --state-value ALARM \
+  --state-reason "prueba manual de notificacion"
+```
+
+Si `alarm_topic_arn` está vacío, el módulo no creó topic: falta añadir emails en `alarm_emails`.
 
 ---
 
@@ -215,15 +303,16 @@ make backend
 |---|---|---|
 | `Connection refused` a `localhost:5432` | PostgreSQL apagado | `make up` |
 | `DB_NAME is required` o variables vacías | `.env` ausente o incompleto | `cp .env.example .env` y completar |
-| `API_KEY es obligatoria y no puede estar vacía` | `API_KEY=` vacía en el entorno | Definir un secreto real (no vacío) |
-| `Configuración de producción incompleta: define ...` | Falta `CORS_ALLOWED_ORIGINS`, `AWS_S3_BUCKET_NAME` o `AWS_S3_PUBLIC_URL` | Definir la variable con el valor del entorno |
-| `url attribute is not specified` o `claims to not accept jdbcUrl, ${DB_URL}` | Arranque sin perfil (JAR sin `SPRING_PROFILES_ACTIVE`) | `SPRING_PROFILES_ACTIVE=prod`; en local `make backend` |
+| `API_KEY es obligatoria y no puede estar vacía` | `API_KEY=` vacía en el entorno | Definir un secreto real (no vacío) y `make env-check` |
+| `Configuración de despliegue incompleta: define ...` | Falta una obligatoria de prod/staging (`DB_URL`, `DB_USER`, `DB_PASSWORD`, `API_KEY`, `REMEMBER_ME_KEY`, `CORS_ALLOWED_ORIGINS` o `AWS_S3_*`) | Definir la variable con el valor del entorno; ver `docs/operations/configuration.md` |
+| `Configuración de despliegue insegura: ... conserva un valor de desarrollo` | Se desplegó con `API_KEY` o `REMEMBER_ME_KEY` de `.env` | Usar el secreto real del entorno; nunca `dev-only-*` |
+| `url attribute is not specified` o `claims to not accept jdbcUrl, ${DB_URL}` | Arranque sin perfil (JAR sin `SPRING_PROFILES_ACTIVE`) | `SPRING_PROFILES_ACTIVE=prod` (o `staging`); en local `make backend` |
 | `Schema-validation: missing table/column` | Entidad sin migración | Crear changeset nuevo; no usar `ddl-auto: update` |
 | `Validation Failed: ... checksum` | Se editó un changeset ya aplicado | Revertir la edición y añadir un changeset nuevo |
 | `Port 8080 was already in use` | Otro proceso/backend viejo | Matar el proceso (`kill <pid>`) o cambiar `SERVER_PORT` |
 | 500 en **todos** los endpoints con `@RequestParam`/`@PathVariable` | Bytecode sin `-parameters` (IDE) | Ejecutar con `./gradlew bootRun` / `make backend` |
 
-**Verificar:** `curl -s http://localhost:8080/actuator/health` → `UP`.
+**Verificar:** `curl -s http://localhost:8081/actuator/health` → `UP`.
 
 **Si no se resuelve:** copia el stacktrace completo y el resultado de los 4 checks. No borres el
 volumen como “solución”.
@@ -234,9 +323,9 @@ volumen como “solución”.
 **Impacto:** el balanceador/plataforma no enviaría tráfico; en local la API puede fallar.
 
 ```bash
-curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8080/actuator/health/liveness
-curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8080/actuator/health/readiness
-curl -s http://localhost:8080/actuator/health | jq '.components.db'
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8081/actuator/health/liveness
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8081/actuator/health/readiness
+curl -s http://localhost:8081/actuator/health | jq '.components.db'
 ```
 
 - `liveness` 200 + `readiness` 503 + `db` DOWN → PostgreSQL caído o credenciales incorrectas:
@@ -305,12 +394,15 @@ CORS cambiaron, revisar `terraform/modules/image-processing/main.tf` y aplicar e
 Cadena a comprobar, en orden:
 
 ```bash
+# 0. Resumen automático (desde la raíz del repo): config, colas, alarmas, SNS, túnel y logs
+make aws-doctor
+
 cd terraform/environments/dev
 Q=$(terraform output -raw sqs_queue_url)
 D=$(terraform output -raw sqs_dlq_url)
 F=bodegatech-dev-product-image-processor
 
-# 1. ¿Hay mensajes en la cola principal o en la DLQ?
+# 2. ¿Hay mensajes en la cola principal o en la DLQ?
 aws sqs get-queue-attributes --queue-url "$Q" \
   --attribute-names ApproximateNumberOfMessages ApproximateNumberOfMessagesNotVisible
 aws sqs get-queue-attributes --queue-url "$D" \
@@ -323,6 +415,9 @@ aws lambda list-event-source-mappings --function-name "$F" --query 'EventSourceM
 # 3. ¿Qué dicen los logs?
 aws logs tail /aws/lambda/"$F" --since 30m --filter-pattern ERROR
 ```
+
+> Un **timeout** no deja línea `ERROR`: el runtime mata el proceso. Ese caso se ve en la métrica
+> `AWS/Lambda Errors` (lo comprueba `make aws-doctor`), no con `filter-pattern ERROR`.
 
 **Causa probable:**
 
@@ -346,7 +441,7 @@ aws logs tail /aws/lambda/"$F" --since 30m --filter-pattern ERROR
 ### 3.6 Mensajes en la DLQ
 
 **Síntoma:** `ApproximateNumberOfMessages` de la DLQ > 0, o alarma
-`bodegatech-dev-image-dlq-messages-high` (umbral: >5 en 5 min).
+`bodegatech-dev-image-dlq-messages-high` (umbral: `>= 1` mensaje en 5 min).
 **Impacto:** imágenes que nunca se procesarán solas.
 
 **Comprobar (⚠️ `receive-message` oculta el mensaje 30 s):**
@@ -409,6 +504,56 @@ pnpm test
 
 ---
 
+### 3.8 Usuarios reciben 429 en login o registro
+
+**Síntoma:** `POST /api/auth/login` o `/register` responde `429` con `Retry-After`.
+**Impacto:** un usuario legítimo no puede entrar; un atacante está siendo frenado.
+
+**1. Distinguir la causa.** El campo `detail` lo dice:
+
+| `detail` | Causa | Dónde mirar |
+|---|---|---|
+| «Has hecho demasiados intentos…» | Límite por IP/ruta | `RateLimitFilter`; log `Límite de peticiones superado` |
+| «Demasiados intentos fallidos…» | Contador por cuenta | `LoginThrottleService`; log `Cuenta bloqueada temporalmente` |
+
+```bash
+curl -i -X POST http://localhost:8080/api/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"usuario@example.com","password":"..."}'
+```
+
+**2. Si es un falso positivo por IP compartida** (oficina, NAT o el propio túnel):
+comprobar que `RATE_LIMIT_CLIENT_IP_HEADER` está configurado. Sin él, todos los
+clientes del túnel comparten la IP del proxy y el límite se agota entre todos.
+
+```bash
+# En prod/staging (Cloudflare): debe ser CF-Connecting-IP.
+# En local el default es vacío; si lo defines, va en .env.
+```
+
+**3. Alivio inmediato.** Esperar los segundos de `Retry-After` (el bloqueo por cuenta
+se recupera solo). Si el límite por IP bloquea a usuarios legítimos, subir
+`RATE_LIMIT_LOGIN_PER_MINUTE` o poner `RATE_LIMIT_ENABLED=false` y **reiniciar el
+proceso** (no hace falta reconstruir la imagen). Volver a activarlo cuando pase la
+causa.
+
+**4. Verificar.**
+
+```bash
+for i in $(seq 1 12); do
+  curl -s -o /dev/null -w "%{http_code}\n" -X POST http://localhost:8080/api/auth/login \
+    -H 'Content-Type: application/json' \
+    -d '{"email":"x@y.com","password":"mala"}'
+done
+# Esperado: diez 401 y luego 429. Tras esperar Retry-After, vuelve a 401.
+```
+
+> El estado del rate limiting vive en memoria: **reiniciar el backend borra los
+> contadores**. Es intencionado en el diseño actual de una instancia (ADR-0032); si
+> se escala horizontalmente, cada instancia cuenta por su cuenta.
+
+---
+
 ## 4. Comandos de rescate
 
 ```bash
@@ -421,8 +566,8 @@ docker compose -f compose.dev.yml logs --tail=200 postgres
 ss -ltnp | grep -E ':(8080|4200|5432)'
 
 # --- API ---
-curl -i http://localhost:8080/actuator/health
-curl -i http://localhost:8080/actuator/health/readiness
+curl -i http://localhost:8081/actuator/health
+curl -i http://localhost:8081/actuator/health/readiness
 curl -i http://localhost:8080/api/products
 
 # --- AWS (dev) ---
@@ -512,3 +657,6 @@ Reglas:
 |---|---|---|
 | 2026-11-30 | `make help`, health/liveness/readiness, Docker, `terraform output`, colas, Lambda, logs | ✅ |
 | 2026-11-30 | Redrive de DLQ, rotación de clave, restauración de backup | ⚠️ no ejecutado |
+| 2026-12-02 | Alarmas con `Maximum`/`Sum >= 1`, topic SNS y `set-alarm-state` | ✅ (plan validado; falto aplicar) |
+| 2026-12-04 | Grafana: plugin de Loki fijado a 13.2.6 y auto-update apagado; `ChunkLoadError` reproducido y resuelto | ✅ |
+| 2026-12-04 | Rate limiting: 5 fallos por cuenta → 429 (180 s) y 10 peticiones/min por IP → 429 con `Retry-After` y CORS | ✅ |

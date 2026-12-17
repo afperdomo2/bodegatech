@@ -1,7 +1,9 @@
 package com.afperdomo.bodegatech.module.product.controller;
 
 import com.afperdomo.bodegatech.common.response.ApiResponse;
+import com.afperdomo.bodegatech.config.openapi.ApiAccess;
 import com.afperdomo.bodegatech.module.product.dto.ConfirmImagesRequest;
+import com.afperdomo.bodegatech.module.user.enums.UserRole;
 import com.afperdomo.bodegatech.module.product.dto.PresignedUrlDto;
 import com.afperdomo.bodegatech.module.product.dto.PresignedUrlRequest;
 import com.afperdomo.bodegatech.module.product.dto.response.ProductImageDto;
@@ -15,6 +17,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -37,6 +40,8 @@ public class ProductImageController {
     private final ProductImageService productImageService;
 
     @PostMapping("/presigned")
+    @PreAuthorize("hasAnyRole('ADMIN','SUPERVISOR')")
+    @ApiAccess(roles = {UserRole.ADMIN, UserRole.SUPERVISOR})
     @Operation(summary = "Generar URLs pre-firmadas para carga de imágenes", description = "Genera URLs pre-firmadas de S3 para que el cliente suba imágenes directamente. El cliente debe luego confirmar con el endpoint /confirm.")
     @ApiResponses(value = {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "URLs pre-firmadas generadas exitosamente"),
@@ -56,6 +61,8 @@ public class ProductImageController {
     }
 
     @PostMapping("/confirm")
+    @PreAuthorize("hasAnyRole('ADMIN','SUPERVISOR')")
+    @ApiAccess(roles = {UserRole.ADMIN, UserRole.SUPERVISOR})
     @Operation(summary = "Confirmar carga de imágenes", description = "Confirma que el cliente ha subido las imágenes a S3 y las registra en la base de datos.")
     @ApiResponses(value = {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Imágenes confirmadas exitosamente"),
@@ -74,6 +81,8 @@ public class ProductImageController {
     }
 
     @DeleteMapping("/{imageId}")
+    @PreAuthorize("hasAnyRole('ADMIN','SUPERVISOR')")
+    @ApiAccess(roles = {UserRole.ADMIN, UserRole.SUPERVISOR})
     @Operation(summary = "Eliminar imagen de un producto", description = "Elimina una imagen específica de un producto (elimina de S3 y de la BD)")
     @ApiResponses(value = {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "204", description = "Imagen eliminada exitosamente"),
@@ -91,6 +100,8 @@ public class ProductImageController {
     }
 
     @PatchMapping("/{imageId}/set-main")
+    @PreAuthorize("hasAnyRole('ADMIN','SUPERVISOR')")
+    @ApiAccess(roles = {UserRole.ADMIN, UserRole.SUPERVISOR})
     @Operation(summary = "Establecer imagen como principal", description = "Establece una imagen específica como la imagen principal del producto")
     @ApiResponses(value = {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "204", description = "Imagen establecida como principal exitosamente"),
@@ -108,6 +119,8 @@ public class ProductImageController {
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN','SUPERVISOR','OPERADOR','CONSULTOR')")
+    @ApiAccess(roles = {UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.OPERADOR, UserRole.CONSULTOR})
     @Operation(summary = "Obtener imágenes de un producto", description = "Retorna la lista de imágenes asociadas a un producto")
     @ApiResponses(value = {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Lista de imágenes obtenida exitosamente"),

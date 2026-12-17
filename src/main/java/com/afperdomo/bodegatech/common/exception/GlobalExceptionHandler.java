@@ -1,8 +1,10 @@
 package com.afperdomo.bodegatech.common.exception;
 
 import tools.jackson.databind.exc.InvalidFormatException;
+import tools.jackson.databind.exc.UnrecognizedPropertyException;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
@@ -12,17 +14,20 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.math.BigDecimal;
-import java.net.URI;
 import java.time.LocalDateTime;
-import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
@@ -33,26 +38,42 @@ import java.util.stream.Collectors;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    private static final String BASE_TYPE = "https://bodegatech.com/errors/";
-
     // -------------------------------------------------------------------------
     // Helpers privados
     // -------------------------------------------------------------------------
 
     private ProblemDetail buildProblem(HttpStatus status, String typeSlug,
             String title, String detail, String instance) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
-        problem.setType(URI.create(BASE_TYPE + typeSlug));
-        problem.setTitle(title);
-        problem.setInstance(URI.create(instance));
-        problem.setProperty("timestamp", LocalDateTime.now().truncatedTo(ChronoUnit.MILLIS).toString());
+        return ProblemDetailFactory.create(status, typeSlug, title, detail, instance);
+    }
+
+    /**
+     * Construye un 400 de validación con el mapa de errores por campo.
+     */
+    private ProblemDetail buildValidationProblem(String instance, Map<String, String> errors) {
+        int count = errors.size();
+        String detail = "Se encontr" + (count == 1 ? "ó 1 error" : "aron " + count + " errores")
+                + " de validación en la solicitud";
+
+        ProblemDetail problem = buildProblem(
+                HttpStatus.BAD_REQUEST,
+                "validation-error",
+                "Errores de validación",
+                detail,
+                instance
+        );
+        problem.setProperty("errors", errors);
         return problem;
     }
 
     private String traducirTipo(Class<?> tipo) {
-        if (tipo == Integer.class || tipo == Long.class) return "un número entero";
-        if (tipo == BigDecimal.class || tipo == Double.class) return "un número decimal";
-        if (tipo == Boolean.class) return "un valor true o false";
+        if (tipo == Integer.class || tipo == int.class
+                || tipo == Long.class || tipo == long.class) return "un número entero";
+        if (tipo == BigDecimal.class || tipo == Double.class || tipo == double.class) {
+            return "un número decimal";
+        }
+        if (tipo == Boolean.class || tipo == boolean.class) return "un valor true o false";
+        if (tipo == UUID.class) return "un UUID válido";
         if (tipo == LocalDateTime.class) return "una fecha con formato yyyy-MM-ddTHH:mm:ss";
         if (tipo.isEnum()) {
             return "uno de: " + Arrays.stream(tipo.getEnumConstants())
@@ -236,6 +257,30 @@ public class GlobalExceptionHandler {
     }
 
     // -------------------------------------------------------------------------
+    // 429 — Demasiados intentos de login fallidos
+    // -------------------------------------------------------------------------
+
+    @ExceptionHandler(AccountLockedException.class)
+    public ResponseEntity<ProblemDetail> handleAccountLocked(
+            AccountLockedException ex, HttpServletRequest request) {
+
+        ProblemDetail problem = buildProblem(
+                HttpStatus.TOO_MANY_REQUESTS,
+                "too-many-requests",
+                "Demasiadas solicitudes",
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+
+        log.warn("Cuenta bloqueada temporalmente en {}: reintento en {} s",
+                request.getRequestURI(), ex.getRetryAfterSeconds());
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, Long.toString(ex.getRetryAfterSeconds()))
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(problem);
+    }
+
+    // -------------------------------------------------------------------------
     // 403 — Cuenta desactivada
     // -------------------------------------------------------------------------
 
@@ -335,23 +380,10 @@ public class GlobalExceptionHandler {
         ex.getBindingResult().getFieldErrors()
                 .forEach(e -> errors.put(e.getField(), e.getDefaultMessage()));
 
-        int count = errors.size();
-        String detail = "Se encontr" + (count == 1 ? "ó 1 error" : "aron " + count + " errores")
-                + " de validación en la solicitud";
-
-        ProblemDetail problem = buildProblem(
-                HttpStatus.BAD_REQUEST,
-                "validation-error",
-                "Errores de validación",
-                detail,
-                request.getRequestURI()
-        );
-        problem.setProperty("errors", errors);
-
         log.warn("Validación fallida en {}: {}", request.getRequestURI(), errors);
         return ResponseEntity.badRequest()
                 .contentType(MediaType.APPLICATION_PROBLEM_JSON)
-                .body(problem);
+                .body(buildValidationProblem(request.getRequestURI(), errors));
     }
 
     // -------------------------------------------------------------------------
@@ -362,10 +394,19 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ProblemDetail> handleJsonParseError(
             HttpMessageNotReadableException ex, HttpServletRequest request) {
 
+        // Jackson envuelve el IOException del flujo limitado: no es un JSON malformado.
+        PayloadTooLargeException tooLarge = findPayloadTooLarge(ex);
+        if (tooLarge != null) {
+            return buildPayloadTooLarge(tooLarge, request);
+        }
+
         Map<String, String> errors = new LinkedHashMap<>();
         Throwable causa = ex.getCause();
 
-        if (causa instanceof InvalidFormatException invalidFormat) {
+        if (causa instanceof UnrecognizedPropertyException unknownProperty) {
+            errors.put(unknownProperty.getPropertyName(),
+                    "Campo desconocido. No forma parte del contrato de la solicitud");
+        } else if (causa instanceof InvalidFormatException invalidFormat) {
             Object valorInvalido = invalidFormat.getValue();
             String tipoEsperado = traducirTipo(invalidFormat.getTargetType());
             String mensaje = "Valor '" + valorInvalido + "' inválido. " + tipoEsperado;
@@ -374,17 +415,189 @@ public class GlobalExceptionHandler {
             errors.put("body", "El JSON enviado tiene un formato inválido");
         }
 
-        ProblemDetail problem = buildProblem(
-                HttpStatus.BAD_REQUEST,
-                "validation-error",
-                "Errores de validación",
-                "Se encontró 1 error de validación en la solicitud",
-                request.getRequestURI()
-        );
-        problem.setProperty("errors", errors);
-
         log.warn("JSON inválido en {}: {}", request.getRequestURI(), errors);
         return ResponseEntity.badRequest()
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(buildValidationProblem(request.getRequestURI(), errors));
+    }
+
+    // -------------------------------------------------------------------------
+    // 413 — Cuerpo de la petición demasiado grande
+    // -------------------------------------------------------------------------
+
+    /**
+     * Responde 413 cuando {@code RequestBodyLimitFilter} corta el cuerpo, ya sea por
+     * {@code Content-Length} o al leer un cuerpo {@code chunked}.
+     */
+    @ExceptionHandler(PayloadTooLargeException.class)
+    public ResponseEntity<ProblemDetail> handlePayloadTooLarge(
+            PayloadTooLargeException ex, HttpServletRequest request) {
+        return buildPayloadTooLarge(ex, request);
+    }
+
+    private ResponseEntity<ProblemDetail> buildPayloadTooLarge(
+            PayloadTooLargeException ex, HttpServletRequest request) {
+
+        ProblemDetail problem = buildProblem(
+                HttpStatus.CONTENT_TOO_LARGE,
+                "payload-too-large",
+                "Cuerpo de la petición demasiado grande",
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+
+        log.warn("Cuerpo de petición demasiado grande en {}: límite {} bytes",
+                request.getRequestURI(), ex.getMaxBytes());
+        return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE)
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(problem);
+    }
+
+    /**
+     * Busca la causa de tamaño dentro de la cadena de excepciones.
+     */
+    private PayloadTooLargeException findPayloadTooLarge(Throwable ex) {
+        Throwable current = ex;
+        while (current != null) {
+            if (current instanceof PayloadTooLargeException tooLarge) {
+                return tooLarge;
+            }
+            Throwable cause = current.getCause();
+            if (cause == current) {
+                break;
+            }
+            current = cause;
+        }
+        return null;
+    }
+
+    // -------------------------------------------------------------------------
+    // 400 — Parámetro o campo inválido (validación no Bean Validation)
+    // -------------------------------------------------------------------------
+
+    @ExceptionHandler(InvalidRequestException.class)
+    public ResponseEntity<ProblemDetail> handleInvalidRequest(
+            InvalidRequestException ex, HttpServletRequest request) {
+
+        Map<String, String> errors = new LinkedHashMap<>();
+        if (ex.getField() != null) {
+            errors.put(ex.getField(), ex.getMessage());
+        }
+
+        ProblemDetail problem = errors.isEmpty()
+                ? buildProblem(
+                        HttpStatus.BAD_REQUEST,
+                        "validation-error",
+                        "Errores de validación",
+                        ex.getMessage(),
+                        request.getRequestURI())
+                : buildValidationProblem(request.getRequestURI(), errors);
+
+        log.warn("Solicitud inválida en {}: {}", request.getRequestURI(), ex.getMessage());
+        return ResponseEntity.badRequest()
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(problem);
+    }
+
+    // -------------------------------------------------------------------------
+    // 400 — Error de conversión de un parámetro (query o path)
+    // -------------------------------------------------------------------------
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ProblemDetail> handleTypeMismatch(
+            MethodArgumentTypeMismatchException ex, HttpServletRequest request) {
+
+        String parameter = ex.getName() != null ? ex.getName() : "parámetro";
+        String expected = ex.getRequiredType() != null
+                ? traducirTipo(ex.getRequiredType())
+                : "un valor válido";
+        String message = "Valor '" + ex.getValue() + "' inválido. Se esperaba " + expected;
+
+        Map<String, String> errors = new LinkedHashMap<>();
+        errors.put(parameter, message);
+
+        log.warn("Conversión fallida en {}: {}", request.getRequestURI(), message);
+        return ResponseEntity.badRequest()
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(buildValidationProblem(request.getRequestURI(), errors));
+    }
+
+    // -------------------------------------------------------------------------
+    // 405 — Método HTTP no permitido
+    // -------------------------------------------------------------------------
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ProblemDetail> handleMethodNotSupported(
+            HttpRequestMethodNotSupportedException ex, HttpServletRequest request) {
+
+        ProblemDetail problem = buildProblem(
+                HttpStatus.METHOD_NOT_ALLOWED,
+                "method-not-allowed",
+                "Método no permitido",
+                "El método " + ex.getMethod() + " no está soportado para esta ruta",
+                request.getRequestURI()
+        );
+
+        HttpHeaders headers = new HttpHeaders();
+        if (ex.getSupportedHttpMethods() != null) {
+            headers.setAllow(ex.getSupportedHttpMethods());
+        }
+
+        log.warn("Método {} no permitido en {}", ex.getMethod(), request.getRequestURI());
+        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
+                .headers(headers)
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(problem);
+    }
+
+    // -------------------------------------------------------------------------
+    // 415 — Content-Type no soportado
+    // -------------------------------------------------------------------------
+
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<ProblemDetail> handleUnsupportedMediaType(
+            HttpMediaTypeNotSupportedException ex, HttpServletRequest request) {
+
+        String contentType = ex.getContentType() != null ? ex.getContentType().toString() : "desconocido";
+
+        ProblemDetail problem = buildProblem(
+                HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+                "unsupported-media-type",
+                "Tipo de contenido no soportado",
+                "El Content-Type '" + contentType + "' no está soportado",
+                request.getRequestURI()
+        );
+
+        log.warn("Content-Type no soportado en {}: {}", request.getRequestURI(), ex.getContentType());
+        return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(problem);
+    }
+
+    // -------------------------------------------------------------------------
+    // 404 — Ruta inexistente
+    // -------------------------------------------------------------------------
+
+    /**
+     * Una ruta que no corresponde a ningún controlador ni recurso estático.
+     *
+     * <p>Sin este handler cae en {@link #handleUnexpected} y responde 500 con un log de error,
+     * ensuciando la telemetría por cualquier URL inventada. Incluye, por ejemplo,
+     * {@code /actuator/**} cuando se pide en el puerto de la API.
+     */
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ProblemDetail> handleNoResourceFound(
+            NoResourceFoundException ex, HttpServletRequest request) {
+
+        ProblemDetail problem = buildProblem(
+                HttpStatus.NOT_FOUND,
+                "not-found",
+                "Recurso no encontrado",
+                "La ruta solicitada no existe",
+                request.getRequestURI()
+        );
+
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .contentType(MediaType.APPLICATION_PROBLEM_JSON)
                 .body(problem);
     }

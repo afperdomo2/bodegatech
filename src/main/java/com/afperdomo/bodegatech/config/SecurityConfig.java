@@ -1,6 +1,10 @@
 package com.afperdomo.bodegatech.config;
 
+import com.afperdomo.bodegatech.common.idempotency.IdempotencyFilter;
+import com.afperdomo.bodegatech.common.idempotency.IdempotencyKeyRepository;
+import com.afperdomo.bodegatech.module.user.repository.UserRepository;
 import jakarta.servlet.DispatcherType;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -20,6 +24,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.authentication.logout.CompositeLogoutHandler;
 import org.springframework.security.web.authentication.logout.CookieClearingLogoutHandler;
 import org.springframework.security.web.authentication.logout.LogoutHandler;
@@ -27,6 +32,7 @@ import org.springframework.security.web.authentication.logout.SecurityContextLog
 import org.springframework.security.web.authentication.rememberme.JdbcTokenRepositoryImpl;
 import org.springframework.security.web.authentication.rememberme.PersistentTokenRepository;
 import org.springframework.security.web.authentication.RememberMeServices;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.authentication.session.ChangeSessionIdAuthenticationStrategy;
 import org.springframework.security.web.authentication.session.CompositeSessionAuthenticationStrategy;
 import org.springframework.security.web.authentication.session.RegisterSessionAuthenticationStrategy;
@@ -36,8 +42,11 @@ import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.session.HttpSessionEventPublisher;
 import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.servlet.HandlerExceptionResolver;
+import tools.jackson.databind.ObjectMapper;
 
 import javax.sql.DataSource;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 
@@ -46,8 +55,7 @@ import java.util.List;
  *
  * <p>La autenticación es por sesión HTTP (`BODEGATECH_SESSION`) y, opcionalmente,
  * por un token persistente de remember-me. No se emiten JWT. La autorización por
- * rol se habilitará en una fase posterior; aquí solo se construyen los
- * authorities.
+ * rol se aplica con {@code @PreAuthorize} en cada endpoint (ver ADR-0020).
  */
 @Configuration
 @EnableWebSecurity
@@ -132,6 +140,13 @@ public class SecurityConfig {
             SecurityContextRepository securityContextRepository,
             RememberMeServices rememberMeServices,
             SessionRegistry sessionRegistry,
+            RateLimitProperties rateLimitProperties,
+            ClientIpResolver clientIpResolver,
+            ObjectMapper objectMapper,
+            IdempotencyKeyRepository idempotencyKeyRepository,
+            UserRepository userRepository,
+            @Qualifier("handlerExceptionResolver") HandlerExceptionResolver handlerExceptionResolver,
+            Clock clock,
             @Value("${app.security.csrf-cookie-domain:}") String csrfCookieDomain) throws Exception {
 
         CookieCsrfTokenRepository csrfTokenRepository = CookieCsrfTokenRepository.withHttpOnlyFalse();
@@ -144,6 +159,15 @@ public class SecurityConfig {
 
         http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource))
+                // Después de CORS y antes de autenticar: el 429 conserva las cabeceras CORS.
+                .addFilterBefore(
+                        new RateLimitFilter(rateLimitProperties, clientIpResolver, objectMapper),
+                        UsernamePasswordAuthenticationFilter.class)
+                // Después de autorizar: el filtro necesita el usuario autenticado y la CSRF ya validada.
+                .addFilterAfter(
+                        new IdempotencyFilter(idempotencyKeyRepository, userRepository,
+                                handlerExceptionResolver, clock),
+                        AuthorizationFilter.class)
                 .csrf(csrf -> csrf
                         .spa()
                         .csrfTokenRepository(csrfTokenRepository)
@@ -168,15 +192,21 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/login", "/api/auth/register").permitAll()
                         .requestMatchers("/api/product-images/*/processed").permitAll()
                         .requestMatchers(
-                                "/actuator/health/**",
+                                // Actuator vive en el puerto de management (127.0.0.1); en el
+                                // puerto de la API estas rutas no existen y responden 404.
+                                "/actuator/**",
+                                "/healthz",
                                 "/docs/**",
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",
                                 "/v3/api-docs/**",
-                                "/webjars/**")
+                                "/webjars/**",
+                                // Solo existe con el perfil dev; en el resto de perfiles la ruta no existe.
+                                "/demo/**")
                         .permitAll()
                         .requestMatchers("/api/**").authenticated()
-                        .anyRequest().permitAll())
+                        // Deny by default: lo que no está en la lista blanca no se sirve.
+                        .anyRequest().denyAll())
                 .exceptionHandling(exception -> exception
                         .authenticationEntryPoint(authenticationEntryPoint)
                         .accessDeniedHandler(accessDeniedHandler))

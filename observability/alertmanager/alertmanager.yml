@@ -1,0 +1,28 @@
+route:
+  receiver: dev-alerts
+  group_by: ["alertname"]
+  group_wait: 10s
+  group_interval: 30s
+  repeat_interval: 1h
+
+receivers:
+  # En local, cada alerta llega a un buzón SMTP (Mailpit) y al sink JSON.
+  # En producción se sustituye el smarthost por el SMTP real o se añade Slack.
+  - name: dev-alerts
+    email_configs:
+      - to: alerts@bodegatech.local
+        from: alertmanager@bodegatech.local
+        smarthost: mailpit:1025
+        require_tls: false
+        send_resolved: true
+    webhook_configs:
+      - url: http://alert-sink:8080/
+        send_resolved: true
+
+inhibit_rules:
+  # Si el backend está caído, sus síntomas no aportan nada: se silencian.
+  - source_matchers:
+      - alertname="BackendDown"
+    target_matchers:
+      - alertname=~"HighLatency|HighErrorRate|TomcatThreadsHigh|ImagesProcessingStuck"
+    equal: ["job"]

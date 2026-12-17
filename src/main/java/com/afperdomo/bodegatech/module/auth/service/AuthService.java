@@ -21,6 +21,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
@@ -60,6 +61,7 @@ public class AuthService {
     private final JsonRememberMeServices rememberMeServices;
     private final LogoutHandler logoutHandler;
     private final SessionRevocationService sessionRevocationService;
+    private final LoginThrottleService loginThrottleService;
     private final Clock clock;
 
     @Value("${app.auth.registration-enabled:true}")
@@ -99,13 +101,25 @@ public class AuthService {
 
     /**
      * Autentica, crea la sesión y, si se pidió, emite el token de remember-me.
+     *
+     * <p>Antes de comprobar la contraseña verifica el límite de intentos fallidos de la cuenta.
+     * Un fallo de credenciales suma uno; un login correcto borra el contador.
      */
     public AuthUserDto login(LoginRequest request, HttpServletRequest httpRequest,
             HttpServletResponse httpResponse) {
 
         String email = normalizeEmail(request.getEmail());
-        Authentication authentication = authenticationManager.authenticate(
-                UsernamePasswordAuthenticationToken.unauthenticated(email, request.getPassword()));
+        loginThrottleService.assertAllowed(email);
+
+        Authentication authentication;
+        try {
+            authentication = authenticationManager.authenticate(
+                    UsernamePasswordAuthenticationToken.unauthenticated(email, request.getPassword()));
+        } catch (BadCredentialsException ex) {
+            loginThrottleService.recordFailure(email);
+            throw ex;
+        }
+        loginThrottleService.recordSuccess(email);
 
         sessionAuthenticationStrategy.onAuthentication(authentication, httpRequest, httpResponse);
 

@@ -3,7 +3,7 @@
 - **Estado:** Aceptada
 - **Fecha:** 2026-11-30 (reconstruido a posteriori)
 - **Decisores:** Equipo BodegaTech
-- **Relacionado:** `common/response/PagedResponse.java`, [`../backend.md`](../backend.md), [`../frontend.md`](../frontend.md)
+- **Relacionado:** `common/response/PagedResponse.java`, [`../backend.md`](../backend/README.md), [`../frontend.md`](../frontend/README.md)
 
 ## Contexto
 
@@ -36,7 +36,7 @@ la convención de getters de Jackson.
 - **Negativas / deuda asumida:**
   - Cada listado nuevo debe mapear de `Page` a `PagedResponse` (no devolver `Page` «porque
     funciona»).
-  - El README y [`../api-conventions.md`](../api-conventions.md) muestran en algún punto
+  - El README y [`../api-conventions.md`](../backend/api-conventions.md) muestran en algún punto
     `content/page/size/last`: está obsoleto, manda el código.
   - El índice de página es **base 1** (`currentPage`), igual que el parámetro `page` de la API:
     `PagedResponse` hace `page.getNumber() + 1`. El frontend debe respetarlo al sincronizar la URL.
@@ -45,6 +45,6 @@ la convención de getters de Jackson.
 
 ## Referencias
 
-- [`../backend.md` → Listados paginados](../backend.md)
-- [`../frontend.md` → Patrón obligatorio de tablas](../frontend.md)
+- [`../backend.md` → Listados paginados](../backend/README.md)
+- [`../frontend.md` → Patrón obligatorio de tablas](../frontend/README.md)
 - [`AGENTS.md` → Trampa 14](../../AGENTS.md)

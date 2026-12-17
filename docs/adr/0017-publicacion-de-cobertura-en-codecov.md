@@ -31,7 +31,7 @@ uploads con OIDC de GitHub Actions en lugar de un `CODECOV_TOKEN`.»
 
 | Alternativa | Pros | Contras | Por qué no |
 |-------------|------|---------|------------|
-| Badge estático de shields.io con el porcentaje | Cero dependencias y cero configuración | Se desactualiza con cada PR y duplica las cifras de `docs/testing.md` | Un badge que miente es peor que no tenerlo |
+| Badge estático de shields.io con el porcentaje | Cero dependencias y cero configuración | Se desactualiza con cada PR y duplica las cifras de `docs/backend/testing.md` | Un badge que miente es peor que no tenerlo |
 | Codecov con `CODECOV_TOKEN` | Funciona también fuera de GitHub Actions | Secreto permanente que hay que crear y rotar | OIDC ya cubre el caso de uso sin secretos |
 | Endpoint propio + gist reescrito por el CI | Sin servicio de terceros para el badge | Requiere `GIST_TOKEN` y un paso que reescribe un gist | Más frágil para el mismo resultado |
 | Cobertura solo como artefacto del run | Sin dependencias | Sin URL estable; el badge no es posible | No resuelve el objetivo |

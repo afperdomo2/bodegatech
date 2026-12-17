@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.format.FormatterRegistry;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -60,6 +61,11 @@ public class WebConfig implements WebMvcConfigurer {
         // Solo aplica a endpoints internos de Lambda — no afecta otros endpoints
         registry.addInterceptor(apiKeyInterceptor)
                 .addPathPatterns("/api/product-images/*/processed");
+    }
+
+    @Override
+    public void addFormatters(FormatterRegistry registry) {
+        registry.addConverter(new SortDirectionConverter());
     }
 
     private List<String> splitAndTrim(String value) {

@@ -7,4 +7,9 @@ describe('REPORTS_ROUTES', () => {
     expect(REPORTS_ROUTES[0].path).toBe('');
     expect(REPORTS_ROUTES[0].component).toBe(ReportsComponent);
   });
+
+  it('restringe los reportes a ADMIN, SUPERVISOR y CONSULTOR', () => {
+    expect(REPORTS_ROUTES[0].canActivate).toHaveLength(1);
+    expect(REPORTS_ROUTES[0].data?.['roles']).toEqual(['ADMIN', 'SUPERVISOR', 'CONSULTOR']);
+  });
 });

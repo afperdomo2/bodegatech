@@ -8,6 +8,7 @@ import com.afperdomo.bodegatech.module.inventory.mapper.InventoryMapper;
 import com.afperdomo.bodegatech.module.inventory.repository.InventoryRepository;
 import com.afperdomo.bodegatech.module.inventory.repository.InventorySpecifications;
 import com.afperdomo.bodegatech.common.exception.ResourceNotFoundException;
+import com.afperdomo.bodegatech.common.security.CurrentUserAuthorities;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -27,6 +28,7 @@ public class InventoryService {
 
     private final InventoryRepository inventoryRepository;
     private final InventoryMapper inventoryMapper;
+    private final CurrentUserAuthorities currentUserAuthorities;
 
     @Transactional(readOnly = true)
     public Page<InventorySummaryDto> findAll(Pageable pageable, UUID warehouseId, UUID productId, Boolean lowStock, String search) {
@@ -69,7 +71,7 @@ public class InventoryService {
     private InventoryDto toInventoryDto(Inventory inventory) {
         BigDecimal available = inventory.getQuantity().subtract(inventory.getReservedQuantity());
 
-        return InventoryDto.builder()
+        InventoryDto dto = InventoryDto.builder()
                 .id(inventory.getId())
                 .createdAt(inventory.getCreatedAt())
                 .updatedAt(inventory.getUpdatedAt())
@@ -81,5 +83,10 @@ public class InventoryService {
                 .availableQuantity(available)
                 .lastMovementAt(inventory.getLastMovementAt())
                 .build();
+
+        if (!currentUserAuthorities.hasAnyRole("ADMIN", "SUPERVISOR", "CONSULTOR")) {
+            dto.getProduct().setCostPrice(null);
+        }
+        return dto;
     }
 }

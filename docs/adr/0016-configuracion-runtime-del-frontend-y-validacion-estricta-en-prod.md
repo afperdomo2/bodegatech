@@ -3,7 +3,7 @@
 - **Estado:** Aceptada
 - **Fecha:** 2026-12-01
 - **Decisores:** Equipo BodegaTech
-- **Relacionado:** ADR-0015 (perfil explícito y secretos no vacíos), [`deployment.md`](../deployment.md)
+- **Relacionado:** ADR-0015 (perfil explícito y secretos no vacíos), [`operations/deployment.md`](../operations/deployment.md)
 
 ## Contexto
 
@@ -62,5 +62,5 @@ Concretamente:
 ## Referencias
 
 - [The Twelve-Factor App — III. Config](https://12factor.net/config)
-- [`../deployment.md`](../deployment.md) — variables obligatorias y despliegue del frontend
-- [`../frontend.md`](../frontend.md) — configuración runtime de la SPA
+- [`../deployment.md`](../operations/deployment.md) — variables obligatorias y despliegue del frontend
+- [`../frontend.md`](../frontend/README.md) — configuración runtime de la SPA

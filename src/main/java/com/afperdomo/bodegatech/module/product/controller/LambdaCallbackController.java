@@ -1,5 +1,7 @@
 package com.afperdomo.bodegatech.module.product.controller;
 
+import com.afperdomo.bodegatech.config.openapi.AccessScope;
+import com.afperdomo.bodegatech.config.openapi.ApiAccess;
 import com.afperdomo.bodegatech.module.product.dto.ProcessedImageRequest;
 import com.afperdomo.bodegatech.module.product.service.ProductImageService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -22,6 +24,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/product-images")
 @RequiredArgsConstructor
+@ApiAccess(scope = AccessScope.INTERNAL)
 @Tag(name = "Lambda Callbacks", description = "Endpoints internos para notificaciones de Lambda. Requieren header X-Internal-Api-Key.")
 public class LambdaCallbackController {
 

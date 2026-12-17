@@ -59,5 +59,5 @@ El ranking devuelve cinco productos y marca la tendencia con un umbral de ±10 %
 
 - `module/report/` (controller, service, repository y DTOs).
 - [`docs/architecture.md`](../architecture.md) — tabla de endpoints.
-- [`docs/testing.md`](../testing.md) — suites `ReportServiceTest`, `ReportApiContractTest` y
+- [`docs/backend/testing.md`](../backend/testing.md) — suites `ReportServiceTest`, `ReportApiContractTest` y
   `ReportRepositoryTest`.

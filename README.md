@@ -2,7 +2,9 @@
 
 [![Backend CI](https://github.com/afperdomo2/bodegatech/actions/workflows/backend-ci.yml/badge.svg)](https://github.com/afperdomo2/bodegatech/actions/workflows/backend-ci.yml)
 [![Frontend CI](https://github.com/afperdomo2/bodegatech/actions/workflows/frontend-ci.yml/badge.svg)](https://github.com/afperdomo2/bodegatech/actions/workflows/frontend-ci.yml)
+[![Frontend E2E](https://github.com/afperdomo2/bodegatech/actions/workflows/frontend-e2e.yml/badge.svg)](https://github.com/afperdomo2/bodegatech/actions/workflows/frontend-e2e.yml)
 [![Secret scan](https://github.com/afperdomo2/bodegatech/actions/workflows/secrets.yml/badge.svg)](https://github.com/afperdomo2/bodegatech/actions/workflows/secrets.yml)
+[![Dependabot alerts](https://github.com/afperdomo2/bodegatech/actions/workflows/dependabot-status.yml/badge.svg)](https://github.com/afperdomo2/bodegatech/actions/workflows/dependabot-status.yml)
 [![Cobertura backend](https://codecov.io/gh/afperdomo2/bodegatech/graph/badge.svg?flag=backend&precision=1)](https://app.codecov.io/gh/afperdomo2/bodegatech)
 [![Cobertura frontend](https://codecov.io/gh/afperdomo2/bodegatech/graph/badge.svg?flag=frontend&precision=1)](https://app.codecov.io/gh/afperdomo2/bodegatech)
 [![Release](https://img.shields.io/github/v/release/afperdomo2/bodegatech?display_name=tag&sort=semver)](https://github.com/afperdomo2/bodegatech/releases)
@@ -22,20 +24,21 @@ BodegaTech es una plataforma para gestionar bodega y almacén: **API REST** con 
 
 1. [Stack y versiones](#-stack-y-versiones)
 2. [Requisitos previos](#-requisitos-previos)
-3. [Arquitectura y estructura](#-arquitectura-y-estructura)
-4. [Cómo iniciar](#-cómo-iniciar)
-5. [Entornos de ejecución](#-entornos-de-ejecución)
-6. [Documentación de la API](#-documentación-de-la-api)
-7. [Observabilidad — Health checks](#-observabilidad--health-checks)
-8. [Frontend — BodegaTech UI](#-frontend--bodegatech-ui)
-9. [Almacenamiento de imágenes — AWS S3](#-almacenamiento-de-imágenes--aws-s3)
-10. [Terraform — Infraestructura AWS](#-terraform--infraestructura-aws)
-11. [Testing](#-testing)
-12. [Documentación interna](#-documentación-interna)
-13. [Versiones y releases](#-versiones-y-releases)
-14. [Contribuir](#-contribuir)
-15. [Licencia](#-licencia)
-16. [Autor](#-autor)
+3. [Capturas](#-capturas)
+4. [Arquitectura y estructura](#-arquitectura-y-estructura)
+5. [Cómo iniciar](#-cómo-iniciar)
+6. [Entornos de ejecución](#-entornos-de-ejecución)
+7. [Documentación de la API](#-documentación-de-la-api)
+8. [Observabilidad — Health checks](#-observabilidad--health-checks)
+9. [Frontend — BodegaTech UI](#-frontend--bodegatech-ui)
+10. [Almacenamiento de imágenes — AWS S3](#-almacenamiento-de-imágenes--aws-s3)
+11. [Terraform — Infraestructura AWS](#-terraform--infraestructura-aws)
+12. [Testing](#-testing)
+13. [Documentación interna](#-documentación-interna)
+14. [Versiones y releases](#-versiones-y-releases)
+15. [Contribuir](#-contribuir)
+16. [Licencia](#-licencia)
+17. [Autor](#-autor)
 
 ---
 
@@ -78,6 +81,22 @@ El wrapper `./gradlew` está incluido: no hace falta instalar Gradle por separad
 
 ---
 
+## 📸 Capturas
+
+| | |
+|---|---|
+| ![Iniciar sesión](docs/images/ui/login.png) | ![Dashboard con KPIs de inventario](docs/images/ui/dashboard.png) |
+| ![Catálogo de productos con filtros](docs/images/ui/products.png) | ![Edición de producto con imagen y SKU](docs/images/ui/product-form.png) |
+| ![Inventario por bodega y alertas de stock](docs/images/ui/inventory.png) | ![Historial de movimientos de inventario](docs/images/ui/movements.png) |
+| ![Registro de una entrada por compra](docs/images/ui/movement-register.png) | ![Reportes y analítica de inventario](docs/images/ui/reports.png) |
+| ![Administración de usuarios y roles](docs/images/ui/users.png) | |
+
+> Capturas de la SPA ejecutándose en local con el perfil `dev` y los datos de ejemplo. Viven en
+> [`docs/images/ui`](docs/images/ui) y se pueden regenerar arrancando el frontend y repitiendo las rutas
+> descritas en [Frontend — BodegaTech UI](#-frontend--bodegatech-ui).
+
+---
+
 ## 🏗 Arquitectura y estructura
 
 **Diagrama general** — el detalle de componentes y el flujo de imágenes están en
@@ -85,11 +104,15 @@ El wrapper `./gradlew` está incluido: no hace falta instalar Gradle por separad
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/architecture-dark.png">
-  <img alt="Arquitectura de BodegaTech: Angular y Spring Boot en local, PostgreSQL como fuente de verdad, y S3, SQS, Lambda y CloudWatch en AWS" src="docs/images/architecture.png">
+  <img alt="Arquitectura de BodegaTech: Angular y Spring Boot en local, PostgreSQL como fuente de verdad, y S3, SQS (con DLQ), Lambda, CloudWatch y SNS en AWS" src="docs/images/architecture.png">
 </picture>
 
 > El bucket de state de Terraform (`terraform/bootstrap/state`) queda fuera del diagrama: no
 > participa del runtime. Se crea una sola vez; detalle en [`terraform/README.md`](terraform/README.md).
+>
+> El diagrama se genera con la skill `stack-diagram` desde
+> [`docs/images/src/architecture.html`](docs/images/src/architecture.html): para cambiarlo, editar
+> ese HTML y volver a renderizar.
 
 El backend se organiza en tres zonas:
 
@@ -128,9 +151,13 @@ Entorno local completo en cuatro pasos, más un quinto opcional para AWS. Todos 
 git clone https://github.com/afperdomo2/bodegatech.git
 cd bodegatech
 cp .env.example .env
+# Editar API_KEY: es obligatoria y la app no arranca si está vacía.
+make env-check
 ```
 
-Editar `.env` al menos con `API_KEY` (obligatoria). Las credenciales AWS solo son necesarias para probar S3 de verdad; para arrancar la aplicación pueden quedar vacías.
+El template solo lista lo que suele cambiar en local; el resto tiene default en
+`application.yml`. Las credenciales AWS solo son necesarias para probar S3 de verdad. El contrato
+completo está en [`docs/operations/configuration.md`](docs/operations/configuration.md).
 
 ### 2. Levantar PostgreSQL
 
@@ -205,7 +232,7 @@ Completar `terraform.tfvars` (por ejemplo `internal_api_key`, `backend_api_url`)
 | API REST | <http://localhost:8080/api> |
 | Swagger UI | <http://localhost:8080/swagger-ui.html> |
 | OpenAPI JSON | <http://localhost:8080/docs> |
-| Health check | <http://localhost:8080/actuator/health> |
+| Health check | <http://localhost:8081/actuator/health> |
 | PostgreSQL | `localhost:5432` |
 
 ### Problemas comunes
@@ -213,6 +240,7 @@ Completar `terraform.tfvars` (por ejemplo `internal_api_key`, `backend_api_url`)
 | Síntoma | Causa probable / solución |
 |---|---|
 | `docker compose` pide `DB_NAME` | Falta el `.env`: ejecutar `cp .env.example .env` |
+| `API_KEY es obligatoria y no puede estar vacía` | `.env` recién copiado: completar `API_KEY` y ejecutar `make env-check` |
 | `bootRun` no conecta a PostgreSQL | Docker detenido o puerto `5432` ocupado |
 | Los tests fallan con error de conexión | Testcontainers necesita Docker corriendo |
 | `500` en endpoints con `@RequestParam`/`@PathVariable` | Compilación sin `-parameters`: usar `./gradlew bootRun`, no el compilador del IDE |
@@ -224,21 +252,23 @@ Completar `terraform.tfvars` (por ejemplo `internal_api_key`, `backend_api_url`)
 
 La configuración se resuelve con **Spring Profiles**. El artefacto no activa ninguno: el perfil se indica con `SPRING_PROFILES_ACTIVE`. `./gradlew bootRun` y la configuración de VSCode activan `dev` solo para el flujo local.
 
-| Aspecto | `dev` | `prod` |
-|---|---|---|
-| Activación | `./gradlew bootRun` (o `SPRING_PROFILES_ACTIVE=dev`) | `SPRING_PROFILES_ACTIVE=prod` |
-| Datasource | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | `DB_URL`, `DB_USER`, `DB_PASSWORD` |
-| Esquema | Liquibase + `ddl-auto: validate` | Liquibase + `ddl-auto: validate` |
-| SQL en consola | Sí | No |
-| Logs | `DEBUG` | `WARN` / `INFO` |
-| Health detallado | `show-details: always` | `show-details: never` |
-| Puerto | `8080` | `SERVER_PORT` (default `8080`) |
+| Aspecto | `dev` | `staging` | `prod` |
+|---|---|---|---|
+| Activación | `./gradlew bootRun` (o `SPRING_PROFILES_ACTIVE=dev`) | `SPRING_PROFILES_ACTIVE=staging` | `SPRING_PROFILES_ACTIVE=prod` |
+| Datasource | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | `DB_URL`, `DB_USER`, `DB_PASSWORD` | `DB_URL`, `DB_USER`, `DB_PASSWORD` |
+| Esquema | Liquibase + `ddl-auto: validate` | Liquibase + `ddl-auto: validate` | Liquibase + `ddl-auto: validate` |
+| SQL en consola | Sí | No | No |
+| Logs | `DEBUG` | `INFO` | `WARN` / `INFO` |
+| Health detallado | `show-details: always` | `show-details: never` | `show-details: never` |
+| Puerto | `8080` (API) / `8081` (Actuator) | `SERVER_PORT` / `MANAGEMENT_PORT` | `SERVER_PORT` / `MANAGEMENT_PORT` |
+
+Staging usa las mismas variables obligatorias que producción y el mismo changelog maestro (sin datos de ejemplo); solo cambia el nivel de logs.
 
 En desarrollo, `application-dev.yml` importa el `.env` de la raíz (`spring.config.import`) y Docker Compose lo usa para interpolar `compose.dev.yml`. En producción Spring Boot no lee `.env`: usa las variables del entorno. El archivo está en `.gitignore`; la plantilla versionada es [`.env.example`](.env.example). Las variables reales del sistema operativo tienen prioridad sobre el `.env`.
 
-En producción son obligatorias `DB_URL`, `DB_USER`, `DB_PASSWORD`, `API_KEY` y `REMEMBER_ME_KEY`. `API_KEY` no puede estar vacía: la aplicación no arranca. `SERVER_PORT` (8080) tiene valor por defecto; en prod CORS debe apuntar al dominio real. Las variables `AWS_*` solo son necesarias si se usan claves estáticas: si faltan, el SDK usa el rol IAM o el perfil de AWS del entorno. La lista completa está en `src/main/resources/application.yml` y `application-prod.yml`, y el flujo de despliegue en [`docs/deployment.md`](docs/deployment.md).
+En producción son obligatorias `SPRING_PROFILES_ACTIVE`, `DB_URL`, `DB_USER`, `DB_PASSWORD`, `API_KEY`, `REMEMBER_ME_KEY`, `CORS_ALLOWED_ORIGINS`, `AWS_S3_BUCKET_NAME` y `AWS_S3_PUBLIC_URL`. La aplicación falla al arrancar si falta cualquiera o si `API_KEY`/`REMEMBER_ME_KEY` conservan un placeholder `dev-only-*`. Los defaults, secretos y diferencias entre perfiles están en [`docs/operations/configuration.md`](docs/operations/configuration.md); el flujo de despliegue, en [`docs/operations/deployment.md`](docs/operations/deployment.md).
 
-En producción `CORS_ALLOWED_ORIGINS`, `AWS_S3_BUCKET_NAME` y `AWS_S3_PUBLIC_URL` son obligatorias: la aplicación falla al arrancar si faltan. El pool de conexiones se ajusta con `DB_POOL_SIZE`, `DB_POOL_MIN_IDLE` y `DB_POOL_TIMEOUT`.
+Las imágenes Docker (`Dockerfile` y `frontend/Dockerfile`) no hornean el entorno: se construyen una vez y cambian de staging a producción solo con variables. Ver [`docs/operations/deployment.md`](docs/operations/deployment.md#imágenes-de-contenedor).
 
 El frontend no se recompila por entorno: lee `config.json` en runtime (`apiUrl`, `registrationEnabled`). Se genera con `API_URL=https://api.bodegatech.com/api REGISTRATION_ENABLED=false ./scripts/frontend-config.sh` (o `make config-frontend`); si falta, usa los valores del build.
 
@@ -263,9 +293,11 @@ Con el backend levantado, el contrato completo está en Swagger:
 
 Swagger es la fuente de verdad: allí están los esquemas, parámetros, códigos de estado y ejemplos de cada endpoint. En este README solo se resumen las convenciones transversales.
 
-- Los endpoints de negocio viven bajo `/api/...`. **No hay `context-path` global**: cada controlador declara el prefijo en su `@RequestMapping`. Actuator queda en la raíz (`/actuator/...`).
+- Los endpoints de negocio viven bajo `/api/...`. **No hay `context-path` global**: cada controlador declara el prefijo en su `@RequestMapping`. Actuator queda en la raíz (`/actuator/...`) pero en su propio puerto (`8081`), separado de la API.
 - Las respuestas exitosas usan el envelope `ApiResponse<T>` con la forma `{ "success": true, "message": "...", "data": ... }`.
+- Los errores usan RFC 9457 (`application/problem+json`): `type`, `title`, `status`, `detail`, `instance`, `timestamp` y, en validación, `errors` por campo. Un conflicto de negocio es **409**, no 422.
 - Los listados paginados devuelven en `data`: `items`, `currentPage`, `pageSize`, `totalElements`, `totalPages` e `isLast`. La paginación es 1-based: `page=1` es la primera página.
+- `page`, `size`, `sortBy`, `direction` y `days` son estrictos: un valor inválido responde **400**. `size` va de 1 a 100 y `direction` acepta `ASC`/`DESC` sin distinguir mayúsculas.
 - `ProductDetail` (`GET /api/products/{id}`) incluye `version`; `ProductDto` y `ProductSummaryDto` no. Las peticiones de actualización no envían `version`: el `@Version` de JPA protege contra modificaciones concurrentes dentro de la transacción. Hoy un conflicto de locking no se traduce a 409 y termina en un **500** (`internal-error`).
 - Los callbacks internos (Lambda → backend) requieren el header `X-Internal-Api-Key` con el valor de `API_KEY`.
 
@@ -273,20 +305,24 @@ Swagger es la fuente de verdad: allí están los esquemas, parámetros, códigos
 
 ## 🩺 Observabilidad — Health checks
 
-Spring Boot Actuator expone los probes estándar en el mismo puerto de la aplicación, fuera de `/api` y sin el envelope `ApiResponse`.
+Spring Boot Actuator expone los probes estándar en el **puerto de management** (`8081`), fuera de `/api` y sin el envelope `ApiResponse`. En `:8080` esos paths devuelven 404: el plano de gestión no se publica.
 
 | Endpoint | Propósito | Respuesta |
 |---|---|---|
 | `GET /actuator/health` | Salud agregada | `200 {"status":"UP"}` / `503 {"status":"DOWN"}` |
 | `GET /actuator/health/liveness` | El proceso está vivo | `200 UP` / `503 DOWN` |
 | `GET /actuator/health/readiness` | Puede recibir tráfico (proceso + PostgreSQL) | `200 UP` / `503 DOWN` |
+| `GET /actuator/prometheus` | Métricas en formato Prometheus (scrape) | `200` texto |
 
 ```bash
-curl -i http://localhost:8080/actuator/health
-curl -i http://localhost:8080/actuator/health/readiness
+curl -i http://localhost:8081/actuator/health
+curl -i http://localhost:8081/actuator/health/readiness
 ```
 
-Solo se expone `health`; `env`, `configprops`, `beans` y el resto quedan deshabilitados. `readiness` devuelve `503` mientras corren las migraciones de Liquibase o si PostgreSQL no responde. Los tres endpoints también aparecen en Swagger UI bajo la etiqueta **Observabilidad**.
+`/actuator/prometheus` (mismo puerto) expone las métricas de Micrometer: HTTP, pool de Hikari,
+JVM, Tomcat y eventos de Logback. Está listo para que Prometheus lo scrapee.
+
+Se exponen `health`, `metrics` y `prometheus`; `env`, `configprops`, `beans` y el resto quedan deshabilitados. `readiness` devuelve `503` mientras corren las migraciones de Liquibase o si PostgreSQL no responde. Los endpoints de Actuator (health y prometheus) aparecen en Swagger UI bajo la etiqueta **Observabilidad**.
 
 ---
 
@@ -320,7 +356,7 @@ Las imágenes de producto se guardan en **Amazon S3**. El backend genera **presi
    (`PATCH /api/product-images/{id}/processed`). El cliente confirma la subida en el backend
    para registrar la imagen.
 
-La configuración vive en `application.yml` bajo `app.aws.*` y se alimenta de `.env` en desarrollo. Las variables son `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_S3_BUCKET_NAME`, `AWS_S3_PUBLIC_URL` y `AWS_S3_PRESIGNED_EXPIRATION` (15 minutos por defecto); los valores de ejemplo están en [`.env.example`](.env.example). El acceso IAM se limita a `s3:PutObject`, `s3:GetObject` y `s3:DeleteObject` sobre `/products/*`. Las credenciales **nunca** se versionan ni se hardcodean.
+La configuración vive en `application.yml` bajo `app.aws.*` y se alimenta de `.env` en desarrollo. Las variables son `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_S3_BUCKET_NAME`, `AWS_S3_PUBLIC_URL` y `AWS_S3_PRESIGNED_EXPIRATION` (15 minutos por defecto); el catálogo está en [`docs/operations/configuration.md`](docs/operations/configuration.md) y los valores de ejemplo en [`.env.example`](.env.example). El acceso IAM se limita a `s3:PutObject`, `s3:GetObject` y `s3:DeleteObject` sobre `/products/*`. Las credenciales **nunca** se versionan ni se hardcodean.
 
 ---
 
@@ -337,7 +373,7 @@ La lógica vive en `terraform/modules/image-processing`; el bucket de state remo
 
 **Recursos principales:** bucket S3 de imágenes, cola SQS + Dead Letter Queue, Lambda Node.js 22 (ARM64), rol y política IAM de mínimo privilegio, y logs/métricas/alarmas en CloudWatch.
 
-Cada entorno usa su propio `terraform.tfvars` (ignorado por Git), basado en `terraform.tfvars.example`. Las variables relevantes son `backend_api_url`, `internal_api_key`, `allowed_origins`, `webp_quality`, `sns_topic_arn` y `log_retention_days`.
+Cada entorno usa su propio `terraform.tfvars` (ignorado por Git), basado en `terraform.tfvars.example`. Las variables relevantes son `backend_api_url`, `internal_api_key`, `allowed_origins`, `webp_quality`, `alarm_emails` y `log_retention_days`.
 
 Los comandos de arranque están en [Cómo iniciar](#-cómo-iniciar); el flujo completo, variables y consideraciones de importación están en [`terraform/README.md`](terraform/README.md).
 
@@ -354,6 +390,11 @@ make test-backend-coverage # suite + reporte y umbral JaCoCo (85/75)
 make test-frontend         # Vitest, sin watch
 make test                  # backend + frontend
 
+# E2E (Playwright + backend real; requiere :8080 libre)
+make e2e-up                # PostgreSQL E2E en :5433
+make test-e2e              # backend E2E + Playwright
+make e2e-reset             # borra el volumen E2E y vuelve al seed
+
 # Todos los tests del backend
 ./gradlew test
 
@@ -367,17 +408,25 @@ make test                  # backend + frontend
 
 Los tests de integración usan **Testcontainers**, que levanta un PostgreSQL real en Docker. Docker debe estar corriendo o los tests fallan con error de conexión.
 
-> JaCoCo está configurado (0.8.16) con umbral **85% líneas / 75% ramas** y excluye `*MapperImpl` (código generado). Cobertura actual del backend: **95.7% de líneas** y **85.9% de ramas** (ver [`docs/testing.md`](docs/testing.md)).
+> JaCoCo está configurado (0.8.16) con umbral **85% líneas / 75% ramas** y excluye `*MapperImpl` (código generado). Cobertura actual del backend: **95.9% de líneas** y **85.6% de ramas** (ver [`docs/backend/testing.md`](docs/backend/testing.md)).
 
 Suites actuales: **322 tests definidos, 322 ejecutados, 0 fallos** — 245 unitarios, 44 de contrato HTTP, 32 de integración y 1 smoke. Docker solo lo necesita la suite de integración, pero `./gradlew test` la incluye, así que el comando completo requiere Docker.
 
 CI de backend: [`.github/workflows/backend-ci.yml`](.github/workflows/backend-ci.yml) ejecuta tests y cobertura en cada push/PR que toque el backend.
 
+La suite E2E ([`frontend/e2e/`](frontend/e2e/)) usa Playwright contra el backend real con una
+PostgreSQL aislada en `:5433` (`compose.e2e.yml`) y datos del seed de desarrollo. Cubre 6 flujos y
+17 tests: login/logout, navegación por rol, dashboard, listados, edición de producto e inventario.
+El flujo de imágenes/S3 queda fuera a propósito. CI:
+[`.github/workflows/frontend-e2e.yml`](.github/workflows/frontend-e2e.yml) en nightly, manual y PRs
+con la label `run-e2e`; ver [`docs/frontend/testing.md`](docs/frontend/testing.md) y
+[`docs/adr/0019`](docs/adr/0019-pruebas-e2e-playwright.md).
+
 La cobertura de ambas capas se publica en [Codecov](https://app.codecov.io/gh/afperdomo2/bodegatech) con OIDC (sin secretos). Los badges de cobertura del README reflejan la rama `main`.
 
 > Codecov mide distinto: cuenta las líneas **parcialmente** cubiertas (ramas a medias) como no cubiertas, por eso sus cifras quedan por debajo de las de JaCoCo/Vitest. Ver [`docs/adr/0018`](docs/adr/0018-target-auto-en-codecov.md).
 
-El inventario por suite, las convenciones, la cobertura y la deuda conocida están en [`docs/testing.md`](docs/testing.md).
+El inventario por suite, las convenciones, la cobertura y la deuda conocida están en [`docs/backend/testing.md`](docs/backend/testing.md).
 
 ---
 
@@ -388,14 +437,10 @@ El inventario por suite, las convenciones, la cobertura y la deuda conocida est�
 | [`RUNBOOK.md`](RUNBOOK.md) | Operación e incidentes: diagnóstico y recuperación |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Ramas, commits, tests y proceso de PR |
 | [`LICENSE.md`](LICENSE.md) | Licencia PolyForm Noncommercial 1.0.0 |
-| [`docs/architecture.md`](docs/architecture.md) | Arquitectura, carpetas, perfiles y migraciones |
+| [`docs/README.md`](docs/README.md) | Mapa de la documentación: por tarea, por tema y fuente de verdad |
+| [`docs/architecture.md`](docs/architecture.md) | Arquitectura general, stack, flujos y AWS |
 | [`docs/adr/`](docs/adr/README.md) | Decisiones de arquitectura: contexto, alternativas y consecuencias |
-| [`docs/database.md`](docs/database.md) | Modelo entidad-relación, tablas, índices y reglas de datos |
-| [`docs/backend.md`](docs/backend.md) | Spring Boot, JPA, servicios, controladores, índices |
-| [`docs/testing.md`](docs/testing.md) | Inventario de suites, convenciones, cobertura y deuda conocida |
-| [`docs/frontend.md`](docs/frontend.md) | Angular, signals, Tailwind, testing y skills |
-| [`docs/api-conventions.md`](docs/api-conventions.md) | Convenciones REST (en errores y paginación manda el código actual) |
-| [`docs/deployment.md`](docs/deployment.md) | Build, Docker, variables de producción y CI |
+| [`docs/operations/deployment.md`](docs/operations/deployment.md) | Build, Docker, despliegue y CI |
 | [`terraform/README.md`](terraform/README.md) | Infraestructura AWS en detalle |
 | [`AGENTS.md`](AGENTS.md) | Reglas de trabajo para agentes y contexto del proyecto |
 

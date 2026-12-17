@@ -3,7 +3,7 @@
 - **Estado:** Aceptada
 - **Fecha:** 2026-12-01
 - **Decisores:** Equipo BodegaTech
-- **Relacionado:** ADR-0002 (Liquibase + `ddl-auto: validate`), ADR-0010 (sesión `HttpOnly`), [`deployment.md`](../deployment.md)
+- **Relacionado:** ADR-0002 (Liquibase + `ddl-auto: validate`), ADR-0010 (sesión `HttpOnly`), [`operations/deployment.md`](../operations/deployment.md)
 
 ## Contexto
 
@@ -59,5 +59,5 @@ Concretamente:
 ## Referencias
 
 - [The Twelve-Factor App — III. Config](https://12factor.net/config)
-- [`../../docs/deployment.md`](../deployment.md) — variables obligatorias por perfil
+- [`../../docs/operations/deployment.md`](../operations/deployment.md) — variables obligatorias por perfil
 - [`../../.env.example`](../../.env.example) — contrato de configuración local

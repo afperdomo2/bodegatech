@@ -13,8 +13,12 @@ export class ApiService {
     return this.http.get<T>(`${this.config.apiUrl()}${endpoint}`);
   }
 
-  post<T, B = unknown>(endpoint: string, body: B) {
-    return this.http.post<T>(`${this.config.apiUrl()}${endpoint}`, body);
+  post<T, B = unknown>(endpoint: string, body: B, headers?: Record<string, string>) {
+    return this.http.post<T>(
+      `${this.config.apiUrl()}${endpoint}`,
+      body,
+      headers ? { headers } : {},
+    );
   }
 
   put<T, B = unknown>(endpoint: string, body: B) {

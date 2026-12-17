@@ -1,0 +1,42 @@
+# STAGING · copia a terraform.tfvars (gitignored); no reutilices valores de dev ni prod.
+# terraform init -> terraform plan -out=staging.tfplan -> revisar -> apply.
+
+# [obligatoria] Dominio público de la app (SPA y API en el mismo origen), SIN esquema.
+domain_name = "staging.example.com"
+
+# [obligatoria] Zona de Cloudflare que contiene el dominio y token con permisos DNS.
+# El token necesita Zone:DNS:Edit y Zone:Zone:Read. NO versionar.
+cloudflare_zone_id   = "REEMPLAZAR_POR_ZONE_ID"
+cloudflare_api_token = "REEMPLAZAR_POR_API_TOKEN"
+
+# Staging va DNS-only para validar el ALB directo; prod puede ir proxied.
+cloudflare_proxied = false
+
+# [obligatoria] Secreto propio de staging, distinto de dev y prod.
+# Debe coincidir con API_KEY del backend de staging; guárdalo en un gestor de secretos.
+internal_api_key = "REEMPLAZAR_POR_SECRETO_DE_STAGING"
+
+# Red y tamaño del laboratorio.
+region             = "us-east-2"
+vpc_cidr           = "10.20.0.0/16"
+db_instance_class  = "db.t4g.micro"
+desired_count      = 1
+api_image_tag      = "latest"
+spa_image_tag      = "latest"
+
+# Calidad WebP 1-100.
+webp_quality = 80
+
+# Emails que reciben las alarmas (dato personal: NO versionar).
+alarm_emails = []
+
+# Retención de logs en CloudWatch (días).
+log_retention_days = 14
+
+# Bootstrap del primer ADMIN: activar una vez, arrancar y volver a false.
+admin_bootstrap_enabled = false
+admin_name              = "Administrador"
+admin_email             = ""
+
+# org_name = "afperdomocorp"    # bucket: {org}-{project}-staging-uploads
+# project_name = "bodegatech"

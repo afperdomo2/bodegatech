@@ -48,6 +48,9 @@ out/
 .kiro/
 .qwen/
 
+# Sesiones de Tomcat serializadas en dev (server.servlet.session.store-dir)
+.sessions/
+
 # Node (lambda del módulo de Terraform)
 node_modules/
 
@@ -90,5 +93,12 @@ tfplan
 terraform.rc
 
 **/lambda_function_payload.zip
+
+# Logs locales (dev) que consume Alloy hacia Loki
+logs/
+
+# Python (receptor de alertas de observabilidad)
+__pycache__/
+*.pyc
 
 # End of https://www.toptal.com/developers/gitignore/api/terraform

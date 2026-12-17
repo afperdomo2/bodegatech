@@ -24,6 +24,7 @@ import java.util.UUID;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -101,6 +102,59 @@ class ProductApiContractTest {
                 .andExpect(jsonPath("$.data.items").isEmpty());
 
         verify(productService).findAllProducts(any(), isNull(), eq("laptop"));
+    }
+
+    @Test
+    void listProductsRejectsNonNumericPage() throws Exception {
+        mockMvc.perform(get(BASE_PATH).param("page", "abc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type").value("https://bodegatech.com/errors/validation-error"))
+                .andExpect(jsonPath("$.errors.page")
+                        .value("Valor 'abc' inválido. Se esperaba un número entero"));
+    }
+
+    @Test
+    void listProductsRejectsPageBelowOne() throws Exception {
+        mockMvc.perform(get(BASE_PATH).param("page", "0"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.page").exists());
+    }
+
+    @Test
+    void listProductsRejectsSizeOutOfRange() throws Exception {
+        mockMvc.perform(get(BASE_PATH).param("size", "0"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.size").exists());
+
+        mockMvc.perform(get(BASE_PATH).param("size", "101"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.size").exists());
+    }
+
+    @Test
+    void listProductsRejectsUnknownSortField() throws Exception {
+        mockMvc.perform(get(BASE_PATH).param("sortBy", "bogus"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.sortBy")
+                        .value("El parámetro 'sortBy' debe ser uno de: createdAt, name, salePrice"));
+    }
+
+    @Test
+    void listProductsRejectsUnknownDirection() throws Exception {
+        mockMvc.perform(get(BASE_PATH).param("direction", "sideways"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.direction")
+                        .value("Valor 'sideways' inválido. Se esperaba uno de: ASC, DESC"));
+    }
+
+    @Test
+    void listProductsAcceptsLowercaseDirection() throws Exception {
+        when(productService.findAllProducts(any(), isNull(), any()))
+                .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 10), 0));
+
+        mockMvc.perform(get(BASE_PATH).param("direction", "asc"))
+                .andExpect(status().isOk());
     }
 
     @Test
@@ -256,5 +310,72 @@ class ProductApiContractTest {
                 .andExpect(jsonPath("$.data.total").value(10))
                 .andExpect(jsonPath("$.data.active").value(8))
                 .andExpect(jsonPath("$.data.inactive").value(2));
+    }
+
+    @Test
+    void createProductWithTooLongNameReturnsBadRequest() throws Exception {
+        String body = """
+                {
+                  "name": "%s",
+                  "salePrice": 1500.00,
+                  "costPrice": 800.00,
+                  "categoryId": "%s",
+                  "unitId": "%s"
+                }
+                """.formatted("x".repeat(256), UUID.randomUUID(), UUID.randomUUID());
+
+        mockMvc.perform(post(BASE_PATH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errors.name").exists());
+
+        verify(productService, never()).createProduct(any());
+    }
+
+    @Test
+    void createProductWithTooLongBarcodeReturnsBadRequest() throws Exception {
+        String body = """
+                {
+                  "name": "Laptop Dell",
+                  "salePrice": 1500.00,
+                  "costPrice": 800.00,
+                  "categoryId": "%s",
+                  "unitId": "%s",
+                  "barcode": "%s"
+                }
+                """.formatted(UUID.randomUUID(), UUID.randomUUID(), "1".repeat(101));
+
+        mockMvc.perform(post(BASE_PATH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.barcode").exists());
+
+        verify(productService, never()).createProduct(any());
+    }
+
+    @Test
+    void createProductWithUnknownFieldReturnsBadRequest() throws Exception {
+        String body = """
+                {
+                  "name": "Laptop Dell",
+                  "salePrice": 1500.00,
+                  "costPrice": 800.00,
+                  "categoryId": "%s",
+                  "unitId": "%s",
+                  "campoInventado": true
+                }
+                """.formatted(UUID.randomUUID(), UUID.randomUUID());
+
+        mockMvc.perform(post(BASE_PATH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errors.campoInventado").exists());
+
+        verify(productService, never()).createProduct(any());
     }
 }

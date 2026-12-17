@@ -62,7 +62,7 @@ describe('InventoryComponent', () => {
     state = createStateMock();
     warehouseGetAll = vi
       .fn()
-      .mockReturnValue(of(pagedOk([warehouse()], { pageSize: 200, totalElements: 1 })));
+      .mockReturnValue(of(pagedOk([warehouse()], { pageSize: 100, totalElements: 1 })));
 
     await TestBed.configureTestingModule({
       imports: [InventoryComponent],
@@ -136,7 +136,7 @@ describe('InventoryComponent', () => {
   it('carga la lista de bodegas para el filtro al iniciar', async () => {
     const fixture = await setup();
 
-    expect(warehouseGetAll).toHaveBeenCalledWith(1, 200);
+    expect(warehouseGetAll).toHaveBeenCalledWith(1, 100);
     expect(fixture.componentInstance.warehouses()).toHaveLength(1);
   });
 

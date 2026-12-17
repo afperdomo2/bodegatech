@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import type { ComponentFixture } from '@angular/core/testing';
 import { inventory } from '../../../../../testing/fixtures';
 import type { InventoryDto } from '../../../../core/models/responses/inventory.responses';
+import { AuthService } from '../../../../core/auth/auth.service';
 import { InventoryDetailModalComponent } from './inventory-detail-modal.component';
 
 @Component({
@@ -27,8 +28,19 @@ class HostComponent implements AfterViewInit {
 }
 
 describe('InventoryDetailModalComponent', () => {
+  const canViewCosts = signal(false);
+
   beforeEach(async () => {
-    await TestBed.configureTestingModule({ imports: [HostComponent] }).compileComponents();
+    canViewCosts.set(false);
+    await TestBed.configureTestingModule({
+      imports: [HostComponent],
+      providers: [
+        {
+          provide: AuthService,
+          useValue: { can: (permission: string) => permission === 'costs:read' && canViewCosts() },
+        },
+      ],
+    }).compileComponents();
   });
 
   function setup(): {
@@ -75,6 +87,25 @@ describe('InventoryDetailModalComponent', () => {
     fixture.detectChanges();
 
     expect(host.textContent).toContain('Stock bajo');
+  });
+
+  it('oculta el precio de costo a un rol sin permiso', () => {
+    const { fixture, host } = setup();
+
+    fixture.componentInstance.detail.set(inventory());
+    fixture.detectChanges();
+
+    expect(host.textContent).not.toContain('Precio costo');
+  });
+
+  it('muestra el precio de costo a un rol con permiso', () => {
+    canViewCosts.set(true);
+    const { fixture, host } = setup();
+
+    fixture.componentInstance.detail.set(inventory());
+    fixture.detectChanges();
+
+    expect(host.textContent).toContain('Precio costo');
   });
 
   it('indica que no hay movimientos cuando el detalle no registra fecha', () => {

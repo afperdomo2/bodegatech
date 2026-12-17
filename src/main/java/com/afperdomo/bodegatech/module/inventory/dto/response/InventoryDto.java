@@ -1,5 +1,6 @@
 package com.afperdomo.bodegatech.module.inventory.dto.response;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -62,7 +63,8 @@ public class InventoryDto {
         @Schema(description = "Precio de venta", example = "25.9900")
         private BigDecimal salePrice;
 
-        @Schema(description = "Precio de costo", example = "12.5000")
+        @Schema(description = "Precio de costo (se omite para OPERADOR)", example = "12.5000")
+        @JsonInclude(JsonInclude.Include.NON_NULL)
         private BigDecimal costPrice;
 
         @Schema(description = "Stock mínimo", example = "20.0000")

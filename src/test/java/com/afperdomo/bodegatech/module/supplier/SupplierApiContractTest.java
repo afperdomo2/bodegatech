@@ -18,6 +18,8 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -132,5 +134,28 @@ class SupplierApiContractTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.id").value(supplierId.toString()))
                 .andExpect(jsonPath("$.data.nit").value("900123456"));
+    }
+
+    @Test
+    void createSupplierWithTooLongPhoneReturnsBadRequest() throws Exception {
+        String body = """
+                {
+                  "name": "Proveedor ABC",
+                  "nit": "900123456",
+                  "contactName": "Ana Pérez",
+                  "email": "ana@proveedor.com",
+                  "phone": "%s",
+                  "address": "Calle 1 # 2-3"
+                }
+                """.formatted("3".repeat(31));
+
+        mockMvc.perform(post(BASE_PATH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errors.phone").exists());
+
+        verify(supplierService, never()).createSupplier(any());
     }
 }

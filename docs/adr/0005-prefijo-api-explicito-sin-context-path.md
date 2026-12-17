@@ -3,7 +3,7 @@
 - **Estado:** Aceptada
 - **Fecha:** 2026-11-30 (reconstruido a posteriori)
 - **Decisores:** Equipo BodegaTech
-- **Relacionado:** [`../architecture.md`](../architecture.md), [`../api-conventions.md`](../api-conventions.md)
+- **Relacionado:** [`../architecture.md`](../architecture.md), [`../api-conventions.md`](../backend/api-conventions.md)
 
 ## Contexto
 
@@ -45,5 +45,5 @@ Ejemplos: `@RequestMapping("/api/products")`, `@RequestMapping("/api/products/{p
 
 ## Referencias
 
-- [`../api-conventions.md`](../api-conventions.md)
+- [`../api-conventions.md`](../backend/api-conventions.md)
 - [`AGENTS.md` → Trampa 12](../../AGENTS.md)

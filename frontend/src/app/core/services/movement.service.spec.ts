@@ -48,7 +48,22 @@ describe('MovementService', () => {
 
     service.create(request).subscribe();
 
-    expect(api.post).toHaveBeenCalledWith('/movements', request);
+    expect(api.post).toHaveBeenCalledWith('/movements', request, undefined);
+  });
+
+  it('create envía la clave de idempotencia cuando se indica', () => {
+    const request = {
+      type: MovementType.PURCHASE_ENTRY,
+      warehouseId: 'wh-1',
+      details: [{ productId: 'prod-1', quantity: 5 }],
+    };
+    api.post.mockReturnValue(of(ok(movement())));
+
+    service.create(request, 'clave-1').subscribe();
+
+    expect(api.post).toHaveBeenCalledWith('/movements', request, {
+      'Idempotency-Key': 'clave-1',
+    });
   });
 
   it('getById consulta el detalle del movimiento', () => {

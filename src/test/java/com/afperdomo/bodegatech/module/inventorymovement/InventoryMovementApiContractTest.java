@@ -19,6 +19,7 @@ import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -67,6 +68,7 @@ class InventoryMovementApiContractTest {
                 """.formatted(UUID.randomUUID(), UUID.randomUUID());
 
         mockMvc.perform(post(BASE_PATH)
+                        .header("Idempotency-Key", UUID.randomUUID().toString())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isCreated())
@@ -94,6 +96,7 @@ class InventoryMovementApiContractTest {
                 """.formatted(UUID.randomUUID(), UUID.randomUUID());
 
         mockMvc.perform(post(BASE_PATH)
+                        .header("Idempotency-Key", UUID.randomUUID().toString())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isConflict())
@@ -101,6 +104,46 @@ class InventoryMovementApiContractTest {
                 .andExpect(jsonPath("$.type").value("https://bodegatech.com/errors/conflict"))
                 .andExpect(jsonPath("$.detail").value(
                         org.hamcrest.Matchers.containsString("Stock insuficiente")));
+    }
+
+    @Test
+    void createMovementWithoutIdempotencyKeyReturnsBadRequest() throws Exception {
+        String body = """
+                {
+                  "type": "PURCHASE_ENTRY",
+                  "warehouseId": "%s",
+                  "details": [{"productId": "%s", "quantity": 1}]
+                }
+                """.formatted(UUID.randomUUID(), UUID.randomUUID());
+
+        mockMvc.perform(post(BASE_PATH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errors['Idempotency-Key']").exists());
+
+        verify(movementService, never()).createMovement(any());
+    }
+
+    @Test
+    void createMovementWithMalformedIdempotencyKeyReturnsBadRequest() throws Exception {
+        String body = """
+                {
+                  "type": "PURCHASE_ENTRY",
+                  "warehouseId": "%s",
+                  "details": [{"productId": "%s", "quantity": 1}]
+                }
+                """.formatted(UUID.randomUUID(), UUID.randomUUID());
+
+        mockMvc.perform(post(BASE_PATH)
+                        .header("Idempotency-Key", "no vale con espacios")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors['Idempotency-Key']").exists());
+
+        verify(movementService, never()).createMovement(any());
     }
 
     @Test
@@ -131,5 +174,27 @@ class InventoryMovementApiContractTest {
                 .andExpect(jsonPath("$.data.items").isEmpty());
 
         verify(movementService).findAll(any(), eq("fac-001"));
+    }
+
+    @Test
+    void createMovementWithTooLongObservationsReturnsBadRequest() throws Exception {
+        String body = """
+                {
+                  "type": "PURCHASE_ENTRY",
+                  "warehouseId": "%s",
+                  "observations": "%s",
+                  "details": [{"productId": "%s", "quantity": 1}]
+                }
+                """.formatted(UUID.randomUUID(), "o".repeat(2001), UUID.randomUUID());
+
+        mockMvc.perform(post(BASE_PATH)
+                        .header("Idempotency-Key", "test-key")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errors.observations").exists());
+
+        verify(movementService, never()).createMovement(any());
     }
 }

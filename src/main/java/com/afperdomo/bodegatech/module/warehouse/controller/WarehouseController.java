@@ -5,6 +5,8 @@ import com.afperdomo.bodegatech.common.response.PagedResponse;
 import com.afperdomo.bodegatech.common.response.StatusStatsDto;
 import com.afperdomo.bodegatech.common.util.Pagination;
 import com.afperdomo.bodegatech.common.util.Sorting;
+import com.afperdomo.bodegatech.config.openapi.ApiAccess;
+import com.afperdomo.bodegatech.module.user.enums.UserRole;
 import com.afperdomo.bodegatech.module.warehouse.dto.request.CreateWarehouseRequest;
 import com.afperdomo.bodegatech.module.warehouse.dto.request.UpdateWarehouseRequest;
 import com.afperdomo.bodegatech.module.warehouse.dto.response.WarehouseDto;
@@ -21,6 +23,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Set;
@@ -38,6 +41,8 @@ public class WarehouseController {
     private final WarehouseService warehouseService;
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN','SUPERVISOR','OPERADOR','CONSULTOR')")
+    @ApiAccess(roles = {UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.OPERADOR, UserRole.CONSULTOR})
     @Operation(summary = "Listar todas las bodegas", description = "Obtiene una lista de bodegas con filtro opcional por estado (activas/inactivas).")
     @ApiResponses(value = {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Lista de bodegas obtenida exitosamente"),
@@ -62,6 +67,8 @@ public class WarehouseController {
     }
 
     @GetMapping("/stats")
+    @PreAuthorize("hasAnyRole('ADMIN','SUPERVISOR','OPERADOR','CONSULTOR')")
+    @ApiAccess(roles = {UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.OPERADOR, UserRole.CONSULTOR})
     @Operation(summary = "Estadísticas de bodegas", description = "Devuelve el total y los conteos por estado.")
     @ApiResponses(value = {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Estadísticas obtenidas exitosamente"),
@@ -72,6 +79,8 @@ public class WarehouseController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN','SUPERVISOR','OPERADOR','CONSULTOR')")
+    @ApiAccess(roles = {UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.OPERADOR, UserRole.CONSULTOR})
     @Operation(summary = "Obtener bodega por ID", description = "Obtiene los detalles de una bodega específica")
     @ApiResponses(value = {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Bodega encontrada"),
@@ -86,6 +95,8 @@ public class WarehouseController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
+    @ApiAccess(roles = UserRole.ADMIN)
     @Operation(summary = "Crear nueva bodega", description = "Crea una nueva bodega")
     @ApiResponses(value = {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Bodega creada exitosamente"),
@@ -102,6 +113,8 @@ public class WarehouseController {
     }
 
     @PatchMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    @ApiAccess(roles = UserRole.ADMIN)
     @Operation(summary = "Actualizar bodega parcialmente", description = "Actualiza los campos indicados de una bodega existente.")
     @ApiResponses(value = {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Bodega actualizada exitosamente"),
@@ -120,6 +133,8 @@ public class WarehouseController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    @ApiAccess(roles = UserRole.ADMIN)
     @Operation(summary = "Eliminar bodega", description = "Elimina una bodega existente")
     @ApiResponses(value = {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "204", description = "Bodega eliminada exitosamente"),

@@ -3,6 +3,7 @@ package com.afperdomo.bodegatech.module.product.dto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -23,6 +24,8 @@ import java.util.List;
 public class PresignedUrlRequest {
 
     @NotEmpty(message = "La lista de nombres de archivo no puede estar vacía")
+    @Size(max = 20, message = "No se pueden pedir más de 20 URLs a la vez")
     @Schema(description = "Lista de nombres de archivo a subir", example = "[\"foto1.jpg\", \"foto2.png\"]")
-    private List<@NotBlank(message = "El nombre del archivo no puede estar en blanco") String> fileNames;
+    private List<@NotBlank(message = "El nombre del archivo no puede estar en blanco")
+            @Size(max = 255, message = "El nombre del archivo no puede superar los 255 caracteres") String> fileNames;
 }

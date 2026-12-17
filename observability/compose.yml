@@ -1,0 +1,130 @@
+name: bodegatech-observability
+
+# Stack local de observabilidad. Es un proyecto de Compose aparte del de la app:
+# `make up` sigue levantando solo PostgreSQL y `make reset` no borra este histórico.
+#
+# Prerrequisito: el backend debe escuchar Actuator en 0.0.0.0 para que el
+# contenedor lo alcance -> `make backend-obs`.
+
+services:
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+      - --web.enable-lifecycle
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./prometheus:/etc/prometheus:ro
+      - prometheus_data:/prometheus
+    extra_hosts:
+      # Linux: resuelve host.docker.internal al host real para scrapear :8081.
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - alertmanager
+    networks:
+      - observability
+
+  alertmanager:
+    image: prom/alertmanager:v0.35.1
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+    ports:
+      - "127.0.0.1:9093:9093"
+    volumes:
+      - ./alertmanager:/etc/alertmanager:ro
+      - alertmanager_data:/alertmanager
+    depends_on:
+      - alert-sink
+      - mailpit
+    networks:
+      - observability
+
+  # Recibe el webhook de Alertmanager y lo escribe en el log. Sustituye al
+  # email/Slack hasta el paso de alertas definitivas.
+  alert-sink:
+    image: python:3.13-alpine
+    command: ["python", "/app/sink.py"]
+    volumes:
+      - ./alert-sink:/app:ro
+    networks:
+      - observability
+
+  # Buzón SMTP de desarrollo: Alertmanager envía el email y se ve en su UI.
+  mailpit:
+    image: axllent/mailpit:v1.34.1
+    ports:
+      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"
+    networks:
+      - observability
+
+  loki:
+    image: grafana/loki:3.7.11
+    command:
+      - -config.file=/etc/loki/loki-config.yml
+    ports:
+      - "127.0.0.1:3100:3100"
+    volumes:
+      - ./loki:/etc/loki:ro
+      - loki_data:/loki
+    networks:
+      - observability
+
+  # Lee logs/bodegatech.json (que escribe logback en dev) y lo empuja a Loki.
+  alloy:
+    image: grafana/alloy:v1.22.0
+    command:
+      - run
+      - /etc/alloy/config.alloy
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+    ports:
+      - "127.0.0.1:12345:12345"
+    volumes:
+      - ./alloy:/etc/alloy:ro
+      - ../logs:/var/log/bodegatech:ro
+      - alloy_data:/var/lib/alloy
+    depends_on:
+      - loki
+    networks:
+      - observability
+
+  grafana:
+    image: grafana/grafana:13.3.2
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      # Grafana 13 instala/actualiza los datasources empaquetados como plugins
+      # en cada arranque. Un salto de versión a media sesión (loki 13.2.5 ->
+      # 13.2.6) deja al navegador con el bundle viejo y Explore muere con
+      # ChunkLoadError. Fijamos Loki y desactivamos el auto-update del resto.
+      GF_PLUGINS_PREINSTALL_AUTO_UPDATE: "false"
+      GF_PLUGINS_PREINSTALL_SYNC: "loki@13.2.6"
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+      - loki
+    networks:
+      - observability
+
+volumes:
+  prometheus_data:
+  alertmanager_data:
+  grafana_data:
+  loki_data:
+  alloy_data:
+
+networks:
+  observability:
+    driver: bridge

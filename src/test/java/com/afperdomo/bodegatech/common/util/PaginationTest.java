@@ -1,10 +1,12 @@
 package com.afperdomo.bodegatech.common.util;
 
+import com.afperdomo.bodegatech.common.exception.InvalidRequestException;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Tests unitarios de {@link Pagination}, sin contexto de Spring.
@@ -28,8 +30,35 @@ class PaginationTest {
     }
 
     @Test
-    void zeroOrNegativePageFallsBackToFirstPage() {
-        assertThat(Pagination.toPageable(0, 10, SORT).getPageNumber()).isZero();
-        assertThat(Pagination.toPageable(-5, 10, SORT).getPageNumber()).isZero();
+    void maxPageSizeIsAccepted() {
+        assertThat(Pagination.toPageable(1, Pagination.MAX_PAGE_SIZE, SORT).getPageSize())
+                .isEqualTo(Pagination.MAX_PAGE_SIZE);
+    }
+
+    @Test
+    void pageBelowOneIsRejected() {
+        assertThatThrownBy(() -> Pagination.toPageable(0, 10, SORT))
+                .isInstanceOf(InvalidRequestException.class)
+                .hasMessageContaining("page");
+        assertThatThrownBy(() -> Pagination.toPageable(-5, 10, SORT))
+                .isInstanceOf(InvalidRequestException.class)
+                .hasMessageContaining("page");
+    }
+
+    @Test
+    void sizeBelowOneIsRejected() {
+        assertThatThrownBy(() -> Pagination.toPageable(1, 0, SORT))
+                .isInstanceOf(InvalidRequestException.class)
+                .hasMessageContaining("size");
+        assertThatThrownBy(() -> Pagination.toPageable(1, -2, SORT))
+                .isInstanceOf(InvalidRequestException.class)
+                .hasMessageContaining("size");
+    }
+
+    @Test
+    void sizeAboveMaximumIsRejected() {
+        assertThatThrownBy(() -> Pagination.toPageable(1, Pagination.MAX_PAGE_SIZE + 1, SORT))
+                .isInstanceOf(InvalidRequestException.class)
+                .hasMessageContaining("size");
     }
 }

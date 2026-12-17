@@ -2,11 +2,13 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  inject,
   input,
   type TemplateRef,
   ViewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { AuthService } from '../../../../core/auth/auth.service';
 import type { InventoryDto } from '../../../../core/models/responses/inventory.responses';
 import { ImageThumbnail } from '../../../../shared/components/image-thumbnail/image-thumbnail';
 import { Skeleton } from '../../../../shared/components/skeleton/skeleton';
@@ -78,12 +80,14 @@ import {
                     formatCurrency(detail()!.product.salePrice)
                   }}</span>
                 </div>
-                <div class="flex justify-between">
-                  <span class="text-on-surface-variant">Precio costo</span>
-                  <span class="text-on-surface">{{
-                    formatCurrency(detail()!.product.costPrice)
-                  }}</span>
-                </div>
+                @if (canViewCosts()) {
+                  <div class="flex justify-between">
+                    <span class="text-on-surface-variant">Precio costo</span>
+                    <span class="text-on-surface">{{
+                      formatCurrency(detail()!.product.costPrice)
+                    }}</span>
+                  </div>
+                }
                 <div class="flex justify-between">
                   <span class="text-on-surface-variant">Stock mínimo</span>
                   <span class="text-on-surface">{{ detail()!.product.minStock }}</span>
@@ -173,8 +177,12 @@ import {
 export class InventoryDetailModalComponent {
   @ViewChild('detailTemplate') templateRef!: TemplateRef<unknown>;
 
+  private readonly auth = inject(AuthService);
+
   detail = input<InventoryDto | null>(null);
   isLoading = input(false);
+
+  readonly canViewCosts = computed(() => this.auth.can('costs:read'));
 
   lastMovementAt = computed(() => {
     const d = this.detail();
@@ -187,7 +195,10 @@ export class InventoryDetailModalComponent {
     return lastMovementAt ? this.formatFullDate(lastMovementAt) : '';
   });
 
-  formatCurrency(value: number): string {
+  formatCurrency(value: number | null | undefined): string {
+    if (value === null || value === undefined) {
+      return '—';
+    }
     return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP' }).format(value);
   }
 

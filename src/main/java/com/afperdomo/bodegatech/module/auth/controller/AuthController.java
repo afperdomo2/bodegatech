@@ -1,6 +1,8 @@
 package com.afperdomo.bodegatech.module.auth.controller;
 
 import com.afperdomo.bodegatech.common.response.ApiResponse;
+import com.afperdomo.bodegatech.config.openapi.AccessScope;
+import com.afperdomo.bodegatech.config.openapi.ApiAccess;
 import com.afperdomo.bodegatech.module.auth.dto.request.ChangePasswordRequest;
 import com.afperdomo.bodegatech.module.auth.dto.request.LoginRequest;
 import com.afperdomo.bodegatech.module.auth.dto.request.RegisterRequest;
@@ -36,6 +38,7 @@ public class AuthController {
 
     @PostMapping("/register")
     @SecurityRequirements
+    @ApiAccess(scope = AccessScope.PUBLIC)
     @Operation(
             summary = "Registrar una cuenta",
             description = "Crea una cuenta con rol OPERADOR. El rol no se acepta desde el cliente.")
@@ -43,7 +46,9 @@ public class AuthController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Cuenta creada"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Datos inválidos"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Registro deshabilitado"),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Email ya registrado")
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Email ya registrado"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "429",
+                    description = "Demasiadas peticiones desde la misma IP (cabecera Retry-After)")
     })
     public ResponseEntity<ApiResponse<AuthUserDto>> register(
             @Valid @RequestBody RegisterRequest request) {
@@ -54,6 +59,7 @@ public class AuthController {
 
     @PostMapping("/login")
     @SecurityRequirements
+    @ApiAccess(scope = AccessScope.PUBLIC)
     @Operation(
             summary = "Iniciar sesión",
             description = "Valida las credenciales y crea la sesión HTTP. Si rememberMe es true, "
@@ -62,7 +68,9 @@ public class AuthController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Sesión iniciada"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Datos inválidos"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Credenciales inválidas"),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Cuenta desactivada")
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Cuenta desactivada"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "429",
+                    description = "Demasiados intentos o peticiones (cabecera Retry-After)")
     })
     public ResponseEntity<ApiResponse<AuthUserDto>> login(
             @Valid @RequestBody LoginRequest request,
@@ -74,6 +82,7 @@ public class AuthController {
 
     @GetMapping("/me")
     @SecurityRequirement(name = "sessionAuth")
+    @ApiAccess(scope = AccessScope.AUTHENTICATED)
     @Operation(summary = "Usuario autenticado", description = "Devuelve el usuario de la sesión actual.")
     @io.swagger.v3.oas.annotations.responses.ApiResponses(value = {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Usuario autenticado"),
@@ -85,6 +94,7 @@ public class AuthController {
 
     @PatchMapping("/me")
     @SecurityRequirement(name = "sessionAuth")
+    @ApiAccess(scope = AccessScope.AUTHENTICATED)
     @Operation(
             summary = "Actualizar mi perfil",
             description = "Actualiza el nombre del usuario autenticado. Email y roles solo los cambia un administrador.")
@@ -103,6 +113,7 @@ public class AuthController {
 
     @PatchMapping("/password")
     @SecurityRequirement(name = "sessionAuth")
+    @ApiAccess(scope = AccessScope.AUTHENTICATED)
     @Operation(
             summary = "Cambiar mi contraseña",
             description = "Verifica la contraseña actual, guarda la nueva y cierra las demás sesiones y tokens de remember-me.")
@@ -126,6 +137,7 @@ public class AuthController {
 
     @PostMapping("/logout")
     @SecurityRequirement(name = "sessionAuth")
+    @ApiAccess(scope = AccessScope.AUTHENTICATED)
     @Operation(summary = "Cerrar sesión", description = "Invalida la sesión y revoca el token de remember-me.")
     @io.swagger.v3.oas.annotations.responses.ApiResponses(value = {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "204", description = "Sesión cerrada"),

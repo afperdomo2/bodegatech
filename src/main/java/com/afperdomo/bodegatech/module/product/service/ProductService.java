@@ -15,8 +15,10 @@ import com.afperdomo.bodegatech.module.supplier.repository.SupplierRepository;
 import com.afperdomo.bodegatech.module.unit.entity.MeasurementUnit;
 import com.afperdomo.bodegatech.module.unit.repository.MeasurementUnitRepository;
 import com.afperdomo.bodegatech.common.exception.BusinessException;
+import com.afperdomo.bodegatech.common.exception.InvalidRequestException;
 import com.afperdomo.bodegatech.common.exception.ResourceNotFoundException;
 import com.afperdomo.bodegatech.common.response.StatusStatsDto;
+import com.afperdomo.bodegatech.common.security.CurrentUserAuthorities;
 import com.afperdomo.bodegatech.common.util.SkuGenerator;
 import com.afperdomo.bodegatech.module.product.repository.ProductSpecifications;
 import lombok.RequiredArgsConstructor;
@@ -43,6 +45,7 @@ public class ProductService {
     private final MeasurementUnitRepository measurementUnitRepository;
     private final SupplierRepository supplierRepository;
     private final ProductImageService productImageService;
+    private final CurrentUserAuthorities currentUserAuthorities;
 
     @Transactional(readOnly = true)
     public Page<ProductSummaryDto> findAllProducts(Pageable pageable, Boolean isActive, String search) {
@@ -70,7 +73,11 @@ public class ProductService {
         Product product = productRepository.findDetailById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Producto", id));
 
-        return productMapper.toDetail(product);
+        ProductDetail detail = productMapper.toDetail(product);
+        if (!currentUserAuthorities.hasAnyRole("ADMIN", "SUPERVISOR", "CONSULTOR")) {
+            detail.setCostPrice(null);
+        }
+        return detail;
     }
 
     public ProductDto createProduct(CreateProductRequest request) {
@@ -101,7 +108,7 @@ public class ProductService {
         // Validar relación minStock <= maxStock (validación cruzada, no expresable en Bean Validation)
         if (request.getMinStock() != null && request.getMaxStock() != null &&
                 request.getMinStock().compareTo(request.getMaxStock()) > 0) {
-            throw new IllegalArgumentException("Stock mínimo no puede ser mayor a stock máximo");
+            throw new InvalidRequestException("minStock", "Stock mínimo no puede ser mayor a stock máximo");
         }
 
         // Validar unicidad de barcode si se proporciona
@@ -174,7 +181,7 @@ public class ProductService {
         BigDecimal finalMaxStock = request.getMaxStock() != null ? request.getMaxStock() : product.getMaxStock();
         if (finalMinStock != null && finalMaxStock != null &&
                 finalMinStock.compareTo(finalMaxStock) > 0) {
-            throw new IllegalArgumentException("Stock mínimo no puede ser mayor a stock máximo");
+            throw new InvalidRequestException("minStock", "Stock mínimo no puede ser mayor a stock máximo");
         }
 
         // Validar unicidad de barcode si se proporciona (excluyendo el producto actual)

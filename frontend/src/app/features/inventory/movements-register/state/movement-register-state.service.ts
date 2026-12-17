@@ -36,6 +36,9 @@ export class MovementRegisterStateService {
   private _suppliers = signal<RichSelectOption[]>([]);
   private _isLoadingOptions = signal(false);
 
+  private _idempotencyKey: string | null = null;
+  private _idempotencyFingerprint: string | null = null;
+
   readonly isSubmitting = this._isSubmitting.asReadonly();
   readonly fieldErrors = this._fieldErrors.asReadonly();
   readonly generalError = this._generalError.asReadonly();
@@ -54,7 +57,7 @@ export class MovementRegisterStateService {
     this._isLoadingOptions.set(true);
     this._generalError.set(null);
 
-    this.warehouseService.getAll(1, 200, true).subscribe({
+    this.warehouseService.getAll(1, 100, true).subscribe({
       next: (response) => {
         const warehouses: RichSelectOption[] = response.data.items.map((w: WarehouseDto) => ({
           value: w.id,
@@ -68,7 +71,7 @@ export class MovementRegisterStateService {
       },
     });
 
-    this.productService.getAll(1, 200, true).subscribe({
+    this.productService.getAll(1, 100, true).subscribe({
       next: (response) => {
         const products: RichSelectOption[] = response.data.items.map((p: ProductSummaryDto) => ({
           value: p.id,
@@ -84,7 +87,7 @@ export class MovementRegisterStateService {
       },
     });
 
-    this.supplierService.getAll(1, 200, true).subscribe({
+    this.supplierService.getAll(1, 100, true).subscribe({
       next: (response) => {
         const suppliers: RichSelectOption[] = response.data.items.map((s: SupplierSummaryDto) => ({
           value: s.id,
@@ -102,12 +105,16 @@ export class MovementRegisterStateService {
   }
 
   createMovement(request: CreateMovementRequest): void {
+    if (this._isSubmitting()) return;
+
+    const idempotencyKey = this.idempotencyKeyFor(request);
     this._isSubmitting.set(true);
     this._fieldErrors.set({});
     this._generalError.set(null);
 
-    this.movementService.create(request).subscribe({
+    this.movementService.create(request, idempotencyKey).subscribe({
       next: () => {
+        this.resetIdempotencyKey();
         this._isSubmitting.set(false);
         this._fieldErrors.set({});
         this._generalError.set(null);
@@ -122,6 +129,28 @@ export class MovementRegisterStateService {
         }
       },
     });
+  }
+
+  /**
+   * Devuelve la clave de la intención actual.
+   *
+   * <p>Se conserva mientras el cuerpo no cambie: reintentar por una respuesta
+   * perdida reutiliza la clave y el backend devuelve el movimiento ya creado. Si
+   * el usuario edita el formulario se genera una clave nueva, porque es otra
+   * operación y no un reintento.
+   */
+  private idempotencyKeyFor(request: CreateMovementRequest): string {
+    const fingerprint = JSON.stringify(request);
+    if (this._idempotencyKey === null || this._idempotencyFingerprint !== fingerprint) {
+      this._idempotencyKey = crypto.randomUUID();
+      this._idempotencyFingerprint = fingerprint;
+    }
+    return this._idempotencyKey;
+  }
+
+  private resetIdempotencyKey(): void {
+    this._idempotencyKey = null;
+    this._idempotencyFingerprint = null;
   }
 
   clearErrors(): void {

@@ -30,3 +30,12 @@ management:
   endpoint:
     health:
       show-details: always
+
+server:
+  servlet:
+    session:
+      # Solo dev: Tomcat serializa las sesiones en disco al apagar y las recupera
+      # al arrancar, así un reinicio del backend no obliga a volver a entrar.
+      # En prod/staging se queda deshabilitado: ver ADR-0028.
+      persistent: ${SESSION_PERSISTENT:true}
+      store-dir: ${SESSION_STORE_DIR:${user.dir}/.sessions}

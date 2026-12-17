@@ -1,5 +1,7 @@
 # 🧾 ADRs — Registro de decisiones de arquitectura
 
+> [← Documentación](../README.md)
+
 Un **ADR** (*Architecture Decision Record*) es un documento corto que registra una decisión
 técnica importante: el contexto en que se tomó, las alternativas que se consideraron y las
 consecuencias de elegirla. Sirve para que en seis meses alguien (una persona o un agente) sepa
@@ -29,15 +31,37 @@ ADR.
 | [0012](0012-autoservicio-de-perfil-y-contrasena.md) | Autoservicio de perfil y contraseña; sin reset administrativo | Aceptada | 2026-12-01 |
 | [0013](0013-endpoint-agregado-de-dashboard.md) | Endpoint agregado de solo lectura para el dashboard | Aceptada | 2026-12-01 |
 | [0014](0014-endpoint-agregado-de-reportes.md) | Endpoint agregado de reportes con comparación de periodos | Aceptada | 2026-12-01 |
-| [0015](0015-datos-semilla-solo-en-desarrollo.md) | Datos semilla solo en el entorno de desarrollo | Aceptada | 2026-12-01 |
 | [0015](0015-endurecimiento-de-la-configuracion-de-arranque.md) | Perfil explícito, `API_KEY` no vacía y credenciales AWS por cadena por defecto | Aceptada | 2026-12-01 |
 | [0016](0016-configuracion-runtime-del-frontend-y-validacion-estricta-en-prod.md) | Configuración runtime del frontend y validación estricta en producción | Aceptada | 2026-12-01 |
 | [0017](0017-publicacion-de-cobertura-en-codecov.md) | Publicación de cobertura en Codecov con OIDC | Aceptada | 2026-12-01 |
 | [0018](0018-target-auto-en-codecov.md) | Target de Codecov en `auto` por diferencia de métrica | Aceptada | 2026-12-01 |
+| [0019](0019-pruebas-e2e-playwright.md) | Pruebas E2E con Playwright contra backend real | Aceptada | 2026-12-02 |
+| [0020](0020-modelo-de-cuatro-roles-y-autorizacion-por-endpoint.md) | Cuatro roles y autorización explícita por endpoint, documentada en OpenAPI | Aceptada | 2026-12-02 |
+| [0021](0021-alertas-de-dependabot-sin-actualizaciones-automaticas.md) | Alertas de Dependabot sin actualizaciones automáticas | Aceptada | 2026-12-02 |
+| [0022](0022-alertas-de-cloudwatch-con-sns-y-umbrales-por-evento.md) | Alarmas de CloudWatch con SNS por email y umbral de un evento | Aceptada | 2026-12-02 |
+| [0023](0023-imagenes-docker-y-perfil-staging.md) | Imágenes Docker multi-stage y perfil `staging` | Aceptada (Actuator movido por 0024) | 2026-12-02 |
+| [0024](0024-actuator-en-un-puerto-de-management-separado.md) | Actuator en un puerto de management separado (`8081`) | Aceptada | 2026-12-02 |
+| [0025](0025-metricas-base-con-micrometer-y-prometheus.md) | Métricas base con Micrometer y Prometheus (pull en `:8081`) | Aceptada | 2026-12-03 |
+| [0026](0026-stack-local-de-observabilidad-con-prometheus-alertmanager-y-grafana.md) | Stack local de observabilidad en un Compose independiente | Aceptada | 2026-12-03 |
+| [0027](0027-logs-estructurados-y-envio-local-con-alloy-y-loki.md) | Logs JSON y envío local con Alloy y Loki | Aceptada | 2026-12-03 |
+| [0028](0028-persistencia-de-sesiones-de-tomcat-en-desarrollo.md) | Persistencia de sesiones de Tomcat solo en `dev` | Aceptada | 2026-12-04 |
+| [0029](0029-alertas-de-sintomas-y-sonda-externa-diferida.md) | Alertas de síntomas en Prometheus y sonda externa diferida | Aceptada | 2026-12-04 |
+| [0030](0030-receptor-de-alertas-local-con-mailpit-e-inhibiciones.md) | Receptor local con Mailpit e inhibiciones de síntomas | Aceptada | 2026-12-04 |
+| [0031](0031-limite-de-body-y-timeouts-de-peticion.md) | Límite de body (1 MB) y timeouts de conexión, query y S3 | Aceptada | 2026-12-04 |
+| [0032](0032-rate-limiting-y-proteccion-de-fuerza-bruta.md) | Rate limiting por IP y bloqueo temporal por cuenta en autenticación | Aceptada | 2026-12-04 |
+| [0033](0033-idempotencia-en-post-con-tabla-de-claves.md) | Idempotencia en POST con tabla de claves y cabecera `Idempotency-Key` | Aceptada | 2026-12-04 |
+| [0034](0034-validacion-estricta-de-entrada-y-denegacion-por-defecto.md) | Validación estricta de entrada (longitudes, listas, `q` y campos desconocidos) y deny-by-default | Aceptada | 2026-12-04 |
+| [0035](0035-datos-semilla-solo-en-desarrollo.md) | Datos semilla solo en el entorno de desarrollo (renumerado desde 0015) | Aceptada | 2026-12-01 |
+| [0036](0036-entorno-staging-con-state-separado.md) | Entorno staging con state separado y sin hosting todavía | Aceptada | 2026-12-05 |
+| [0037](0037-hosting-ecs-fargate.md) | Hosting de la app en ECS Fargate con ALB, RDS y Secrets Manager | Aceptada | 2026-12-05 |
 
 > Las seis primeras decisiones se tomaron antes de crear este registro y se reconstruyeron a
 > posteriori; por eso todas llevan la misma fecha. A partir de ahora cada ADR se escribe cuando se
 > toma la decisión.
+>
+> **Nota de numeración:** el ADR-0035 (datos semilla) se creó originalmente como ADR-0015. Se
+> renumeró para resolver la colisión con [ADR-0015](0015-endurecimiento-de-la-configuracion-de-arranque.md)
+> (endurecimiento de la configuración de arranque).
 
 ---
 
@@ -106,8 +130,8 @@ Sin `make`, se puede copiar `template.md` a mano respetando la numeración.
 | Documento | Qué aporta |
 |-----------|-----------|
 | [`../architecture.md`](../architecture.md) | Vista resumida; su tabla de decisiones enlaza aquí |
-| [`../backend.md`](../backend.md), [`../frontend.md`](../frontend.md) | Cómo se implementa hoy |
-| [`../api-conventions.md`](../api-conventions.md) | Convenciones de API (en errores y paginación manda el código) |
+| [`../backend.md`](../backend/README.md), [`../frontend.md`](../frontend/README.md) | Cómo se implementa hoy |
+| [`../api-conventions.md`](../backend/api-conventions.md) | Convenciones de API (en errores y paginación manda el código) |
 | [`../../AGENTS.md`](../../AGENTS.md) | Reglas de trabajo; obliga a registrar decisiones aquí |
 
 Los ADRs son **permanentes**. Los planes de `docs/plans/` son efímeros: describen un cambio

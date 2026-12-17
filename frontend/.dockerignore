@@ -1,0 +1,19 @@
+# Contexto del frontend: allowlist. node_modules, dist, coverage, e2e y
+# playwright-report se quedan fuera.
+*
+!.dockerignore
+!.npmrc
+!.postcssrc.json
+!angular.json
+!nginx
+!nginx/**
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!tailwind.config.ts
+!tsconfig.json
+!tsconfig.app.json
+!public
+!public/**
+!src
+!src/**

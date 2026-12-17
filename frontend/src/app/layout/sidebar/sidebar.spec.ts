@@ -13,15 +13,22 @@ function setViewportWidth(width: number): void {
 }
 
 describe('SidebarComponent', () => {
-  const isAdmin = signal(true);
+  const permissions = signal<ReadonlySet<string>>(
+    new Set(['reports:read', 'users:manage', 'movements:register', 'products:write']),
+  );
 
   beforeEach(async () => {
-    isAdmin.set(true);
+    permissions.set(
+      new Set(['reports:read', 'users:manage', 'movements:register', 'products:write']),
+    );
     await TestBed.configureTestingModule({
       imports: [SidebarComponent],
       providers: [
         provideRouter([]),
-        { provide: AuthService, useValue: { isAdmin: () => isAdmin() } },
+        {
+          provide: AuthService,
+          useValue: { can: (permission: string) => permissions().has(permission) },
+        },
       ],
     }).compileComponents();
   });
@@ -44,11 +51,11 @@ describe('SidebarComponent', () => {
     expect(text).not.toContain('Configuración');
 
     const links = (fixture.nativeElement as HTMLElement).querySelectorAll('a');
-    expect(links.length).toBe(11);
+    expect(links.length).toBe(12);
   });
 
-  it('oculta Administración para usuarios sin rol ADMIN', () => {
-    isAdmin.set(false);
+  it('oculta Administración, Reportes y el CTA a un OPERADOR', () => {
+    permissions.set(new Set(['movements:register']));
     const fixture = TestBed.createComponent(SidebarComponent);
     fixture.detectChanges();
 
@@ -56,7 +63,10 @@ describe('SidebarComponent', () => {
     const links = (fixture.nativeElement as HTMLElement).querySelectorAll('a');
 
     expect(text).not.toContain('Administración');
-    expect(links.length).toBe(10);
+    expect(text).not.toContain('Reportes');
+    expect(text).not.toContain('Añadir Producto');
+    expect(text).toContain('Registrar Movimiento');
+    expect(links.length).toBe(9);
   });
 
   it('emite sidebarToggled al pulsar el botón de cierre', () => {

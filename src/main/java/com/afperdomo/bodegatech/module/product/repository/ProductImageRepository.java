@@ -32,6 +32,14 @@ public interface ProductImageRepository extends JpaRepository<ProductImage, UUID
     Optional<ProductImage> findByIdAndProductId(UUID imageId, UUID productId);
 
     /**
+     * Cuenta las imágenes en un estado concreto.
+     *
+     * @param status estado a contar
+     * @return número de imágenes en ese estado
+     */
+    long countByStatus(ImageStatus status);
+
+    /**
      * Establece isMain=false para todas las imágenes del producto excepto la especificada.
      * Usado al cambiar la imagen principal para asegurar solo una imagen sea marcada como principal.
      */

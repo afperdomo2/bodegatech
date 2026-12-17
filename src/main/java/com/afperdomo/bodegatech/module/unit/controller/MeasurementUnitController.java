@@ -5,6 +5,7 @@ import com.afperdomo.bodegatech.common.response.PagedResponse;
 import com.afperdomo.bodegatech.common.response.StatusStatsDto;
 import com.afperdomo.bodegatech.common.util.Pagination;
 import com.afperdomo.bodegatech.common.util.Sorting;
+import com.afperdomo.bodegatech.config.openapi.ApiAccess;
 import com.afperdomo.bodegatech.module.unit.dto.request.CreateMeasurementUnitRequest;
 import com.afperdomo.bodegatech.module.unit.dto.request.UpdateMeasurementUnitRequest;
 import com.afperdomo.bodegatech.module.unit.dto.response.MeasurementUnitDto;
@@ -13,6 +14,7 @@ import com.afperdomo.bodegatech.module.unit.dto.response.MeasurementUnitRelatedD
 import com.afperdomo.bodegatech.module.unit.dto.response.MeasurementUnitSummaryDto;
 import com.afperdomo.bodegatech.module.unit.enums.UnitType;
 import com.afperdomo.bodegatech.module.unit.service.MeasurementUnitService;
+import com.afperdomo.bodegatech.module.user.enums.UserRole;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -25,6 +27,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -51,6 +54,8 @@ public class MeasurementUnitController {
     private final MeasurementUnitService unitService;
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN','SUPERVISOR','OPERADOR','CONSULTOR')")
+    @ApiAccess(roles = {UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.OPERADOR, UserRole.CONSULTOR})
     @Operation(summary = "Listar todas las unidades de medida", description = "Obtiene una lista de unidades de medida con filtros opcionales por estado (activas/inactivas), isBase y/o type")
     @ApiResponses(value = {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Lista de unidades obtenida exitosamente"),
@@ -80,6 +85,8 @@ public class MeasurementUnitController {
     }
 
     @GetMapping("/stats")
+    @PreAuthorize("hasAnyRole('ADMIN','SUPERVISOR','OPERADOR','CONSULTOR')")
+    @ApiAccess(roles = {UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.OPERADOR, UserRole.CONSULTOR})
     @Operation(summary = "Estadísticas de unidades", description = "Devuelve el total y los conteos por estado.")
     @ApiResponses(value = {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Estadísticas obtenidas exitosamente"),
@@ -90,6 +97,8 @@ public class MeasurementUnitController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN','SUPERVISOR','OPERADOR','CONSULTOR')")
+    @ApiAccess(roles = {UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.OPERADOR, UserRole.CONSULTOR})
     @Operation(summary = "Obtener unidad de medida por ID", description = "Obtiene los detalles completos de una unidad de medida")
     @ApiResponses(value = {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Unidad encontrada"),
@@ -105,6 +114,8 @@ public class MeasurementUnitController {
     }
 
     @GetMapping("/{id}/related")
+    @PreAuthorize("hasAnyRole('ADMIN','SUPERVISOR','OPERADOR','CONSULTOR')")
+    @ApiAccess(roles = {UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.OPERADOR, UserRole.CONSULTOR})
     @Operation(summary = "Obtener unidades derivadas de una unidad base", description = "Obtiene la lista de unidades derivadas (activas) relacionadas a una unidad base, ordenadas por factor de conversión ascendente")
     @ApiResponses(value = {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Lista de unidades derivadas (puede estar vacía)"),
@@ -121,6 +132,8 @@ public class MeasurementUnitController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
+    @ApiAccess(roles = UserRole.ADMIN)
     @Operation(summary = "Crear nueva unidad de medida", description = "Crea una nueva unidad de medida")
     @ApiResponses(value = {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Unidad creada exitosamente"),
@@ -138,6 +151,8 @@ public class MeasurementUnitController {
     }
 
     @PatchMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    @ApiAccess(roles = UserRole.ADMIN)
     @Operation(summary = "Actualizar unidad de medida parcialmente", description = "Actualiza los campos indicados de una unidad de medida existente")
     @ApiResponses(value = {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Unidad actualizada exitosamente"),
@@ -157,6 +172,8 @@ public class MeasurementUnitController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    @ApiAccess(roles = UserRole.ADMIN)
     @Operation(summary = "Desactivar unidad de medida", description = "Desactiva una unidad de medida (soft delete, no se elimina de la base de datos)")
     @ApiResponses(value = {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "204", description = "Unidad desactivada exitosamente"),

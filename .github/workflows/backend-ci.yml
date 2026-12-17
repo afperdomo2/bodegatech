@@ -11,6 +11,8 @@ on:
       - 'gradle/**'
       - 'gradlew'
       - 'gradlew.bat'
+      - '.env.example'
+      - 'docs/operations/configuration.md'
       - '.github/workflows/backend-ci.yml'
   pull_request:
     branches: [main, develop]
@@ -37,7 +39,10 @@ jobs:
           cache: gradle
 
       - name: Grant execute permission
-        run: chmod +x gradlew
+        run: chmod +x gradlew scripts/check-env.sh
+
+      - name: Validate environment contract
+        run: ./scripts/check-env.sh --template
 
       - name: Tests + coverage
         run: ./gradlew test jacocoTestReport jacocoTestCoverageVerification --no-daemon --stacktrace

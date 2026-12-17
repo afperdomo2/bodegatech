@@ -158,9 +158,9 @@ export class ProductStateService {
     this._generalError.set(null);
 
     forkJoin({
-      categories: this.categoryService.getAll(1, 1000, true),
-      units: this.unitService.getAll(1, 1000, true),
-      suppliers: this.supplierService.getAll(1, 1000, true),
+      categories: this.categoryService.getAll(1, 100, true),
+      units: this.unitService.getAll(1, 100, true),
+      suppliers: this.supplierService.getAll(1, 100, true),
     }).subscribe({
       next: (response) => {
         this._categories.set(response.categories.data.items);

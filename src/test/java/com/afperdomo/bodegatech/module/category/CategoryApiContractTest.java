@@ -25,6 +25,7 @@ import java.util.UUID;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -199,5 +200,21 @@ class CategoryApiContractTest {
                 .andExpect(jsonPath("$.data.total").value(10))
                 .andExpect(jsonPath("$.data.active").value(8))
                 .andExpect(jsonPath("$.data.inactive").value(2));
+    }
+
+    @Test
+    void createCategoryWithTooLongNameReturnsBadRequest() throws Exception {
+        String body = """
+                {"name": "%s"}
+                """.formatted("x".repeat(101));
+
+        mockMvc.perform(post(BASE_PATH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errors.name").exists());
+
+        verify(categoryService, never()).createCategory(any());
     }
 }

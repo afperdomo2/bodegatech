@@ -43,6 +43,17 @@ describe('AuthService', () => {
     expect(service.hasAnyRole(['ADMIN'])).toBe(false);
   });
 
+  it('can() refleja los permisos del rol', () => {
+    api.post.mockReturnValue(of(ok(user)));
+    service
+      .login({ email: 'ana@example.com', password: 'Secret123!', rememberMe: false })
+      .subscribe();
+
+    expect(service.can('movements:register')).toBe(true);
+    expect(service.can('products:write')).toBe(false);
+    expect(service.can('users:manage')).toBe(false);
+  });
+
   it('register hace POST y no inicia sesión por sí solo', () => {
     const request = { name: 'Ana', email: 'ana@example.com', password: 'Secret123!' };
     api.post.mockReturnValue(of(ok(user)));

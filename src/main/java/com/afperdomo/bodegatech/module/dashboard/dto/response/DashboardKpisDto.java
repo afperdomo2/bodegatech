@@ -1,5 +1,6 @@
 package com.afperdomo.bodegatech.module.dashboard.dto.response;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -18,7 +19,8 @@ import java.math.BigDecimal;
 @Schema(description = "Indicadores del resumen del dashboard")
 public class DashboardKpisDto {
 
-    @Schema(description = "Valor del inventario a costo: suma de cantidad por costo unitario", example = "1245000.00")
+    @Schema(description = "Valor del inventario a costo: suma de cantidad por costo unitario (se omite para OPERADOR)", example = "1245000.00")
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     private BigDecimal inventoryValue;
 
     @Schema(description = "Registros de inventario con cantidad menor o igual al mínimo del producto", example = "14")

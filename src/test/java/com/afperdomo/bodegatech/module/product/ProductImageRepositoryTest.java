@@ -112,6 +112,17 @@ class ProductImageRepositoryTest extends AbstractPostgresIntegrationSupport {
         assertThat(productImageRepository.findById(otherId).orElseThrow().getIsMain()).isFalse();
     }
 
+    @Test
+    void countByStatusCountsOnlyMatchingImages() {
+        productImageRepository.save(image("key-ready", ImageStatus.READY));
+        productImageRepository.save(image("key-processing-1", ImageStatus.PROCESSING));
+        productImageRepository.save(image("key-processing-2", ImageStatus.PROCESSING));
+        entityManager.flush();
+
+        assertThat(productImageRepository.countByStatus(ImageStatus.PROCESSING)).isEqualTo(2);
+        assertThat(productImageRepository.countByStatus(ImageStatus.READY)).isEqualTo(1);
+    }
+
     private ProductImage image(String fileKey, ImageStatus status) {
         return image(UUID.randomUUID(), fileKey, status, false);
     }
