@@ -1,0 +1,2 @@
+# Falso positivo de generic-api-key: UUID de ejemplo en un fixture de test
+62fafbe95aab9c3cf68634512ba932f5b007a90c:src/test/java/com/afperdomo/bodegatech/common/idempotency/IdempotencyFilterTest.java:generic-api-key:50

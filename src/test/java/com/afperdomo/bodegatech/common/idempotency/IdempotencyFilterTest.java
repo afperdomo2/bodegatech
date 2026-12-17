@@ -47,7 +47,7 @@ class IdempotencyFilterTest {
     private static final UUID USER_ID = UUID.randomUUID();
     private static final String EMAIL = "user@example.com";
     private static final String PATH = "/api/movements";
-    private static final String KEY = "3f1a2b4c-5d6e-4f70-8a91-b2c3d4e5f607";
+    private static final String KEY = "test-key-1";
     private static final String BODY = "{\"type\":\"SALE_EXIT\"}";
     private static final LocalDateTime NOW = LocalDateTime.of(2026, 12, 4, 10, 0);
 
