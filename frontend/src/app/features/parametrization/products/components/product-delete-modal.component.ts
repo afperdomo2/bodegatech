@@ -37,8 +37,7 @@ import type { TemplateRef } from '@angular/core';
         <!-- Confirmation Message -->
         <p class="text-sm text-text-primary">
           ¿Está seguro de que desea eliminar el producto
-          <strong>{{ productName() }}</strong
-          >? Esta acción no se puede deshacer.
+          <strong>{{ productName() }}</strong>? Esta acción no se puede deshacer.
         </p>
       </div>
     </ng-template>

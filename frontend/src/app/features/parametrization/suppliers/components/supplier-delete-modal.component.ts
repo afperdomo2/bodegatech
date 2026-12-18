@@ -22,8 +22,7 @@ import { CommonModule } from '@angular/common';
       }
       <p class="text-sm text-on-surface">
         ¿Está seguro que desea eliminar el proveedor
-        <strong>{{ supplierName() }}</strong
-        >?
+        <strong>{{ supplierName() }}</strong>?
       </p>
       <p class="text-xs text-on-surface-variant mt-2">Esta acción no se puede deshacer.</p>
     </ng-template>
