@@ -51,7 +51,11 @@ type JsonObject = Record<string, string | number | boolean | null>;
 /** Inicia sesión y deja la cookie de sesión en el contexto de peticiones. */
 export async function login(request: APIRequestContext, credentials: Credentials): Promise<void> {
   const response = await request.post(`${API_URL}/api/auth/login`, {
-    data: { ...credentials, rememberMe: false },
+    data: {
+      email: credentials.email,
+      password: credentials.password,
+      rememberMe: false,
+    },
   });
   const body = await response.text();
   expect(response.status(), `Login falló para ${credentials.email}: ${body}`).toBe(200);
